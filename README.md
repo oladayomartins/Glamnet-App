@@ -269,11 +269,12 @@ How each feature in *GLAMNET Open Marketplace Directory v1.0* is covered.
 
 | Spec | Where |
 |---|---|
-| Rule A — direct link, 0% commission, minus 2% card fee | `src/lib/domain/settlement.ts` |
-| Rule B — first marketplace booking with a vendor, 30%, vendor keeps 70% + 100% of tips; later bookings default to A | same; applied to storefront checkout and, per vendor, to the broadcast |
+| Rule A — direct link, 0% commission, minus the 2% payment processing allocation | `src/lib/domain/settlement.ts` |
+| Rule B — first marketplace booking with a vendor; the new-client discovery fee (0% at launch, at most 20%), later bookings default to A | same; applied to storefront checkout and, per vendor, to the broadcast |
 | Card pre-authorisation hold | `src/lib/server/payments.ts` — manual-capture PaymentIntent, Stripe Elements in `CardHold` |
 | 4-digit PIN releases escrow | `src/lib/server/escrow.ts`; `POST /api/bookings/:id/release` |
 | 24-hour dispute lockout → `closed_uncontestable` | `canDispute()`; button not rendered after the window, API refuses, daily cron writes the status |
+| PIN never entered → payout releases itself 24h after the scheduled end, unless disputed | `autoReleaseUnclaimedPayouts()` in `escrow.ts`, run by the daily cron |
 
 The origin of a storefront booking is the `via=directory` marker the directory
 adds to its links: a visit without it is a direct link. The customer pays the
@@ -294,10 +295,31 @@ documents on file, which is what puts the storefront and its calendar live.
   is authorised before any vendor accepts, so there is no destination at
   checkout. On PIN release the hold is captured and the vendor's payout is
   transferred with `source_transaction`.
-- **Rule B processing fee.** The spec deducts the 2% card fee under Rule A
-  only. Under Rule B the platform absorbs it from its 30%.
+- **Processing fee on every booking.** The GLAMNET policy (§4.2) takes the
+  flat 2% payment processing allocation from the vendor under both rules, on
+  the charge less the customer booking fee: a £100 service pays the vendor
+  £98. (The original spec had the platform absorb it under Rule B.)
 - **Payment now releases on the PIN, not the review**, so the lifecycle order
   changed to `COMPLETED → PAYMENT_RELEASED → REVIEWED`.
+
+## GLAMNET policy (Terms & Conditions)
+
+The terms at `/terms` follow the GLAMNET policy document section by section,
+and the rules it sets are enforced in code:
+
+| Policy | Where |
+|---|---|
+| §4.2 launch rates: 0% commission, 2% processing, £0.50 booking fee | `DEFAULT_FEE_RATES`; migration `20261129000000_policy_launch_rates` publishes them over any admin-set rates |
+| §4.2 future discovery fee up to 20% | admin form refuses more (`MAX_DISCOVERY_COMMISSION_BPS`) |
+| §4.2 30 days' written notice of a fee rise | a rise in commission or processing (`costsVendorsMore()`) is published with `effectiveFrom` ≥ 30 days out, every vendor is emailed, and the vendor dashboard shows it; an admin can cancel it before it starts |
+| §4.3 auto-release 24h after scheduled end | `autoReleaseUnclaimedPayouts()` — daily cron, plus on opening the booking page or the vendor's dashboard so it is never a day late |
+| §5.2 late cancellation / no-show forfeit up to 50% | defaults 50%, admin cap `MAX_FORFEIT_BPS`; a no-show is 50% of services + travel |
+| §5.3 vendor cancels → 100% refund incl. booking fee | unchanged: the hold is released in full |
+| §2.3 safety opt-out on arrival at a client's home | `providerMayCancel()` allows a mobile vendor to cancel from `ARRIVED` |
+| §2.1–2.4 vendor obligations | the vendor declaration is a setup item needed to be listed and approved; stored as `Provider.declarationAcceptedAt` + `declarationVersion` (bump `VENDOR_DECLARATION_VERSION` in `lib/legal.ts` to ask everyone again) |
+| §1.3 no employment, partnership or agency | terms keep one narrow exception: GLAMNET is the vendor's limited payment collection agent, so a customer who has paid through GLAMNET has paid the vendor |
+| §5.1 "or the Vendor's specified notice window" | not used: one platform-wide 24-hour window, so customers see the same rule everywhere |
+| §3 address reveal | unchanged: sector only in public, street address once payment is secured |
 
 ## Payments: holds, saved cards, webhooks and disputes
 

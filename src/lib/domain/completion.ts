@@ -8,6 +8,11 @@
  *   4. For 24 hours after release the customer may file a dispute. After
  *      that the booking is closed_uncontestable and the option is gone.
  *
+ * If the PIN is never entered, the GLAMNET policy (§4.3) releases the payout
+ * automatically 24 hours after the appointment's scheduled end, unless the
+ * customer has raised a dispute by then. That 24 hours is the customer's
+ * dispute window, so an automatic release closes the booking at once.
+ *
  * The PIN proves the customer was present and satisfied at the end of the
  * appointment, which is what defeats a later "the vendor never came"
  * chargeback.
@@ -29,6 +34,16 @@ export const MAX_PIN_REISSUES = 2;
 
 /** The dispute window after escrow release. */
 export const DISPUTE_WINDOW_HOURS = 24;
+
+/** Hours after the scheduled end at which an unentered PIN's payout releases itself. */
+export const AUTO_RELEASE_HOURS = 24;
+
+/** When a completed job's payout releases itself if the PIN is never entered. */
+export function autoReleaseAt(booking: { appointmentStartAt: Date; serviceDurationMinutes: number }): Date {
+  return new Date(
+    booking.appointmentStartAt.getTime() + (booking.serviceDurationMinutes + AUTO_RELEASE_HOURS * 60) * 60_000,
+  );
+}
 
 const PIN_PATTERN = /^\d{4}$/;
 

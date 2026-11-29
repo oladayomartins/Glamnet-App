@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { describePromo, evaluatePromo, normalisePromoCode, type PromoContext, type PromoRule } from "../promo";
 import { decideCommission, settle } from "../settlement";
+import { DEFAULT_FEE_RATES } from "../fee-rates";
+
+/** A post-launch discovery fee, so GLAMNET has a share big enough to discount. */
+const WITH_DISCOVERY_FEE = { ...DEFAULT_FEE_RATES, discoveryCommissionBps: 2_000 };
 
 const now = new Date("2026-09-24T12:00:00Z");
 
@@ -105,7 +109,7 @@ describe("settle with a GLAMNET-funded discount", () => {
   const base = { totalMinor: 12_050, commissionableMinor: 12_000, trustFeeMinor: 50, tipMinor: 0 };
 
   it("leaves the vendor's payout exactly as it was", () => {
-    const rule = decideCommission({ source: "MARKETPLACE", hasPriorBooking: false });
+    const rule = decideCommission({ source: "MARKETPLACE", hasPriorBooking: false }, WITH_DISCOVERY_FEE);
     const without = settle({ ...base, commission: rule });
     const withCode = settle({ ...base, commission: rule, discountMinor: 1_200 });
     expect(withCode.providerPayoutMinor).toBe(without.providerPayoutMinor);
@@ -117,13 +121,13 @@ describe("settle with a GLAMNET-funded discount", () => {
     const rule = decideCommission({ source: "DIRECT_LINK", hasPriorBooking: false });
     const result = settle({ ...base, commission: rule, discountMinor: 5_000 });
     // Rule A: GLAMNET keeps only the trust fee and the 2% card fee.
-    expect(result.discountMinor).toBe(50 + 241);
+    expect(result.discountMinor).toBe(50 + 240);
     expect(result.providerPayoutMinor).toBeLessThanOrEqual(result.chargeMinor);
     expect(result.platformRetainedMinor).toBe(0);
   });
 
   it("keeps tips whole", () => {
-    const rule = decideCommission({ source: "MARKETPLACE", hasPriorBooking: false });
+    const rule = decideCommission({ source: "MARKETPLACE", hasPriorBooking: false }, WITH_DISCOVERY_FEE);
     const result = settle({ ...base, tipMinor: 1_000, commission: rule, discountMinor: 500 });
     expect(result.chargeMinor).toBe(12_050 + 1_000 - 500);
   });

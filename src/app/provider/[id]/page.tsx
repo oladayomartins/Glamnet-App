@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { currentFeeRates } from "@/lib/server/fee-config";
+import { currentFeeRates, describeChanges, getScheduledFeeChange } from "@/lib/server/fee-config";
 import { percent } from "@/lib/domain/fee-rates";
+import { releaseDuePayoutsQuietly } from "@/lib/server/escrow";
+import { Card } from "@/components/ui";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/server/prisma";
 import { getProviderToday } from "@/lib/server/provider-today";
@@ -46,7 +48,10 @@ export default async function ProviderPage({
   const { id } = await params;
 
   const viewer = await requireVendorPage(id, `/provider/${id}`);
-  const rates = await currentFeeRates();
+  // Payouts whose PIN was never given release 24h after the appointment
+  // (policy §4.3); do it now rather than wait for the nightly job.
+  if (viewer.providerId === id) await releaseDuePayoutsQuietly({ providerId: id });
+  const [rates, scheduledFees] = await Promise.all([currentFeeRates(), getScheduledFeeChange()]);
 
   const [provider, today] = await Promise.all([
     prisma.provider.findUnique({
@@ -109,6 +114,23 @@ export default async function ProviderPage({
           </Link>
         </div>
       </header>
+
+      {isOwner && scheduledFees?.effectiveFrom ? (
+        <Card className="border-warning/60 p-4">
+          <p className="text-sm font-semibold text-ink">
+            Fees change on{" "}
+            {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" }).format(
+              scheduledFees.effectiveFrom,
+            )}
+          </p>
+          <p className="mt-1 text-sm text-ink-muted">
+            {describeChanges(rates, scheduledFees.rates)}. Bookings made before then keep today&rsquo;s rates.{" "}
+            <Link href="/terms" className="font-semibold text-accent-700 hover:underline">
+              Terms &amp; Conditions
+            </Link>
+          </p>
+        </Card>
+      ) : null}
 
       <AcceptingSwitch providerId={provider.id} initial={provider.isAcceptingWork} />
 

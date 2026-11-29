@@ -4,6 +4,7 @@ import {
   freeCancellationEndsAt,
   LATE_CANCELLATION_FEE_BPS,
   NO_SHOW_FEE_BPS,
+  noShowFeeWords,
 } from "@/lib/domain/cancellation";
 
 const ukTime = new Intl.DateTimeFormat("en-GB", {
@@ -51,9 +52,7 @@ export function CancellationTerms({
           After that, cancelling costs {late} of the service price.
         </>
       )}{" "}
-      {noShowFeeBps >= 10_000
-        ? "A missed appointment is charged in full."
-        : `A missed appointment costs ${Number((noShowFeeBps / 100).toFixed(2))}% of the service price.`}{" "}
+      {`A missed appointment costs ${noShowFeeWords(noShowFeeBps)}.`}{" "}
       <Link href="/cancellations" className="underline underline-offset-2 hover:text-ink">
         Policy
       </Link>

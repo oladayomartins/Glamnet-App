@@ -219,6 +219,11 @@ model Provider {
   longitude        Float?
   /// Set when the vendor finishes the onboarding wizard.
   onboardedAt      DateTime?
+  /// The vendor's declaration under the GLAMNET policy §2 (right to work,
+  /// HMRC, insurance and licences, own-work photos): when they accepted it,
+  /// and which version (lib/legal.ts VENDOR_DECLARATION_VERSION).
+  declarationAcceptedAt DateTime?
+  declarationVersion    String    @default("")
   /// Setup reminders (lib/domain/setup-reminders.ts): when the last one went
   /// out and how many have, so they stop instead of nagging forever.
   setupReminderSentAt DateTime?
@@ -408,10 +413,16 @@ model PlatformFeeConfig {
   /// Admin email that published it, for the audit trail.
   createdBy              String   @default("")
   createdAt              DateTime @default(now())
+  /// When these rates start applying. A rise in what vendors pay is
+  /// scheduled at least 30 days out (policy §4.2); everything else is now.
+  effectiveFrom          DateTime @default(now())
+  /// When vendors were emailed about a scheduled change.
+  vendorsNotifiedAt      DateTime?
 
   bookings Booking[]
 
   @@index([createdAt])
+  @@index([effectiveFrom])
 }
 
 model EmergencyPricingConfig {

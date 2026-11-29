@@ -12,7 +12,16 @@ import { Button, Card, SectionTitle } from "@/components/ui";
  * while the PIN is live, so the moment the vendor enters it the screen moves
  * on to "payment released" without the customer touching anything.
  */
-export function CheckoutPin({ pin, providerName }: { pin: string; providerName: string }) {
+export function CheckoutPin({
+  pin,
+  providerName,
+  autoReleaseLabel,
+}: {
+  pin: string;
+  providerName: string;
+  /** When payment releases itself if the PIN is never given, e.g. "Sat 30 Nov, 3:00pm". */
+  autoReleaseLabel?: string;
+}) {
   const router = useRouter();
 
   useEffect(() => {
@@ -37,6 +46,12 @@ export function CheckoutPin({ pin, providerName }: { pin: string; providerName: 
         Happy with the result? Read this code to {providerName}. It releases the payment
         held on your card. Not happy? Keep it to yourself and tell us below.
       </p>
+      {autoReleaseLabel ? (
+        <p className="mx-auto mt-2 max-w-sm text-xs text-ink-muted">
+          If you don&rsquo;t give the PIN or raise a problem, payment is released to {providerName} automatically
+          on {autoReleaseLabel}.
+        </p>
+      ) : null}
     </Card>
   );
 }

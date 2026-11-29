@@ -8,14 +8,13 @@ import { DEFAULT_FEE_RATES, type FeeRates } from "./fee-rates";
  * Pure: no database, no gateway. The booking page previews exactly what the
  * cancel endpoint will charge, because both call quoteCustomerCancellation.
  *
- * Why these numbers. UK beauty platforms let the business set a window of
- * 24–72 hours and charge up to the full price inside it; 24 hours with half
- * the service price is at the customer-friendly end. Under the Consumer
- * Rights Act a cancellation charge has to be a fair estimate of what the
- * business actually loses, not a penalty. Inside a day a vendor can rarely
- * refill the slot, so half the service price is a fair estimate; a missed
- * appointment, where they have kept the time free and (for a home visit)
- * travelled, loses them the whole job. The trust fee and any tip are never
+ * Why these numbers. The GLAMNET policy (§5) gives free cancellation up to
+ * 24 hours before, and lets a late cancellation or a no-show forfeit up to
+ * 50% of the booking. Under the Consumer Rights Act a cancellation charge has
+ * to be a fair estimate of what the business actually loses, not a penalty:
+ * a late cancellation costs half the service price (the vendor hasn't
+ * travelled), and a missed appointment half the service price and half the
+ * travel fee — half the whole booking. The booking fee and any tip are never
  * part of a fee.
  */
 
@@ -52,6 +51,18 @@ const BOOKED = ["ACCEPTED", "CONFIRMED", "ADDRESS_UNLOCKED"];
 
 /** Statuses from which a vendor may cancel a job (free for the customer). */
 export const PROVIDER_CANCELLABLE = ["ACCEPTED", "CONFIRMED", "ADDRESS_UNLOCKED", "PROVIDER_EN_ROUTE"];
+
+/**
+ * Whether the vendor may cancel this job now. On top of the statuses above, a
+ * mobile vendor who has arrived at a client's home may still refuse to go
+ * ahead if the home isn't safe or suitable for the treatment (policy §2.3,
+ * the safety opt-out). As with any vendor cancellation, the client is
+ * refunded in full.
+ */
+export function providerMayCancel(booking: { status: string; serviceLocation: string }): boolean {
+  if (PROVIDER_CANCELLABLE.includes(booking.status)) return true;
+  return booking.status === "ARRIVED" && booking.serviceLocation === "CUSTOMER_ADDRESS";
+}
 
 export interface FeeBooking {
   appointmentStartAt: Date;
@@ -97,8 +108,12 @@ export function lateCancellationFeeMinor(booking: FeeBooking, rates: FeeRates = 
   return capped(booking, applyBps(serviceValueMinor(booking), rates.lateCancellationFeeBps));
 }
 
+/** A missed appointment: the share of the whole booking, service and travel alike. */
 export function noShowFeeMinor(booking: FeeBooking, rates: FeeRates = DEFAULT_FEE_RATES): number {
-  return capped(booking, applyBps(serviceValueMinor(booking), rates.noShowFeeBps) + travelMinor(booking));
+  return capped(
+    booking,
+    applyBps(serviceValueMinor(booking), rates.noShowFeeBps) + applyBps(travelMinor(booking), rates.noShowFeeBps),
+  );
 }
 
 export type CancellationKind = "FREE" | "LATE" | "MISSED";
@@ -202,8 +217,8 @@ export function noShowAllowedFrom(
 
 /**
  * The vendor's share of a fee, split the same way as a completed booking:
- * commission on the service part, travel passed on in full, and the card
- * fee on direct and repeat bookings (Rule A).
+ * commission on the service part, travel passed on, and the 2% payment
+ * processing allocation on the whole fee.
  */
 export function vendorShareOfFeeMinor(input: {
   feeMinor: number;
@@ -216,22 +231,24 @@ export function vendorShareOfFeeMinor(input: {
 }): number {
   const travel = Math.min(input.travelInFeeMinor, input.feeMinor);
   const commission = applyBps(input.feeMinor - travel, input.commissionBps);
-  const processing = input.firstDiscoveryBooking
-    ? 0
-    : applyBps(input.feeMinor, input.cardFeeBps ?? DEFAULT_FEE_RATES.cardFeeBps);
+  const processing = applyBps(input.feeMinor, input.cardFeeBps ?? DEFAULT_FEE_RATES.cardFeeBps);
   return Math.max(0, input.feeMinor - commission - processing);
 }
 
 /** Travel included in a missed-appointment fee, for the split above. */
 export function travelInNoShowFeeMinor(booking: FeeBooking, rates: FeeRates = DEFAULT_FEE_RATES): number {
-  return Math.min(travelMinor(booking), noShowFeeMinor(booking, rates));
+  return Math.min(applyBps(travelMinor(booking), rates.noShowFeeBps), noShowFeeMinor(booking, rates));
+}
+
+/** "half the booking", "30% of the booking", "the full booking". */
+export function noShowFeeWords(noShowFeeBps: number): string {
+  if (noShowFeeBps >= 10_000) return "the full booking";
+  if (noShowFeeBps === 5_000) return "half the booking";
+  return `${noShowFeeBps / 100}% of the booking`;
 }
 
 /** The policy in one sentence, for checkout and emails. */
 export function policySummary(rates: FeeRates = DEFAULT_FEE_RATES): string {
-  const missed =
-    rates.noShowFeeBps >= 10_000
-      ? "a missed appointment is charged in full"
-      : `a missed appointment costs ${rates.noShowFeeBps / 100}% of the service price`;
+  const missed = `a missed appointment costs ${noShowFeeWords(rates.noShowFeeBps)} (services and any travel fee)`;
   return `Free cancellation up to ${FREE_CANCELLATION_HOURS} hours before your appointment. After that, cancelling costs ${rates.lateCancellationFeeBps / 100}% of the service price, and ${missed}.`;
 }

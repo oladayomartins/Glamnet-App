@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { VENDOR_DECLARATION_TEXT } from "@/lib/legal";
 import { useRouter } from "next/navigation";
 import { track } from "@/lib/analytics";
 import {
@@ -156,6 +157,8 @@ export function OnboardingWizard(props: {
   /** Gone live (listed), verified or not. */
   submitted: boolean;
   gaps: string[];
+  /** When the current vendor declaration was accepted (policy §2), or null. */
+  declarationAcceptedAt: string | null;
   /** The setup checklist and percentage, as last saved. */
   setup: SetupProgress;
   /** Earnings kept back until the vendor is verified. */
@@ -1133,6 +1136,36 @@ export function OnboardingWizard(props: {
                     go live — tap an item marked &ldquo;Needed to go live&rdquo;.
                   </p>
                 ) : null}
+                {props.declarationAcceptedAt ? (
+                  <p className="flex items-start gap-3 rounded-glam border border-line bg-surface p-3.5 text-sm text-ink-muted">
+                    <CheckCircle size={20} weight="fill" className="shrink-0 text-normal" aria-hidden />
+                    <span>
+                      You accepted the vendor declaration on{" "}
+                      {new Date(props.declarationAcceptedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.{" "}
+                      <Link href="/terms" target="_blank" className="font-semibold text-accent-700 hover:underline">
+                        Terms &amp; Conditions
+                      </Link>
+                    </span>
+                  </p>
+                ) : (
+                  <label className="flex items-start gap-3 rounded-glam border border-accent-500/40 bg-surface p-3.5 text-sm text-ink">
+                    <input
+                      type="checkbox"
+                      checked={false}
+                      disabled={busy}
+                      onChange={(event) => {
+                        if (event.target.checked) void run(() => send("/api/provider/declaration", "POST"), false);
+                      }}
+                      className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--glam-gold)]"
+                    />
+                    <span>
+                      {VENDOR_DECLARATION_TEXT}{" "}
+                      <Link href="/terms" target="_blank" className="font-semibold text-accent-700 hover:underline">
+                        Read the Terms &amp; Conditions
+                      </Link>
+                    </span>
+                  </label>
+                )}
                 {profile.slug ? <BioLink
                     origin={props.siteOrigin}
                     slug={profile.slug}

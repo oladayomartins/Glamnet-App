@@ -11,7 +11,7 @@ import {
   formatMoney,
 } from "@/lib/format";
 import { BOOKING_STATUSES, PREMISES_SKIPPED_STATUSES } from "@/lib/domain/types";
-import { canDispute, effectiveSettlementStatus } from "@/lib/domain/completion";
+import { autoReleaseAt, canDispute, effectiveSettlementStatus } from "@/lib/domain/completion";
 import { isImageKitConfigured } from "@/lib/imagekit";
 import { paymentGateway } from "@/lib/server/payments";
 import { GlamImage } from "@/components/glam-image";
@@ -21,7 +21,7 @@ import { CheckoutPin, DisputeForm } from "./customer-escrow";
 import { UpdateCard } from "./update-card";
 import { PushPrompt } from "@/components/push-prompt";
 import { CancelBooking, CancelTooLate } from "./cancel-booking";
-import { quoteCustomerCancellation, noShowAllowedFrom, PROVIDER_CANCELLABLE } from "@/lib/domain/cancellation";
+import { quoteCustomerCancellation, noShowAllowedFrom, providerMayCancel } from "@/lib/domain/cancellation";
 import { formatAppointment } from "@/lib/server/notifications";
 import { messagingOpen } from "@/lib/domain/messaging";
 import { rescheduleBlocker } from "@/lib/domain/reschedule";
@@ -32,6 +32,7 @@ import { ReviewReplyForm } from "@/components/review-reply-form";
 import { ClientNoteEditor } from "@/components/client-note-editor";
 import { clientNoteFor } from "@/lib/server/clients";
 import { ratesForBooking } from "@/lib/server/fee-config";
+import { releaseDuePayoutsQuietly } from "@/lib/server/escrow";
 
 /**
  * Customer-facing booking record. Shows the classification and the surcharge
@@ -43,6 +44,10 @@ export default async function BookingPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+
+  // A PIN never given releases the payout 24h after the appointment (policy
+  // §4.3). Settled here when it's due, so the page never shows a stale hold.
+  await releaseDuePayoutsQuietly({ bookingId: id });
 
   const booking = await prisma.booking.findUnique({
     where: { id },
@@ -451,7 +456,11 @@ export default async function BookingPage({
       ) : null}
 
       {isTheCustomer && booking.status === "COMPLETED" && booking.completionPin ? (
-        <CheckoutPin pin={booking.completionPin} providerName={booking.provider?.name ?? "your vendor"} />
+        <CheckoutPin
+          pin={booking.completionPin}
+          providerName={booking.provider?.name ?? "your vendor"}
+          autoReleaseLabel={formatAppointment(autoReleaseAt(booking))}
+        />
       ) : null}
 
       {booking.completionPhotos.length > 0 ? (
@@ -483,7 +492,7 @@ export default async function BookingPage({
           addressUnlocked={booking.addressUnlocked}
           paymentStatus={booking.paymentStatus}
           imageUploadsEnabled={isImageKitConfigured()}
-          mayCancel={PROVIDER_CANCELLABLE.includes(booking.status)}
+          mayCancel={providerMayCancel(booking)}
           noShowFrom={noShowFrom?.toISOString() ?? null}
           noShowFromLabel={noShowFrom ? formatAppointment(noShowFrom) : null}
         />

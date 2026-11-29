@@ -23,6 +23,7 @@ export type SetupItemKey =
   | "lookbook"
   | "document"
   | "bank"
+  | "declaration"
   | "approval";
 
 /** The wizard step that finishes each item, for "Finish" shortcuts. */
@@ -37,6 +38,7 @@ export const SETUP_STEP: Record<SetupItemKey, string> = {
   lookbook: "lookbook",
   document: "compliance",
   bank: "payouts",
+  declaration: "review",
   approval: "review",
 };
 
@@ -51,11 +53,12 @@ export const SETUP_LABEL: Record<SetupItemKey, string> = {
   lookbook: "At least one lookbook photo",
   document: "ID, insurance, licence or certificate",
   bank: "Bank linked for payouts",
+  declaration: "Vendor declaration accepted (right to work, insurance, own work)",
   approval: "Checked and approved by GLAMNET",
 };
 
 /** What a vendor needs before they are listed and bookable. */
-export const LISTING_ITEMS: readonly SetupItemKey[] = ["name", "menu", "link", "workspace", "hours"];
+export const LISTING_ITEMS: readonly SetupItemKey[] = ["name", "menu", "link", "workspace", "hours", "declaration"];
 
 const ORDER: readonly SetupItemKey[] = [
   "name",
@@ -68,6 +71,7 @@ const ORDER: readonly SetupItemKey[] = [
   "lookbook",
   "document",
   "bank",
+  "declaration",
   "approval",
 ];
 
@@ -85,6 +89,8 @@ export interface SetupFacts {
   /** Documents on file that haven't been rejected. */
   documentCount: number;
   payoutsEnabled: boolean;
+  /** The current vendor declaration has been accepted (policy §2). */
+  declarationAccepted: boolean;
   approvalStatus: string;
 }
 
@@ -122,6 +128,7 @@ export function setupProgress(facts: SetupFacts): SetupProgress {
     lookbook: facts.lookbookCount > 0,
     document: facts.documentCount > 0,
     bank: facts.payoutsEnabled,
+    declaration: facts.declarationAccepted,
     approval: facts.approvalStatus === "APPROVED",
   };
   const items = ORDER.map((key) => ({

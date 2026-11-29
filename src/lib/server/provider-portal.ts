@@ -9,6 +9,7 @@ import { formatPostcode } from "@/lib/domain/postcode";
 import { hubForPlace, lookupPostcode } from "./geo";
 import { isTrustedImageUrl } from "@/lib/imagekit";
 import { deleteImageKitFiles } from "./imagekit-admin";
+import { hasCurrentDeclaration, VENDOR_DECLARATION_VERSION } from "@/lib/legal";
 
 /**
  * The Vendor Portal (Open Marketplace Directory §C, Flow 3): everything a
@@ -296,6 +297,7 @@ export async function vendorSetup(providerId: string): Promise<SetupProgress> {
     lookbookCount: provider._count.lookbook,
     documentCount: provider._count.documents,
     payoutsEnabled: provider.payoutsEnabled,
+    declarationAccepted: hasCurrentDeclaration(provider),
     approvalStatus: provider.approvalStatus,
   });
 }
@@ -324,6 +326,9 @@ export async function onboardingGaps(providerId: string): Promise<string[]> {
   // Without hours a vendor goes live unbookable: their storefront reads
   // "Closed" every day and the availability engine offers nobody a slot.
   if (provider._count.availability === 0) gaps.push("Set the days and hours you work.");
+  // The policy puts right to work, tax, insurance and licensing on the
+  // vendor (§2); nobody is listed without saying they meet it.
+  if (!hasCurrentDeclaration(provider)) gaps.push("Accept the vendor declaration.");
   return gaps;
 }
 
@@ -346,6 +351,18 @@ export async function autoListIfReady(providerId: string): Promise<boolean> {
     data: { onboardedAt: new Date(), isAcceptingWork: true },
   });
   return listed.count > 0;
+}
+
+/**
+ * Record the vendor's declaration (policy §2), with the version accepted, and
+ * list them if that was the last thing missing.
+ */
+export async function acceptDeclaration(providerId: string, now = new Date()) {
+  await prisma.provider.update({
+    where: { id: providerId },
+    data: { declarationAcceptedAt: now, declarationVersion: VENDOR_DECLARATION_VERSION },
+  });
+  await autoListIfReady(providerId);
 }
 
 /** Go live: the vendor is listed straight away, unverified until approved. */
