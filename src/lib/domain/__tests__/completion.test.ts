@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  autoReleaseAt,
   canDispute,
   disputeWindowClosesAt,
   effectiveSettlementStatus,
@@ -59,6 +60,15 @@ describe("24-hour dispute lockout", () => {
     ).toBe(false);
     expect(canDispute({ ...booking, settlementStatus: "DISPUTED" }, releasedAt)).toBe(
       false,
+    );
+  });
+});
+
+describe("automatic release (policy §4.3)", () => {
+  it("is 24 hours after the scheduled end, not the start", () => {
+    const start = new Date("2026-11-29T10:00:00Z");
+    expect(autoReleaseAt({ appointmentStartAt: start, serviceDurationMinutes: 90 })).toEqual(
+      new Date("2026-11-30T11:30:00Z"),
     );
   });
 });

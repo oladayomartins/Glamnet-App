@@ -10,6 +10,8 @@ import {
   noShowAllowedFrom,
   noShowFeeMinor,
   PROVIDER_CANCELLABLE,
+  policySummary,
+  providerMayCancel,
   quoteCustomerCancellation,
   travelInNoShowFeeMinor,
   vendorShareOfFeeMinor,
@@ -101,7 +103,7 @@ export async function cancelBooking(
     }
   } else if (by.role === "PROVIDER") {
     if (booking.providerId !== by.providerId) throw new BookingError("Booking not found.", "NOT_FOUND", 404);
-    if (!PROVIDER_CANCELLABLE.includes(booking.status)) {
+    if (!providerMayCancel(booking)) {
       throw new BookingError("This job can't be cancelled now. Contact us if something's wrong.", "INVALID_TRANSITION", 409);
     }
     if (reason.length < 5) {
@@ -481,7 +483,7 @@ export async function sendCancellationReminders(now = new Date()) {
       bookingId: booking.id,
       subject: "Your GLAMNET appointment is coming up",
       heading: "See you soon",
-      lead: `Just a reminder of your appointment with ${booking.provider?.name ?? "your vendor"}. If your plans have changed, you can cancel for free until ${deadline} — after that, cancelling costs half the service price and a missed appointment is charged in full.`,
+      lead: `Just a reminder of your appointment with ${booking.provider?.name ?? "your vendor"}. If your plans have changed, you can cancel for free until ${deadline}. ${policySummary(await ratesForBooking(booking.feeConfigId)).replace(/^Free cancellation[^.]*\. /, "")}`,
       facts: [
         ["Appointment", formatAppointment(booking.appointmentStartAt)],
         ["Free cancellation until", deadline],

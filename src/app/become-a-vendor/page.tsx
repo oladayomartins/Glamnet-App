@@ -18,7 +18,7 @@ import {
 import { getPricingContext } from "@/lib/server/emergency-config";
 import { BrandImage } from "@/components/brand-image";
 import { formatMoney } from "@/lib/format";
-import { percent } from "@/lib/domain/fee-rates";
+import { COMMISSION_CHANGE_NOTICE_DAYS, percent } from "@/lib/domain/fee-rates";
 import { currentFeeRates } from "@/lib/server/fee-config";
 import { DISPUTE_WINDOW_HOURS, REQUIRED_COMPLETION_PHOTOS } from "@/lib/domain/completion";
 import {
@@ -311,7 +311,7 @@ export default async function BecomeVendorPage() {
             payout={ruleA.providerPayoutMinor}
             lines={[
               [`Marketplace commission (${repeatPct})`, rates.repeatCommissionBps === 0 ? "0%" : formatMoney(ruleA.platformCommissionMinor)],
-              [`Card processing (${cardFeePct})`, formatMoney(ruleA.processingFeeMinor)],
+              [`Payment processing (${cardFeePct})`, formatMoney(ruleA.processingFeeMinor)],
             ]}
             highlight
           />
@@ -320,8 +320,11 @@ export default async function BecomeVendorPage() {
             title="A new client who found you on GLAMNET"
             payout={ruleB.providerPayoutMinor}
             lines={[
-              [`Acquisition commission (${commissionPct})`, formatMoney(ruleB.platformCommissionMinor)],
-              ["Card processing", "we cover it"],
+              [
+                `New-client discovery fee (${commissionPct})`,
+                rates.discoveryCommissionBps === 0 ? "0% at launch" : formatMoney(ruleB.platformCommissionMinor),
+              ],
+              [`Payment processing (${cardFeePct})`, formatMoney(ruleB.processingFeeMinor)],
             ]}
           />
         </div>
@@ -334,6 +337,9 @@ export default async function BecomeVendorPage() {
               : `The ${formatMoney(trustFee)} trust fee is paid by the client, and only on marketplace bookings: clients who book through your own link pay none.`
             : "Clients pay no booking fee."}{" "}
           After that first booking, the same client is yours at {repeatPct} for good.
+          {rates.discoveryCommissionBps === 0
+            ? ` During our introductory launch there is no commission on any booking. If a new-client discovery fee (up to 20%) is ever introduced, you'll have at least ${COMMISSION_CHANGE_NOTICE_DAYS} days' written notice.`
+            : ""}
         </p>
       </Band>
 
@@ -387,9 +393,11 @@ export default async function BecomeVendorPage() {
         </div>
         <div className="mx-auto mt-8 max-w-2xl divide-y divide-line border-y border-line">
           <Faq q="Is it really free to list?">
-            Yes. There is no sign-up fee or subscription. You only ever pay the {cardFeePct} card
-            fee on bookings{rates.repeatCommissionBps > 0 ? ` and ${repeatPct} commission on your own clients` : ""}, plus
-            a {commissionPct} commission on the first booking from a new client who found you through GLAMNET.
+            Yes. There is no sign-up fee or subscription. You only ever pay the {cardFeePct} payment
+            processing allocation on bookings{rates.repeatCommissionBps > 0 ? ` and ${repeatPct} commission on your own clients` : ""}
+            {rates.discoveryCommissionBps > 0
+              ? `, plus a ${commissionPct} discovery fee on the first booking from a new client who found you through GLAMNET.`
+              : ". During our introductory launch there is 0% commission on every booking, including new clients who find you through GLAMNET."}
           </Faq>
           <Faq q="Who are the clients on GLAMNET?">
             The Black and Asian beauty community near you, anywhere in the UK, looking for a

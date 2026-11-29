@@ -3,6 +3,12 @@
  * them (PlatformFeeConfig); with nothing set, these defaults apply — they are
  * the rates the marketplace launched with.
  *
+ * The defaults are the GLAMNET policy's introductory launch rates (§4.2):
+ * 0% marketplace commission on every booking, a flat 2% payment processing
+ * allocation taken from the vendor's payout, and a £0.50 customer booking fee
+ * on marketplace bookings. Late cancellations and missed appointments forfeit
+ * up to 50% of the booking (§5.2).
+ *
  * Every pricing, settlement and cancellation function takes a FeeRates
  * argument rather than reading a constant, so a rate an admin publishes is the
  * rate a booking is charged, and a booking made before the change keeps the
@@ -14,7 +20,7 @@ export interface FeeRates {
   discoveryCommissionBps: number;
   /** Rule A: the vendor's own link and repeat clients. Basis points. */
   repeatCommissionBps: number;
-  /** Card processing fee taken from the vendor's payout under Rule A. Basis points. */
+  /** Payment processing allocation taken from the vendor's payout on every booking. Basis points. */
   cardFeeBps: number;
   /** Client booking fee on marketplace and emergency bookings. Pence. */
   trustFeeMinor: number;
@@ -22,37 +28,47 @@ export interface FeeRates {
   directTrustFeeMinor: number;
   /** Late cancellation, as a share of the service price. Basis points. */
   lateCancellationFeeBps: number;
-  /** Missed appointment, as a share of the service price (plus travel). Basis points. */
+  /** Missed appointment, as a share of the booking (service price plus travel). Basis points. */
   noShowFeeBps: number;
   /** Home-visit travel fee. Pence. */
   travelFeeMinor: number;
 }
 
 export const DEFAULT_FEE_RATES: FeeRates = {
-  discoveryCommissionBps: 3_000,
+  discoveryCommissionBps: 0,
   repeatCommissionBps: 0,
   cardFeeBps: 200,
   trustFeeMinor: 50,
   directTrustFeeMinor: 0,
   lateCancellationFeeBps: 5_000,
-  noShowFeeBps: 10_000,
+  noShowFeeBps: 5_000,
   travelFeeMinor: 500,
 };
 
 /**
- * What an admin may set each rate to. Percentages cap at 100% (a 100%
- * commission or fee still leaves the vendor's travel and tips, and a fee is
- * never more than the card was charged). Money caps are a guard against a
+ * The most the new-client discovery fee may be (policy §4.2: "up to 20%"),
+ * and the notice vendors must be given before any commission rises.
+ */
+export const MAX_DISCOVERY_COMMISSION_BPS = 2_000;
+export const COMMISSION_CHANGE_NOTICE_DAYS = 30;
+
+/** The most a late cancellation or missed appointment may forfeit (policy §5.2: 50%). */
+export const MAX_FORFEIT_BPS = 5_000;
+
+/**
+ * What an admin may set each rate to. Commission caps at the policy's 20%
+ * discovery fee and cancellation fees at its 50% forfeit, so the published
+ * terms can never be outrun by a setting. Money caps are a guard against a
  * stray zero, not policy.
  */
 export const FEE_RATE_LIMITS: Record<keyof FeeRates, { max: number; unit: "bps" | "pence" }> = {
-  discoveryCommissionBps: { max: 10_000, unit: "bps" },
-  repeatCommissionBps: { max: 10_000, unit: "bps" },
+  discoveryCommissionBps: { max: MAX_DISCOVERY_COMMISSION_BPS, unit: "bps" },
+  repeatCommissionBps: { max: MAX_DISCOVERY_COMMISSION_BPS, unit: "bps" },
   cardFeeBps: { max: 1_000, unit: "bps" },
   trustFeeMinor: { max: 5_000, unit: "pence" },
   directTrustFeeMinor: { max: 5_000, unit: "pence" },
-  lateCancellationFeeBps: { max: 10_000, unit: "bps" },
-  noShowFeeBps: { max: 10_000, unit: "bps" },
+  lateCancellationFeeBps: { max: MAX_FORFEIT_BPS, unit: "bps" },
+  noShowFeeBps: { max: MAX_FORFEIT_BPS, unit: "bps" },
   travelFeeMinor: { max: 10_000, unit: "pence" },
 };
 
@@ -62,8 +78,8 @@ export const FEE_RATE_KEYS = Object.keys(DEFAULT_FEE_RATES) as (keyof FeeRates)[
 export const FEE_RATE_LABELS: Record<keyof FeeRates, string> = {
   discoveryCommissionBps: "New-client commission",
   repeatCommissionBps: "Own-link and repeat commission",
-  cardFeeBps: "Card processing fee",
-  trustFeeMinor: "Marketplace booking fee",
+  cardFeeBps: "Payment processing allocation",
+  trustFeeMinor: "Customer booking fee",
   directTrustFeeMinor: "Own-link booking fee",
   lateCancellationFeeBps: "Late cancellation fee",
   noShowFeeBps: "Missed appointment fee",

@@ -24,13 +24,13 @@ const GROUPS: { title: string; fields: Field[] }[] = [
       {
         key: "discoveryCommissionBps",
         label: "New client from the marketplace",
-        hint: "A client's first booking with a vendor found through the directory or an emergency request.",
+        hint: "A client's first booking with a vendor found through the directory or an emergency request. 0% during the launch offer; the terms allow at most 20%, and only after giving vendors 30 days' written notice.",
         unit: "%",
       },
       {
         key: "repeatCommissionBps",
         label: "Vendor's own link and repeat clients",
-        hint: "Bookings through the vendor's /pro link, and every booking after a client's first.",
+        hint: "Bookings through the vendor's /pro link, and every booking after a client's first. Raising it needs 30 days' written notice to vendors.",
         unit: "%",
       },
     ],
@@ -40,8 +40,8 @@ const GROUPS: { title: string; fields: Field[] }[] = [
     fields: [
       {
         key: "cardFeeBps",
-        label: "Card processing fee",
-        hint: "Taken from the vendor's payout on own-link and repeat bookings. On a new marketplace client GLAMNET covers it.",
+        label: "Payment processing allocation",
+        hint: "Taken from the vendor's payout on every booking (not from the client booking fee). 2% in the terms.",
         unit: "%",
       },
       {
@@ -65,18 +65,18 @@ const GROUPS: { title: string; fields: Field[] }[] = [
     ],
   },
   {
-    title: "Cancellation fees (share of the service price)",
+    title: "Cancellation fees (at most 50%, per the terms)",
     fields: [
       {
         key: "lateCancellationFeeBps",
         label: "Late cancellation",
-        hint: "Client cancels inside the free-cancellation window.",
+        hint: "Client cancels inside the free-cancellation window. A share of the service price.",
         unit: "%",
       },
       {
         key: "noShowFeeBps",
         label: "Missed appointment",
-        hint: "Client doesn't turn up. The travel fee is charged on top for a home visit.",
+        hint: "Client doesn't turn up. A share of the whole booking: services and, for a home visit, travel.",
         unit: "%",
       },
     ],

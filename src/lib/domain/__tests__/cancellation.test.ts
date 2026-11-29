@@ -4,6 +4,8 @@ import {
   lateCancellationFeeMinor,
   noShowAllowedFrom,
   noShowFeeMinor,
+  noShowFeeWords,
+  providerMayCancel,
   quoteCustomerCancellation,
   travelInNoShowFeeMinor,
   vendorShareOfFeeMinor,
@@ -51,8 +53,8 @@ describe("customer cancellation", () => {
 
   it("charges as a missed appointment once the vendor is on the way", () => {
     const quote = quoteCustomerCancellation(booking({ status: "PROVIDER_EN_ROUTE", bookingCreatedAt: at(1) }), at(0.5));
-    // Services in full, plus the travel the vendor is already spending.
-    expect(quote).toMatchObject({ kind: "MISSED", feeMinor: 7_000 });
+    // Half the booking: half the services and half the travel (policy §5.2).
+    expect(quote).toMatchObject({ kind: "MISSED", feeMinor: 3_500 });
   });
 
   it("charges as a missed appointment after the start time", () => {
@@ -73,18 +75,22 @@ describe("fees", () => {
   it("count surcharges as service but never the trust fee or tip", () => {
     const b = booking({ emergencySurchargeMinor: 2_000, tipMinor: 500, totalInvoicePriceMinor: 9_050 });
     expect(lateCancellationFeeMinor(b)).toBe(4_000);
-    expect(noShowFeeMinor(b)).toBe(9_000);
+    expect(noShowFeeMinor(b)).toBe(4_000 + 500);
   });
 
   it("leave travel out at the vendor's own workspace", () => {
     const b = booking({ serviceLocation: "VENDOR_PREMISES", travelFeeMinor: 0, totalInvoicePriceMinor: 6_050 });
-    expect(noShowFeeMinor(b)).toBe(6_000);
+    expect(noShowFeeMinor(b)).toBe(3_000);
     expect(travelInNoShowFeeMinor(b)).toBe(0);
   });
 
+  it("put half the travel in a home visit's no-show fee", () => {
+    expect(travelInNoShowFeeMinor(booking())).toBe(500);
+  });
+
   it("never exceed what the card is charged", () => {
-    const b = booking({ discountMinor: 2_000 });
-    expect(noShowFeeMinor(b)).toBe(5_050);
+    const b = booking({ discountMinor: 5_000 });
+    expect(noShowFeeMinor(b)).toBe(2_050);
   });
 });
 
@@ -92,13 +98,37 @@ describe("the vendor's share of a fee", () => {
   it("takes the discovery commission off the service part only", () => {
     expect(
       vendorShareOfFeeMinor({ feeMinor: 7_000, travelInFeeMinor: 1_000, commissionBps: 3_000, firstDiscoveryBooking: true }),
-    ).toBe(7_000 - 1_800);
+    ).toBe(7_000 - 1_800 - 140);
   });
 
   it("takes only the card fee on a direct or repeat booking", () => {
     expect(
       vendorShareOfFeeMinor({ feeMinor: 3_000, travelInFeeMinor: 0, commissionBps: 0, firstDiscoveryBooking: false }),
     ).toBe(3_000 - 60);
+  });
+});
+
+describe("vendor cancellation", () => {
+  it("is allowed until the vendor arrives", () => {
+    expect(providerMayCancel({ status: "CONFIRMED", serviceLocation: "VENDOR_PREMISES" })).toBe(true);
+    expect(providerMayCancel({ status: "PROVIDER_EN_ROUTE", serviceLocation: "CUSTOMER_ADDRESS" })).toBe(true);
+  });
+
+  it("stays open at a client's door: the safety opt-out", () => {
+    expect(providerMayCancel({ status: "ARRIVED", serviceLocation: "CUSTOMER_ADDRESS" })).toBe(true);
+  });
+
+  it("closes once the treatment has started", () => {
+    expect(providerMayCancel({ status: "IN_PROGRESS", serviceLocation: "CUSTOMER_ADDRESS" })).toBe(false);
+    expect(providerMayCancel({ status: "COMPLETED", serviceLocation: "CUSTOMER_ADDRESS" })).toBe(false);
+  });
+});
+
+describe("noShowFeeWords", () => {
+  it("reads naturally", () => {
+    expect(noShowFeeWords(5_000)).toBe("half the booking");
+    expect(noShowFeeWords(3_000)).toBe("30% of the booking");
+    expect(noShowFeeWords(10_000)).toBe("the full booking");
   });
 });
 

@@ -1,5 +1,5 @@
 import { FREE_CANCELLATION_HOURS } from "./cancellation";
-import { DISPUTE_WINDOW_HOURS, REQUIRED_COMPLETION_PHOTOS } from "./completion";
+import { AUTO_RELEASE_HOURS, DISPUTE_WINDOW_HOURS, REQUIRED_COMPLETION_PHOTOS } from "./completion";
 
 /**
  * The support knowledge base: short answers to the questions people actually
@@ -146,7 +146,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       p(`When your appointment is finished, your vendor uploads ${REQUIRED_COMPLETION_PHOTOS} photos of the work and a 4-digit PIN appears on your booking page.`),
       p("Only give the PIN when you're happy. Giving it confirms the work was done and releases the payment."),
-      p("Not happy? Keep the PIN and contact us — the money stays on hold while we look into it."),
+      p(`Not happy? Keep the PIN and raise a problem from your booking page — the money stays on hold while we look into it. If you neither give the PIN nor raise a problem, the payment is released to your vendor automatically ${AUTO_RELEASE_HOURS} hours after the appointment was due to end.`),
     ],
   },
   {
@@ -156,7 +156,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: `You have ${DISPUTE_WINDOW_HOURS} hours after paying to raise a problem.`,
     keywords: ["dispute", "complaint", "refund", "unhappy", "bad", "quality"],
     body: [
-      p(`If something wasn't right, raise it from your booking page within ${DISPUTE_WINDOW_HOURS} hours of giving your PIN. If you haven't given the PIN yet, keep it and raise the problem instead.`),
+      p(`If something wasn't right, raise it from your booking page within ${DISPUTE_WINDOW_HOURS} hours of giving your PIN. If you haven't given the PIN yet, keep it and raise the problem instead — within ${AUTO_RELEASE_HOURS} hours of the appointment's end, before the payment releases itself.`),
       p("We review the booking, the photos your vendor took of the finished work, and what you both tell us, then decide on any refund."),
       link("/support/contact", "Contact support about a booking"),
     ],
@@ -231,7 +231,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["link", "commission", "fees", "bio", "instagram"],
     body: [
       p("Your storefront is your own page at glamnetapp.com/pro/your-name, with your lookbook, menu, calendar and reviews. Share it in your Instagram or TikTok bio."),
-      p("Clients who book through your own link cost you a lower commission than clients who find you on the marketplace. The exact rates are shown in your storefront setup."),
+      p("During GLAMNET's introductory launch there is 0% commission on every booking — through your own link or from the marketplace. Only the 2% payment processing allocation is taken from your payout. The exact rates in force are shown in your storefront setup."),
     ],
   },
   {

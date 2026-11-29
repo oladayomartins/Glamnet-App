@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Bullets, LegalPage } from "@/components/legal-page";
 import { LEGAL } from "@/lib/legal";
-import { DISPUTE_WINDOW_HOURS } from "@/lib/domain/completion";
+import { AUTO_RELEASE_HOURS, DISPUTE_WINDOW_HOURS } from "@/lib/domain/completion";
 import { BROADCAST_ACCEPTANCE_WINDOW_MINUTES } from "@/lib/domain/constants";
 import { UNSECURED_CANCEL_HOURS } from "@/lib/domain/payment-rules";
 import {
   BOOKING_GRACE_MINUTES,
   FREE_CANCELLATION_HOURS,
   NO_SHOW_WAIT_MINUTES,
+  noShowFeeWords,
 } from "@/lib/domain/cancellation";
 
 import { currentFeeRates } from "@/lib/server/fee-config";
@@ -30,7 +31,7 @@ export default async function CancellationsPage() {
   // The fee shares are an admin setting; this page states the ones in force.
   const rates = await currentFeeRates();
   const late = percent(rates.lateCancellationFeeBps);
-  const missed = rates.noShowFeeBps >= 10_000 ? "the full service price" : `${percent(rates.noShowFeeBps)} of the service price`;
+  const missed = noShowFeeWords(rates.noShowFeeBps);
   return (
     <LegalPage
       current="/cancellations"
@@ -71,7 +72,7 @@ export default async function CancellationsPage() {
                   </>,
                   <>
                     <strong>Less than {FREE_CANCELLATION_HOURS} hours before</strong> — {late} of the service price.
-                    The trust fee, any tip and any travel fee aren&rsquo;t charged, and the rest of the hold is released.
+                    The booking fee, any tip and any travel fee aren&rsquo;t charged, and the rest of the hold is released.
                   </>,
                   <>
                     <strong>Once your vendor is on their way, or after the start time</strong> — this counts as a missed
@@ -93,8 +94,8 @@ export default async function CancellationsPage() {
               <p>
                 If you&rsquo;re not there and your vendor can&rsquo;t reach you, they can mark the appointment as missed{" "}
                 {NO_SHOW_WAIT_MINUTES} minutes after the start time (or after they arrived, if later). A missed
-                appointment is charged at {missed}, plus the travel fee for a home visit — the time and the
-                journey your vendor gave up. The trust fee and any tip aren&rsquo;t charged.
+                appointment costs {missed} — the service price and, for a home visit, the travel fee — to cover the
+                time and the journey your vendor gave up. The booking fee and any tip aren&rsquo;t charged.
               </p>
               <p>
                 If you were there, or something outside your control stopped you, tell us from your booking page within{" "}
@@ -117,8 +118,10 @@ export default async function CancellationsPage() {
           heading: "If your vendor cancels",
           body: (
             <p>
-              It&rsquo;s free for you, whenever it happens: the hold on your card is released in full, and you&rsquo;re
-              free to book someone else straight away. Vendors must give a reason, which you&rsquo;ll see. We review every
+              It&rsquo;s free for you, whenever it happens: you get a 100% refund, including any booking fee — the hold
+              on your card is released in full — and you&rsquo;re free to book someone else straight away. That includes
+              a mobile vendor who arrives and finds the home isn&rsquo;t safe or suitable for the treatment: they may
+              decline to go ahead, and you&rsquo;re refunded in full. Vendors must give a reason, which you&rsquo;ll see. We review every
               cancellation a vendor makes within {FREE_CANCELLATION_HOURS} hours, and vendors who cancel repeatedly can be
               removed from GLAMNET.
             </p>
@@ -141,7 +144,9 @@ export default async function CancellationsPage() {
             <>
               <p>
                 Don&rsquo;t give your PIN if you&rsquo;re not happy. Raise a problem from your booking page instead — you
-                can do this before giving the PIN, or up to {DISPUTE_WINDOW_HOURS} hours after.
+                can do this before giving the PIN, or up to {DISPUTE_WINDOW_HOURS} hours after. If you don&rsquo;t give
+                the PIN and don&rsquo;t raise a problem, payment is released to your vendor automatically{" "}
+                {AUTO_RELEASE_HOURS} hours after the appointment was due to end.
               </p>
               <p>
                 We&rsquo;ll look at the booking, the photos your vendor took of the finished work, and what you both tell

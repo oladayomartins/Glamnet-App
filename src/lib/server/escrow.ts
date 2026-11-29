@@ -7,6 +7,8 @@ import { holdSavedCard } from "./payment-flow";
 import { mustHoldPayout } from "./held-payouts";
 import { CALENDAR_HOLDING_STATUSES } from "./schedules";
 import {
+  AUTO_RELEASE_HOURS,
+  autoReleaseAt,
   canDispute,
   disputeWindowClosesAt,
   formatPin,
@@ -20,7 +22,9 @@ import {
 /**
  * The escrow loop (Open Marketplace Directory §D, Flow 2): card hold at
  * checkout, three completion photos, a 4-digit PIN on the customer's screen,
- * release on a match, and a 24-hour dispute window after.
+ * release on a match, and a 24-hour dispute window after. A PIN never entered
+ * releases itself 24 hours after the appointment's scheduled end, unless the
+ * customer has raised a dispute (GLAMNET policy §4.3).
  *
  * Every step checks who is asking. The PIN in particular is only ever read by
  * the customer's own booking page — no vendor-facing query selects it.
@@ -422,4 +426,120 @@ export async function closeExpiredDisputeWindows(now = new Date()) {
     data: { settlementStatus: "CLOSED_UNCONTESTABLE" },
   });
   return result.count;
+}
+
+/**
+ * Release every completed job whose PIN was never entered, 24 hours after its
+ * scheduled end (GLAMNET policy §4.3). A booking the customer has disputed is
+ * no longer COMPLETED, so it is never picked up. The 24 hours was the
+ * customer's window to dispute, so the booking closes uncontestable at once.
+ *
+ * Idempotent and safe to run often: each booking is claimed with a guarded
+ * write after its money moves, and a payment that fails is left for the next
+ * run. Run from the daily cron.
+ */
+export async function autoReleaseUnclaimedPayouts(now = new Date()) {
+  const candidates = await prisma.booking.findMany({
+    where: {
+      status: "COMPLETED",
+      settlementStatus: "OPEN",
+      appointmentStartAt: { lte: new Date(now.getTime() - AUTO_RELEASE_HOURS * 60 * 60_000) },
+    },
+    orderBy: { appointmentStartAt: "asc" },
+    take: 200,
+  });
+  let released = 0;
+  let failed = 0;
+  for (const candidate of candidates) {
+    if (now.getTime() < autoReleaseAt(candidate).getTime()) continue;
+    try {
+      if (await autoRelease(candidate, now)) released += 1;
+      else failed += 1;
+    } catch (error) {
+      failed += 1;
+      console.error(`Automatic release failed for booking ${candidate.id}`, error);
+    }
+  }
+  return { released, failed };
+}
+
+async function autoRelease(candidate: Booking, now: Date): Promise<boolean> {
+  let booking = candidate;
+  if (booking.paymentStatus === "CARD_SAVED") {
+    if (!(await holdSavedCard(booking.id, now))) return false;
+    booking = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+  }
+  if (["NOT_STARTED", "PENDING_AUTHORISATION", "AUTHORISATION_FAILED"].includes(booking.paymentStatus)) {
+    return false;
+  }
+  if (!booking.providerId) return false;
+
+  // Money first, as with the PIN: a booking must never say "released" for a
+  // transfer that did not happen. A PIN entered at the same moment captures
+  // the same intent, which the gateway refuses the second time.
+  let transferId = "";
+  let payoutHeld = false;
+  if (booking.paymentStatus === "AUTHORISED" && booking.paymentIntentId) {
+    const provider = await prisma.provider.findUniqueOrThrow({ where: { id: booking.providerId } });
+    const gateway = paymentGateway();
+    payoutHeld = mustHoldPayout(provider, gateway.mode);
+    ({ transferId } = await gateway.captureAndTransfer({
+      bookingId: booking.id,
+      paymentIntentId: booking.paymentIntentId,
+      destinationAccountId: provider.stripeAccountId || `sim_acct_${booking.providerId}`,
+      payoutMinor: payoutHeld ? 0 : booking.providerPayoutMinor,
+    }));
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const claimed = await tx.booking.updateMany({
+      where: { id: booking.id, status: "COMPLETED", settlementStatus: "OPEN" },
+      data: {
+        status: "PAYMENT_RELEASED",
+        paymentStatus: booking.paymentStatus === "AUTHORISED" ? "ESCROW_RELEASED" : booking.paymentStatus,
+        transferId,
+        payoutHeld,
+        escrowReleasedAt: now,
+        // The customer's 24 hours to dispute ran before the release.
+        disputeWindowClosesAt: now,
+        settlementStatus: "CLOSED_UNCONTESTABLE",
+        completionPin: "",
+      },
+    });
+    if (claimed.count === 0) return false;
+    await tx.bookingStatusEvent.create({
+      data: {
+        bookingId: booking.id,
+        fromStatus: "COMPLETED",
+        toStatus: "PAYMENT_RELEASED",
+        actor: "SYSTEM",
+        note: `PIN not entered and no dispute raised within ${AUTO_RELEASE_HOURS} hours of the scheduled end; payment released automatically${
+          payoutHeld ? ". Vendor's payout held until they're verified." : "."
+        }`,
+      },
+    });
+    await tx.notification.createMany({
+      data: [
+        {
+          bookingId: booking.id,
+          audience: "CUSTOMER",
+          channel: "PUSH",
+          bookingType: booking.bookingType,
+          title: "Payment released",
+          body: `No problem was raised within ${AUTO_RELEASE_HOURS} hours of your appointment, so payment has been released to your vendor. You can still leave a review.`,
+        },
+        {
+          bookingId: booking.id,
+          audience: "PROVIDER",
+          channel: "PUSH",
+          bookingType: booking.bookingType,
+          title: "Payment released",
+          body: payoutHeld
+            ? "Your client didn't enter their PIN, so payment was released automatically. Your share is held until you're verified."
+            : "Your client didn't enter their PIN, so payment was released to you automatically.",
+        },
+      ],
+    });
+    return true;
+  });
 }

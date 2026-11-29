@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api/respond";
-import { closeExpiredDisputeWindows } from "@/lib/server/escrow";
+import { autoReleaseUnclaimedPayouts, closeExpiredDisputeWindows } from "@/lib/server/escrow";
 import { runPaymentSweep } from "@/lib/server/payment-flow";
 import { sendCancellationReminders } from "@/lib/server/cancellations";
 import { retryHeldPayouts } from "@/lib/server/held-payouts";
@@ -10,6 +10,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET /api/cron/settlements — the daily money job:
+ *   - release completed jobs whose PIN was never entered, 24 hours after the
+ *     scheduled end, unless the customer has disputed (policy §4.3);
  *   - mark every booking past its 24-hour dispute window closed_uncontestable;
  *   - hold saved cards for bookings now within five days;
  *   - cancel bookings still without a card a day before;
@@ -34,12 +36,13 @@ export async function GET(request: Request) {
         { status: 401 },
       );
     }
+    const autoReleased = await autoReleaseUnclaimedPayouts();
     const closed = await closeExpiredDisputeWindows();
     const payments = await runPaymentSweep();
     const reminders = await sendCancellationReminders();
     const heldPayouts = await retryHeldPayouts();
     const setupReminders = await sendSetupReminders();
-    return NextResponse.json({ closed, payments, reminders, heldPayouts, setupReminders });
+    return NextResponse.json({ autoReleased, closed, payments, reminders, heldPayouts, setupReminders });
   } catch (error) {
     return errorResponse(error);
   }

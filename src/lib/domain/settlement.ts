@@ -2,25 +2,31 @@ import { applyBps } from "./pricing";
 import { DEFAULT_FEE_RATES, type FeeRates } from "./fee-rates";
 
 /**
- * The dual-commission payout protocol (Open Marketplace Directory §D).
+ * The dual-commission payout protocol (Open Marketplace Directory §D), as
+ * amended by the GLAMNET policy (§4.2).
  *
  *   Rule A — the direct link. The client came through the vendor's own
  *   /pro/:slug link, or has booked this vendor before. No marketplace
- *   commission: the vendor receives everything except a 2% card processing
- *   fee (and the platform trust fee, when the client was charged one).
+ *   commission.
  *
  *   Rule B — the discovery matrix. A new client found the vendor through
- *   GLAMNET's own marketplace (the directory or the emergency broadcast). A
- *   flat 30% acquisition commission is taken from the service work; the vendor
- *   keeps the other 70%, their travel fee, and 100% of any tip. Only the first
- *   booking between a client and a vendor can be Rule B — every later booking
- *   defaults to Rule A, whatever route it came by.
+ *   GLAMNET's own marketplace (the directory or the emergency broadcast).
+ *   The new-client discovery fee is taken from the service work. It is 0%
+ *   during the introductory launch period; the policy lets it rise to at
+ *   most 20%, on 30 days' notice to vendors. Only the first booking between
+ *   a client and a vendor can be Rule B — every later booking defaults to
+ *   Rule A, whatever route it came by.
+ *
+ *   Under both rules the flat 2% payment processing allocation is taken from
+ *   what the vendor is paid (the charge less the customer booking fee): on a
+ *   £100 service the vendor receives £98. Travel and tips are passed on, less
+ *   that same 2%.
  *
  * All money is integer pence, and every function here is pure so the split is
  * testable without a payment provider.
  *
- * The rates themselves (30%, 0%, 2%, the trust fee) are an admin setting —
- * see fee-rates.ts. The constants below are only the defaults.
+ * The rates themselves are an admin setting — see fee-rates.ts. The constants
+ * below are only the defaults.
  */
 
 export type BookingSource = "BROADCAST" | "MARKETPLACE" | "DIRECT_LINK";
@@ -46,11 +52,7 @@ export const DISCOVERY_COMMISSION_BPS = DEFAULT_FEE_RATES.discoveryCommissionBps
 /** Rule A by default: no marketplace commission. */
 export const DIRECT_COMMISSION_BPS = DEFAULT_FEE_RATES.repeatCommissionBps;
 
-/**
- * Card processing fee passed on to the vendor under Rule A (spec: "minus a
- * basic 2% Stripe processing card fee"). Under Rule B the platform absorbs it
- * from its commission, as the spec passes the vendor "the remaining 70%".
- */
+/** The payment processing allocation taken from the vendor's payout, under both rules. */
 export const CARD_PROCESSING_FEE_BPS = DEFAULT_FEE_RATES.cardFeeBps;
 
 export interface CommissionDecision {
@@ -58,7 +60,7 @@ export interface CommissionDecision {
   /** The spec's `first_discovery_booking` flag. */
   firstDiscoveryBooking: boolean;
   commissionBps: number;
-  /** Card fee taken from the vendor under Rule A (default 2%). */
+  /** Payment processing allocation taken from the vendor (default 2%). */
   cardFeeBps?: number;
 }
 
@@ -134,10 +136,12 @@ export function settle(input: SettlementInput): Settlement {
     input.commissionableMinor,
     input.commission.commissionBps,
   );
-  const processingFeeMinor =
-    input.commission.rule === "A"
-      ? applyBps(fullChargeMinor, input.commission.cardFeeBps ?? CARD_PROCESSING_FEE_BPS)
-      : 0;
+  // The 2% allocation is on the vendor's side of the charge — the booking fee
+  // is the platform's and is never passed to them.
+  const processingFeeMinor = applyBps(
+    Math.max(0, fullChargeMinor - input.trustFeeMinor),
+    input.commission.cardFeeBps ?? CARD_PROCESSING_FEE_BPS,
+  );
 
   const providerPayoutMinor = Math.max(
     0,

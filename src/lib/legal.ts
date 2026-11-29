@@ -7,8 +7,8 @@
 export const LEGAL = {
   /** The trading name customers know. */
   tradingName: "GLAMNET",
-  /** Registered company name, e.g. "Glamnet Ltd". Empty until incorporated. */
-  companyName: "",
+  /** Registered company name, as the GLAMNET policy names it. */
+  companyName: "GLAMNET LTD",
   /** Companies House number. */
   companyNumber: "",
   /** Registered office address. */
@@ -18,7 +18,7 @@ export const LEGAL = {
   /** Where customers, vendors and data requests go. */
   contactEmail: "support@glamnetapp.com",
   /** When the policies last changed. Update with any change to the text. */
-  lastUpdated: "25 September 2026",
+  lastUpdated: "29 November 2026",
 } as const;
 
 /** "Glamnet Ltd (company 12345678), registered office …" or just the trading name. */

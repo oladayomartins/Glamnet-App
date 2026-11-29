@@ -190,7 +190,9 @@ export function JobActions({
       ) : null}
 
       {noShowFrom ? <NoShow bookingId={bookingId} from={noShowFrom} fromLabel={noShowFromLabel} onDone={() => router.refresh()} /> : null}
-      {mayCancel ? <VendorCancel bookingId={bookingId} onDone={() => router.refresh()} /> : null}
+      {mayCancel ? (
+        <VendorCancel bookingId={bookingId} unsafeHome={status === "ARRIVED"} onDone={() => router.refresh()} />
+      ) : null}
     </Card>
   );
 }
@@ -257,7 +259,20 @@ function NoShow({
 }
 
 /** [ Cancel this job ] — free for the client, and the reason goes to them. */
-function VendorCancel({ bookingId, onDone }: { bookingId: string; onDone: () => void }) {
+/**
+ * [ Cancel this job ]. At a client's door it becomes the safety opt-out
+ * (policy §2.3): a mobile vendor may refuse to go ahead in a home that isn't
+ * safe or suitable for the treatment. The client is refunded in full either way.
+ */
+function VendorCancel({
+  bookingId,
+  onDone,
+  unsafeHome = false,
+}: {
+  bookingId: string;
+  onDone: () => void;
+  unsafeHome?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -284,7 +299,7 @@ function VendorCancel({ bookingId, onDone }: { bookingId: string; onDone: () => 
         onClick={() => setOpen(true)}
         className="tap-44 mt-3 w-full text-center text-xs text-ink-muted hover:text-ink"
       >
-        Can&rsquo;t make it? Cancel this job
+        {unsafeHome ? "Home not safe or suitable? Don\u2019t go ahead" : <>Can&rsquo;t make it? Cancel this job</>}
       </button>
     );
   }
@@ -292,8 +307,17 @@ function VendorCancel({ bookingId, onDone }: { bookingId: string; onDone: () => 
   return (
     <form onSubmit={cancel} className="mt-4 space-y-3 border-t border-line pt-4">
       <p className="text-sm text-ink">
-        Your client isn&rsquo;t charged and their card hold is released. Cancelling close to the appointment lets a
-        client down, so please only do it if you have to — the team keeps an eye on late cancellations.
+        {unsafeHome ? (
+          <>
+            You don&rsquo;t have to start a treatment somewhere that isn&rsquo;t safe or suitable. Your client is
+            refunded in full. Say briefly what the problem was — the team reviews these.
+          </>
+        ) : (
+          <>
+            Your client isn&rsquo;t charged and their card hold is released. Cancelling close to the appointment lets
+            a client down, so please only do it if you have to — the team keeps an eye on late cancellations.
+          </>
+        )}
       </p>
       <label className="block">
         <span className="text-sm font-medium text-ink">Why? Your client will see this.</span>

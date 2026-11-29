@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { decideCommission, settle, trustFeeFor } from "../settlement";
+import { DEFAULT_FEE_RATES } from "../fee-rates";
+
+/** A post-launch discovery fee, to exercise Rule B with a real commission. */
+const WITH_DISCOVERY_FEE = { ...DEFAULT_FEE_RATES, discoveryCommissionBps: 2_000 };
 
 describe("decideCommission (dual-commission protocol)", () => {
   it("Rule A: a direct link is never commissioned", () => {
@@ -13,7 +17,7 @@ describe("decideCommission (dual-commission protocol)", () => {
       expect(decideCommission({ source, hasPriorBooking: false })).toEqual({
         rule: "B",
         firstDiscoveryBooking: true,
-        commissionBps: 3_000,
+        commissionBps: 0,
         cardFeeBps: 200,
       });
     }
@@ -35,26 +39,49 @@ describe("settle", () => {
     tipMinor: 1_000,
   };
 
-  it("Rule A: 0% commission, 2% processing on the charge", () => {
+  it("Rule A: 0% commission, 2% processing on everything but the booking fee", () => {
     const result = settle({
       ...base,
       commission: decideCommission({ source: "DIRECT_LINK", hasPriorBooking: false }),
     });
     expect(result.chargeMinor).toBe(11_550);
     expect(result.platformCommissionMinor).toBe(0);
-    expect(result.processingFeeMinor).toBe(231);
-    expect(result.providerPayoutMinor).toBe(11_550 - 50 - 231);
+    expect(result.processingFeeMinor).toBe(230);
+    expect(result.providerPayoutMinor).toBe(11_550 - 50 - 230);
   });
 
-  it("Rule B: 30% of the work, vendor keeps 70% + travel + 100% of the tip", () => {
+  it("launch rates: a new marketplace client also costs 0% commission, less the 2%", () => {
     const result = settle({
       ...base,
       commission: decideCommission({ source: "MARKETPLACE", hasPriorBooking: false }),
     });
-    expect(result.platformCommissionMinor).toBe(3_000);
-    expect(result.processingFeeMinor).toBe(0);
-    // 7,000 work + 500 travel + 1,000 tip.
-    expect(result.providerPayoutMinor).toBe(8_500);
+    expect(result.platformCommissionMinor).toBe(0);
+    expect(result.processingFeeMinor).toBe(230);
+    expect(result.providerPayoutMinor).toBe(11_500 - 230);
+  });
+
+  it("the policy's example: £100 service, £2.00 allocation, vendor receives £98.00", () => {
+    const result = settle({
+      totalMinor: 10_050,
+      commissionableMinor: 10_000,
+      trustFeeMinor: 50,
+      tipMinor: 0,
+      commission: decideCommission({ source: "MARKETPLACE", hasPriorBooking: false }),
+    });
+    expect(result.chargeMinor).toBe(10_050);
+    expect(result.processingFeeMinor).toBe(200);
+    expect(result.providerPayoutMinor).toBe(9_800);
+  });
+
+  it("Rule B with a discovery fee: commission on the work, 2% on the vendor's side", () => {
+    const result = settle({
+      ...base,
+      commission: decideCommission({ source: "MARKETPLACE", hasPriorBooking: false }, WITH_DISCOVERY_FEE),
+    });
+    expect(result.platformCommissionMinor).toBe(2_000);
+    expect(result.processingFeeMinor).toBe(230);
+    // 11,500 (work + travel + tip) − 2,000 commission − 230 processing.
+    expect(result.providerPayoutMinor).toBe(9_270);
   });
 
   it("always balances: payout + platform share = charge", () => {

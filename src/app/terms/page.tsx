@@ -3,51 +3,75 @@ import { Bullets, LegalPage } from "@/components/legal-page";
 import { LEGAL, whoWeAre } from "@/lib/legal";
 import { formatMoney } from "@/lib/format";
 import { currentFeeRates } from "@/lib/server/fee-config";
-import { DISPUTE_WINDOW_HOURS } from "@/lib/domain/completion";
+import { AUTO_RELEASE_HOURS, DISPUTE_WINDOW_HOURS } from "@/lib/domain/completion";
 import { HOLD_LEAD_DAYS } from "@/lib/domain/payment-rules";
-import { FREE_CANCELLATION_HOURS, NO_SHOW_WAIT_MINUTES } from "@/lib/domain/cancellation";
+import { FREE_CANCELLATION_HOURS, NO_SHOW_WAIT_MINUTES, noShowFeeWords } from "@/lib/domain/cancellation";
+import { COMMISSION_CHANGE_NOTICE_DAYS, MAX_DISCOVERY_COMMISSION_BPS } from "@/lib/domain/fee-rates";
+import { decideCommission, settle, trustFeeFor } from "@/lib/domain/settlement";
 
-export const metadata = { title: "Terms of use", description: "The terms for booking and offering beauty services on GLAMNET." };
+export const metadata = {
+  title: "Terms & Conditions",
+  description: "The terms for booking and offering beauty, hair, grooming and wellness services on GLAMNET.",
+};
 
-const pct = (bps: number) => `${bps / 100}%`;
+const pct = (bps: number) => `${Number((bps / 100).toFixed(2))}%`;
 
 /**
- * Terms of use. The numbers are read from what the booking engine uses —
- * the fee rates an admin has set, and the fixed windows — so the terms can't
- * drift from what the app actually does.
+ * Terms & Conditions, following the GLAMNET policy document section by
+ * section. The numbers are read from what the booking engine uses — the fee
+ * rates an admin has set, and the fixed windows — so the terms can't drift
+ * from what the app actually does.
  */
 export const dynamic = "force-dynamic";
 
 /** The rates in these terms are an admin setting, read live so they never drift. */
 export default async function TermsPage() {
   const rates = await currentFeeRates();
+  // The policy's worked example: a £100.00 service booked through the marketplace.
+  const example = settle({
+    totalMinor: 10_000 + trustFeeFor("MARKETPLACE", rates),
+    commissionableMinor: 10_000,
+    trustFeeMinor: trustFeeFor("MARKETPLACE", rates),
+    tipMinor: 0,
+    commission: decideCommission({ source: "MARKETPLACE", hasPriorBooking: false }, rates),
+  });
+  const launch = rates.discoveryCommissionBps === 0 && rates.repeatCommissionBps === 0;
+  const link = "font-semibold text-accent-700 hover:underline";
   return (
     <LegalPage
       current="/terms"
-      title="Terms of use"
+      title="Terms & Conditions"
       intro={
         <>
           <p>
-            {whoWeAre()} These terms apply when you use GLAMNET, whether you&rsquo;re booking a beauty service
-            (&ldquo;customer&rdquo;) or offering one (&ldquo;vendor&rdquo;). By creating an account or making a booking
-            you agree to them. They sit alongside our <Link href="/privacy" className="font-semibold text-accent-700 hover:underline">privacy policy</Link> and{" "}
-            <Link href="/cancellations" className="font-semibold text-accent-700 hover:underline">cancellation and refund policy</Link>.
+            Welcome to GLAMNET (&ldquo;we&rdquo;, &ldquo;us&rdquo; or &ldquo;our&rdquo;). {whoWeAre()} By accessing or
+            using our website, progressive web app or booking tools — whether you&rsquo;re booking a service
+            (&ldquo;Customer&rdquo;) or offering one (&ldquo;Vendor&rdquo;) — you agree to be bound by these Terms &amp;
+            Conditions. They sit alongside our <Link href="/privacy" className={link}>privacy policy</Link> and{" "}
+            <Link href="/cancellations" className={link}>cancellation and refund policy</Link>.
           </p>
           <p>Nothing in these terms affects your statutory rights as a consumer.</p>
         </>
       }
       sections={[
         {
-          heading: "What GLAMNET is",
+          heading: "1. Introduction & platform role",
           body: (
             <>
               <p>
-                GLAMNET is a marketplace. We help you find independent beauty vendors, book them, and pay safely. The
-                beauty service itself is provided by the vendor, who is independent of us and responsible for their work.
+                <strong>Software utility only.</strong> GLAMNET operates strictly as a software-as-a-service (SaaS)
+                scheduling directory and payment routing utility. We connect independent beauty, hair, grooming and
+                wellness professionals (Vendors) with clients (Customers).
               </p>
               <p>
-                When you book, your contract for the service is with the vendor. We collect payment on the vendor&rsquo;s
-                behalf as their commercial agent, which means that once you&rsquo;ve paid us, you&rsquo;ve paid the vendor.
+                <strong>No employment relationship.</strong> GLAMNET does not employ Vendors, provide salon premises, or
+                supervise treatments. Every Vendor operates as an independent, self-employed business. No contract of
+                employment, partnership or agency is created between {LEGAL.companyName || LEGAL.tradingName} and any
+                Vendor.
+              </p>
+              <p>
+                When you book, your contract for the service is with the Vendor. Vendors agree that a payment taken
+                through GLAMNET for a booking counts as payment to them for that booking.
               </p>
             </>
           ),
@@ -58,9 +82,90 @@ export default async function TermsPage() {
             <Bullets
               items={[
                 "You must be 18 or over to have an account.",
-                "Give accurate details and keep them up to date, including your phone number so your vendor can reach you on the day.",
+                "Give accurate details and keep them up to date, including your phone number so your Vendor can reach you on the day.",
                 "Keep your sign-in secure. You're responsible for bookings made from your account.",
                 "We may suspend or close an account that breaks these terms, puts anyone at risk, or is used for fraud.",
+              ]}
+            />
+          ),
+        },
+        {
+          heading: "2. Vendor obligations, licensing & compliance",
+          body: (
+            <Bullets
+              items={[
+                <>
+                  <strong>Legal &amp; visa compliance.</strong> Vendors are 100% personally responsible for holding the
+                  legal right to work and operate as self-employed individuals in the United Kingdom, including strict
+                  compliance with all UK Home Office immigration rules and visa conditions, and for their own HMRC tax
+                  declarations.
+                </>,
+                <>
+                  <strong>Insurance &amp; hygiene standards.</strong> Vendors are solely responsible for holding valid
+                  public liability and treatment insurance, any local council registrations (including any special
+                  treatment licence required for massage or aesthetics) and the professional qualifications for every
+                  service they list, and for keeping them current. Vendors must maintain strict health, sanitation and
+                  hygiene standards in every workspace.
+                </>,
+                <>
+                  <strong>Studio &amp; Home Service (mobile).</strong> Vendors may offer any approved beauty, hair,
+                  barbering, nail or massage treatment either at their registered commercial or home studio, or through
+                  GLAMNET&rsquo;s Home Service (doorstep) option. For a Home Service booking the Vendor brings all the
+                  sanitised equipment, portable set-up and products the treatment needs, and checks that the
+                  Customer&rsquo;s home is safe and suitable before starting. A Vendor who finds it isn&rsquo;t may
+                  decline to go ahead; the Customer is then refunded in full, as with any Vendor cancellation.
+                </>,
+                <>
+                  <strong>Portfolio authenticity.</strong> Vendors may only upload photographs and videos of their own
+                  genuine work. Uploading stolen imagery, stock photos or misleading content will result in immediate
+                  account termination.
+                </>,
+                <>
+                  <strong>Bookings you accept.</strong> Vendors set their own prices and availability and must honour
+                  bookings they accept. A Vendor who has to cancel must give the Customer a reason. Cancelling
+                  repeatedly, or at short notice, can lead to removal.
+                </>,
+                <>
+                  <strong>Verification.</strong> A Vendor can go live once their storefront has the basics, and is shown
+                  to Customers as &ldquo;Not verified&rdquo; until every step is complete and we have checked their
+                  details. Until then we keep their earnings and pay them once they are verified.
+                </>,
+                <>
+                  <strong>No-shows.</strong> Only mark a Customer as a no-show if you were there (at their door, for a
+                  home visit) and waited at least {NO_SHOW_WAIT_MINUTES} minutes. A no-show marked wrongly will be
+                  refunded to the Customer and may lead to removal.
+                </>,
+                "Take the three finished-work photos at checkout. They are how disputes are judged. If a dispute is upheld, we may reduce or reverse your payout for that booking, up to what you were paid for it.",
+              ]}
+            />
+          ),
+        },
+        {
+          heading: "Non-circumvention",
+          body: (
+            <p>
+              Vendors and Customers agree not to use the GLAMNET directory to discover each other and then cancel or
+              bypass the platform to settle payment off-platform — in cash or by direct transfer — to avoid platform
+              fees. Accounts that do so may be suspended or closed.
+            </p>
+          ),
+        },
+        {
+          heading: "3. Bookings, privacy & address reveal",
+          body: (
+            <Bullets
+              items={[
+                <>
+                  <strong>Home studios and shopfronts.</strong> Independent home-based Vendors show only their general
+                  neighbourhood and outward postcode sector (for example S2 or S6) publicly. The exact street address,
+                  door number and entry instructions are unlocked and shared with the Customer only once the booking is
+                  confirmed and payment is secured.
+                </>,
+                <>
+                  <strong>Doorstep and mobile appointments.</strong> Where a Vendor travels to the Customer, the
+                  Customer&rsquo;s address is shared securely with the assigned Vendor solely to carry out the booked
+                  service.
+                </>,
               ]}
             />
           ),
@@ -70,13 +175,12 @@ export default async function TermsPage() {
           body: (
             <>
               <p>
-                The price you see before you confirm is the full price. It is made up of the vendor&rsquo;s price for each
-                service, any travel fee for home visits, and a {formatMoney(rates.trustFeeMinor)} trust fee on bookings
-                made through the GLAMNET marketplace (
-                {rates.directTrustFeeMinor > 0
-                  ? `${formatMoney(rates.directTrustFeeMinor)} when you book through a vendor’s own link`
-                  : "there is no trust fee when you book through a vendor’s own link"}
-                ), less any promo code.
+                The price you see before you confirm is the full price: the Vendor&rsquo;s price for each service, any
+                travel fee for a home visit, and{" "}
+                {rates.trustFeeMinor > 0
+                  ? <>a flat {formatMoney(rates.trustFeeMinor)} Customer Booking Fee on bookings made through the GLAMNET marketplace ({rates.directTrustFeeMinor > 0 ? `${formatMoney(rates.directTrustFeeMinor)} through a Vendor’s own link` : "none through a Vendor’s own link"})</>
+                  : "no booking fee"}
+                , less any promo code.
               </p>
               <p>
                 Bookings made at short notice (inside the emergency window shown on the booking screen) carry an
@@ -86,23 +190,54 @@ export default async function TermsPage() {
           ),
         },
         {
-          heading: "Paying: card holds and the checkout PIN",
+          heading: "4. Fees, payments & escrow release",
           body: (
-            <Bullets
-              items={[
-                <>When you book, we place a hold on your card for the total. A hold reserves the money; nothing is taken yet.</>,
-                <>
-                  For appointments more than {HOLD_LEAD_DAYS} days away, we save your card securely with our payment provider,
-                  Stripe, and place the hold {HOLD_LEAD_DAYS} days before. If that hold fails we&rsquo;ll ask you to update
-                  your card; if we still can&rsquo;t secure payment a day before, the booking is cancelled.
-                </>,
-                <>
-                  When your appointment is finished, you&rsquo;ll see a 4-digit checkout PIN. Giving it to your vendor confirms
-                  the service was carried out, and releases payment. Please only give it once you&rsquo;re happy.
-                </>,
-                <>Card details are handled by Stripe and never stored by GLAMNET.</>,
-              ]}
-            />
+            <>
+              <p>
+                <strong>Payment processing.</strong> All payments are processed securely through Stripe Connect.
+                GLAMNET never stores raw credit or debit card details on its servers. Vendors must pass Stripe&rsquo;s
+                Know Your Customer (KYC) identity and bank account checks to receive payouts.
+              </p>
+              <p>
+                <strong>Platform fees{launch ? " (introductory launch offer)" : ""}.</strong>{" "}
+                {launch
+                  ? <>During GLAMNET&rsquo;s introductory launch period, Vendors pay 0% marketplace commission on both direct link bookings and new marketplace clients.</>
+                  : <>For a new Customer who finds a Vendor through the GLAMNET marketplace, we keep a {pct(rates.discoveryCommissionBps)} New Client Discovery Fee on the service value. Bookings through a Vendor&rsquo;s own link, and repeat Customers, carry {rates.repeatCommissionBps === 0 ? "no commission" : `${pct(rates.repeatCommissionBps)} commission`}.</>}{" "}
+                On every booking GLAMNET deducts a flat {pct(rates.cardFeeBps)} Payment Processing Allocation to cover
+                banking and gateway costs. On a {formatMoney(10_000)} service the Customer pays the listed{" "}
+                {formatMoney(10_000)}
+                {rates.trustFeeMinor > 0 ? ` (plus the ${formatMoney(rates.trustFeeMinor)} booking fee on a marketplace booking)` : ""}
+                , and the Vendor receives {formatMoney(example.providerPayoutMinor)}. Each booking shows the Vendor&rsquo;s
+                payout and any fees.
+              </p>
+              <p>
+                <strong>Future fee changes.</strong> GLAMNET may introduce a standard New Client Discovery Fee of up to{" "}
+                {pct(MAX_DISCOVERY_COMMISSION_BPS)} on brand-new directory clients after the introductory launch period,
+                with at least {COMMISSION_CHANGE_NOTICE_DAYS} days&rsquo; written notice to Vendors. Bookings already made
+                keep the fees they were made under.
+              </p>
+              <Bullets
+                items={[
+                  <>When you book, we place a hold on your card for the total. A hold reserves the money; nothing is taken yet.</>,
+                  <>
+                    For appointments more than {HOLD_LEAD_DAYS} days away, we save your card securely with Stripe and
+                    place the hold {HOLD_LEAD_DAYS} days before. If that hold fails we&rsquo;ll ask you to update your
+                    card; if we still can&rsquo;t secure payment a day before, the booking is cancelled.
+                  </>,
+                  <>
+                    <strong>Escrow and the 4-digit Completion PIN.</strong> Your payment is held until the appointment is
+                    complete. When it is, you&rsquo;ll see a unique 4-digit PIN; giving it to your Vendor confirms the
+                    service was carried out and releases their payout immediately. Please only give it once you&rsquo;re
+                    happy.
+                  </>,
+                  <>
+                    If the PIN isn&rsquo;t entered, the payment is released to the Vendor automatically{" "}
+                    {AUTO_RELEASE_HOURS} hours after the appointment&rsquo;s scheduled end time, unless the Customer has
+                    raised a dispute within that {AUTO_RELEASE_HOURS}-hour window.
+                  </>,
+                ]}
+              />
+            </>
           ),
         },
         {
@@ -110,58 +245,45 @@ export default async function TermsPage() {
           body: (
             <>
               <p>
-                You can raise a problem from your booking page before giving your PIN, or within {DISPUTE_WINDOW_HOURS}{" "}
-                hours after. We review the booking, the photos the vendor takes of the finished work, and what both of you
+                You can raise a problem from your booking page before giving your PIN (and within{" "}
+                {AUTO_RELEASE_HOURS} hours of the appointment&rsquo;s end), or within {DISPUTE_WINDOW_HOURS} hours of
+                giving it. We review the booking, the photos the Vendor takes of the finished work, and what both of you
                 tell us, and decide fairly. That can mean a full or partial refund.
               </p>
               <p>
-                After {DISPUTE_WINDOW_HOURS} hours the booking can no longer be disputed through GLAMNET. This
-                doesn&rsquo;t affect your rights under the Consumer Rights Act 2015: services must be carried out with
-                reasonable care and skill.
+                After that the booking can no longer be disputed through GLAMNET. This doesn&rsquo;t affect your rights
+                under the Consumer Rights Act 2015: services must be carried out with reasonable care and skill.
               </p>
             </>
           ),
         },
         {
-          heading: "Cancellations",
+          heading: "5. Cancellations, no-shows & refunds",
           body: (
-            <p>
-              See our <Link href="/cancellations" className="font-semibold text-accent-700 hover:underline">cancellation and refund policy</Link>.
-              In short: cancelling is free up to {FREE_CANCELLATION_HOURS} hours before your appointment. After that
-              it costs {pct(rates.lateCancellationFeeBps)} of the service price, and a missed appointment is charged at{" "}
-              {rates.noShowFeeBps >= 10_000 ? "the full service price" : `${pct(rates.noShowFeeBps)} of the service price`} (plus
-              travel for a home visit). Fees come out of the amount already held on your card,
-              are shown before you confirm, and can be disputed for {DISPUTE_WINDOW_HOURS} hours. If your vendor cancels,
-              nothing is charged.
-            </p>
-          ),
-        },
-        {
-          heading: "For vendors",
-          body: (
-            <Bullets
-              items={[
-                "You can go live once your storefront has the basics, and you are shown to clients as \u201cNot verified\u201d until you have completed every step and we have checked your details. Until then we keep your earnings and pay them to you once you are verified. You must hold the insurance, licences and qualifications your services need, and keep them current.",
-                "You set your own prices and availability, and must honour bookings you accept. If you have to cancel, the client pays nothing, and you must give them a reason. Cancelling repeatedly, or at short notice, can lead to removal.",
-                <>
-                  If a client cancels within {FREE_CANCELLATION_HOURS} hours or doesn&rsquo;t turn up, you receive your share of the
-                  cancellation fee, as set out in the cancellation policy. Only mark a client as a no-show if you were there
-                  (at their door, for a home visit) and waited at least {NO_SHOW_WAIT_MINUTES} minutes; a no-show you mark
-                  wrongly will be refunded to the client and may lead to removal.
-                </>,
-                <>
-                  Commission: for a new client who finds you through GLAMNET, we keep {pct(rates.discoveryCommissionBps)} of the
-                  service value (and cover the card fees). Bookings through your own GLAMNET link, and repeat clients, carry{" "}
-                  {rates.repeatCommissionBps === 0 ? "no commission" : `${pct(rates.repeatCommissionBps)} commission`} — plus
-                  a {pct(rates.cardFeeBps)} card processing fee. Your payout and any commission
-                  are shown on every booking.
-                </>,
-                "Payouts go to your bank through Stripe once the client's PIN is entered. You must complete Stripe's identity checks to be paid.",
-                "Take the three finished-work photos at checkout. They are how disputes are judged.",
-                `If a dispute is upheld, we may reduce or reverse your payout for that booking, up to what you were paid for it.`,
-                "Don't ask clients who booked through GLAMNET to pay you outside it for that booking.",
-              ]}
-            />
+            <>
+              <Bullets
+                items={[
+                  <>
+                    <strong>Customer cancellations.</strong> Customers may cancel free of charge, for a full refund, up
+                    to {FREE_CANCELLATION_HOURS} hours before the appointment starts.
+                  </>,
+                  <>
+                    <strong>Late cancellations &amp; no-shows.</strong> Cancelling inside that window costs{" "}
+                    {pct(rates.lateCancellationFeeBps)} of the service price, and a missed appointment (&ldquo;no-show&rdquo;)
+                    costs {noShowFeeWords(rates.noShowFeeBps)} (the service price and any travel fee), to compensate the
+                    Vendor for lost time. Fees come out of the amount already held on your card, are shown before you
+                    confirm, and can be disputed for {DISPUTE_WINDOW_HOURS} hours.
+                  </>,
+                  <>
+                    <strong>Vendor cancellations.</strong> If a Vendor cancels at any time, the Customer receives an
+                    automatic 100% refund, including any booking fee paid.
+                  </>,
+                ]}
+              />
+              <p>
+                The full detail is in our <Link href="/cancellations" className={link}>cancellation and refund policy</Link>.
+              </p>
+            </>
           ),
         },
         {
@@ -177,17 +299,21 @@ export default async function TermsPage() {
           ),
         },
         {
-          heading: "Our responsibility",
+          heading: "6. Limitation of liability",
           body: (
             <>
               <p>
-                We run GLAMNET with reasonable care and skill, check vendors before they are verified, and handle payments
-                securely. Vendors are responsible for the services they provide.
+                Because {LEGAL.companyName || LEGAL.tradingName} acts solely as an online venue and scheduling tool, we
+                are not liable for the quality, safety, timing or outcome of any beauty, hair or wellness treatment
+                performed by a Vendor, nor for any allergic reaction, property damage or personal dispute arising
+                between Customers and Vendors. Those are matters between the Customer and the Vendor, who is
+                responsible for their own work and insurance.
               </p>
               <p>
-                We&rsquo;re not responsible for losses we couldn&rsquo;t reasonably foresee, or for business losses. We
-                don&rsquo;t exclude liability where it would be unlawful to, including for death or personal injury
-                caused by our negligence, or for fraud.
+                We run the GLAMNET software with reasonable care and skill and handle payments securely. We&rsquo;re not
+                responsible for losses we couldn&rsquo;t reasonably foresee, or for business losses. Nothing in these
+                terms excludes or limits liability that cannot lawfully be excluded, including for death or personal
+                injury caused by our negligence, or for fraud.
               </p>
             </>
           ),
@@ -197,13 +323,13 @@ export default async function TermsPage() {
           body: (
             <>
               <p>
-                We may update these terms. We&rsquo;ll change the date at the top and, for significant changes, tell
-                you by email or in the app. Bookings already made carry on under the terms in force when you made them.
+                We may update these terms. We&rsquo;ll change the date at the top and, for significant changes, tell you
+                by email or in the app. Bookings already made carry on under the terms in force when you made them.
               </p>
               <p>
-                These terms are governed by the law of England and Wales. If you live in Scotland or Northern Ireland,
-                you can also bring proceedings there. Contact us first at {LEGAL.contactEmail} — most things can be
-                sorted quickly.
+                These terms are governed by and construed in accordance with the laws of England and Wales. If you live
+                in Scotland or Northern Ireland, you can also bring proceedings there. Contact us first at{" "}
+                {LEGAL.contactEmail} — most things can be sorted quickly.
               </p>
             </>
           ),
