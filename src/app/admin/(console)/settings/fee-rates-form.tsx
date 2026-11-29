@@ -5,7 +5,16 @@ import { useRouter } from "next/navigation";
 import { Button, Card } from "@/components/ui";
 import { formatMoney } from "@/lib/domain/pricing";
 import { decideCommission, settle, trustFeeFor } from "@/lib/domain/settlement";
-import { feeRatesProblem, type FeeRates } from "@/lib/domain/fee-rates";
+import {
+  COMMISSION_CHANGE_NOTICE_DAYS,
+  costsVendorsMore,
+  earliestVendorRiseAt,
+  feeRatesProblem,
+  type FeeRates,
+} from "@/lib/domain/fee-rates";
+
+const ukDay = (value: Date) =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" }).format(value);
 
 const INPUT =
   "mt-1 min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400";
@@ -92,7 +101,7 @@ const fromInput = (raw: string) => Math.round(Number(raw) * 100);
  * theirs. A worked example under the form shows what the change does to a
  * £100 booking before anything is published.
  */
-export function FeeRatesForm({ current }: { current: FeeRates }) {
+export function FeeRatesForm({ current, locked = false }: { current: FeeRates; /** A change is scheduled. */ locked?: boolean }) {
   const router = useRouter();
   const [values, setValues] = useState<Record<keyof FeeRates, string>>(
     () => Object.fromEntries(Object.entries(current).map(([key, value]) => [key, toInput(key as keyof FeeRates, value)])) as Record<keyof FeeRates, string>,
@@ -108,6 +117,8 @@ export function FeeRatesForm({ current }: { current: FeeRates }) {
     ? "Fill in every rate."
     : feeRatesProblem(rates);
   const changed = (Object.keys(current) as (keyof FeeRates)[]).some((key) => rates[key] !== current[key]);
+  // Policy §4.2: vendors get 30 days' written notice of anything that costs them more.
+  const rise = !problem && costsVendorsMore(current, rates);
 
   // A £100 service through each route, priced with the rates as typed.
   const example = useMemo(() => {
@@ -128,7 +139,10 @@ export function FeeRatesForm({ current }: { current: FeeRates }) {
 
   const save = async () => {
     if (problem) return;
-    if (!window.confirm("Publish these rates? They apply to bookings made from now on. Bookings already made keep their rates.")) return;
+    const question = rise
+      ? `This raises what vendors pay, so it is scheduled for ${ukDay(earliestVendorRiseAt(new Date()))} and every vendor is emailed notice now. Continue?`
+      : "Publish these rates? They apply to bookings made from now on. Bookings already made keep their rates.";
+    if (!window.confirm(question)) return;
     setStatus({ kind: "saving" });
     try {
       const response = await fetch("/api/admin/fee-config", {
@@ -216,9 +230,16 @@ export function FeeRatesForm({ current }: { current: FeeRates }) {
         />
       </label>
 
+      {rise ? (
+        <p className="rounded-glam-sm border-l-4 border-warning bg-sunken p-3 text-sm text-ink">
+          This raises what vendors pay. Our terms promise {COMMISSION_CHANGE_NOTICE_DAYS} days&rsquo; written notice, so
+          it will start on {ukDay(earliestVendorRiseAt(new Date()))} and every vendor will be emailed when you publish.
+        </p>
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={save} disabled={status.kind === "saving" || Boolean(problem) || !changed}>
-          {status.kind === "saving" ? "Publishing…" : "Publish rates"}
+        <Button onClick={save} disabled={locked || status.kind === "saving" || Boolean(problem) || !changed}>
+          {status.kind === "saving" ? "Publishing…" : rise ? "Schedule and notify vendors" : "Publish rates"}
         </Button>
         {problem ? (
           <span className="text-sm text-warning" role="alert">
@@ -226,14 +247,58 @@ export function FeeRatesForm({ current }: { current: FeeRates }) {
           </span>
         ) : status.kind === "saved" ? (
           <span className="text-sm text-normal-ink" role="status">
-            Published — new bookings use these rates.
+            Published.
           </span>
         ) : status.kind === "error" ? (
           <span className="text-sm text-warning" role="alert">
             {status.message}
           </span>
+        ) : locked ? (
+          <span className="text-sm text-ink-muted">Cancel the scheduled change to publish other rates.</span>
         ) : !changed ? (
           <span className="text-sm text-ink-muted">Change a rate to publish.</span>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+/** The change waiting out its notice period, with a way to call it off. */
+export function ScheduledFeeChange({ startsOn, summary, notified }: { startsOn: string; summary: string; notified: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const cancel = async () => {
+    if (!window.confirm("Cancel this scheduled change? Vendors will be emailed that it is off.")) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/admin/fee-config", { method: "DELETE" });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error?.message ?? "Could not cancel it.");
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not cancel it.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card className="mb-3 border-warning/60 p-4">
+      <p className="text-sm font-semibold text-ink">Scheduled for {ukDay(new Date(startsOn))}</p>
+      <p className="mt-1 text-sm text-ink">{summary}</p>
+      <p className="mt-1 text-xs text-ink-muted">
+        {notified ? "Vendors have been emailed notice." : "The notice email didn't go out — check email is set up and tell vendors directly."}{" "}
+        Bookings made before that date keep today&rsquo;s rates.
+      </p>
+      <div className="mt-3 flex items-center gap-3">
+        <Button variant="secondary" onClick={cancel} disabled={busy}>
+          {busy ? "Cancelling…" : "Cancel this change"}
+        </Button>
+        {error ? (
+          <span role="alert" className="text-sm text-warning">
+            {error}
+          </span>
         ) : null}
       </div>
     </Card>

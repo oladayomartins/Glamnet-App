@@ -117,6 +117,26 @@ export function feeRatesProblem(rates: FeeRates): string | null {
   return null;
 }
 
+/**
+ * Whether a change makes vendors pay more: a higher commission or processing
+ * allocation. The policy (§4.2) promises vendors at least 30 days' written
+ * notice of that, so such a change is scheduled rather than applied at once.
+ * Customer-side fees (booking fee, cancellation shares) are shown before
+ * every booking and apply straight away.
+ */
+export function costsVendorsMore(before: FeeRates, after: FeeRates): boolean {
+  return (
+    after.discoveryCommissionBps > before.discoveryCommissionBps ||
+    after.repeatCommissionBps > before.repeatCommissionBps ||
+    after.cardFeeBps > before.cardFeeBps
+  );
+}
+
+/** The earliest a change that costs vendors more may take effect. */
+export function earliestVendorRiseAt(now: Date): Date {
+  return new Date(now.getTime() + COMMISSION_CHANGE_NOTICE_DAYS * 24 * 60 * 60_000);
+}
+
 /** "30%", "2.5%", "0%". */
 export function percent(bps: number): string {
   return `${Number((bps / 100).toFixed(2))}%`;

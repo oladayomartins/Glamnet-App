@@ -436,11 +436,18 @@ export async function closeExpiredDisputeWindows(now = new Date()) {
  *
  * Idempotent and safe to run often: each booking is claimed with a guarded
  * write after its money moves, and a payment that fails is left for the next
- * run. Run from the daily cron.
+ * run. Run from the daily cron, and — so a release is never a day late
+ * waiting for it — for one booking or one vendor whenever their pages are
+ * opened (`scope`).
  */
-export async function autoReleaseUnclaimedPayouts(now = new Date()) {
+export async function autoReleaseUnclaimedPayouts(
+  now = new Date(),
+  scope: { bookingId?: string; providerId?: string } = {},
+) {
   const candidates = await prisma.booking.findMany({
     where: {
+      ...(scope.bookingId ? { id: scope.bookingId } : {}),
+      ...(scope.providerId ? { providerId: scope.providerId } : {}),
       status: "COMPLETED",
       settlementStatus: "OPEN",
       appointmentStartAt: { lte: new Date(now.getTime() - AUTO_RELEASE_HOURS * 60 * 60_000) },
@@ -542,4 +549,14 @@ async function autoRelease(candidate: Booking, now: Date): Promise<boolean> {
     });
     return true;
   });
+}
+
+/** The page-view form: release what's due for one booking or vendor, never failing the page. */
+export async function releaseDuePayoutsQuietly(scope: { bookingId?: string; providerId?: string }) {
+  try {
+    return (await autoReleaseUnclaimedPayouts(new Date(), scope)).released;
+  } catch (error) {
+    console.error("Automatic release on page view failed", error);
+    return 0;
+  }
 }

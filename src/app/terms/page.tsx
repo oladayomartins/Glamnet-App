@@ -66,12 +66,15 @@ export default async function TermsPage() {
               <p>
                 <strong>No employment relationship.</strong> GLAMNET does not employ Vendors, provide salon premises, or
                 supervise treatments. Every Vendor operates as an independent, self-employed business. No contract of
-                employment, partnership or agency is created between {LEGAL.companyName || LEGAL.tradingName} and any
-                Vendor.
+                employment or partnership is created between {LEGAL.companyName || LEGAL.tradingName} and any Vendor,
+                and GLAMNET is not the Vendor&rsquo;s agent for any purpose other than the limited one below.
               </p>
               <p>
-                When you book, your contract for the service is with the Vendor. Vendors agree that a payment taken
-                through GLAMNET for a booking counts as payment to them for that booking.
+                <strong>Limited payment collection.</strong> When you book, your contract for the service is with the
+                Vendor. Each Vendor appoints GLAMNET as its limited payment collection agent, solely to collect payment
+                from Customers through Stripe Connect and pass it on as these terms describe. So once a Customer has paid
+                through GLAMNET, they have paid the Vendor for that booking, and the Vendor can&rsquo;t ask them for it
+                again.
               </p>
             </>
           ),

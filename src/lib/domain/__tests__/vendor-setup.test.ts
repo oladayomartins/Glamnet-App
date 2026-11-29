@@ -14,6 +14,7 @@ const basics: SetupFacts = {
   lookbookCount: 0,
   documentCount: 0,
   payoutsEnabled: false,
+  declarationAccepted: true,
   approvalStatus: "PENDING",
 };
 
@@ -28,7 +29,15 @@ const everything: SetupFacts = {
 
 describe("setupProgress", () => {
   it("starts at zero and is not listable", () => {
-    const progress = setupProgress({ ...basics, name: "", slug: null, serviceCount: 0, availabilityCount: 0, workspaceSector: "" });
+    const progress = setupProgress({
+      ...basics,
+      name: "",
+      slug: null,
+      serviceCount: 0,
+      availabilityCount: 0,
+      workspaceSector: "",
+      declarationAccepted: false,
+    });
     expect(progress.percent).toBe(0);
     expect(progress.listable).toBe(false);
   });
@@ -37,7 +46,12 @@ describe("setupProgress", () => {
     const progress = setupProgress(basics);
     expect(progress.listable).toBe(true);
     expect(progress.verified).toBe(false);
-    expect(progress.percent).toBe(45); // 5 of 11
+    expect(progress.percent).toBe(50); // 6 of 12
+  });
+
+  it("isn't listed, or approvable, without the vendor declaration (policy §2)", () => {
+    expect(setupProgress({ ...basics, declarationAccepted: false }).listable).toBe(false);
+    expect(setupProgress({ ...everything, declarationAccepted: false }).readyForApproval).toBe(false);
   });
 
   it("needs a street address unless the vendor is mobile", () => {
@@ -48,7 +62,7 @@ describe("setupProgress", () => {
   it("is ready for approval with everything but approval, and never shows 100% before it", () => {
     const progress = setupProgress(everything);
     expect(progress.readyForApproval).toBe(true);
-    expect(progress.percent).toBe(90);
+    expect(progress.percent).toBe(91); // 11 of 12
     expect(progress.verified).toBe(false);
   });
 

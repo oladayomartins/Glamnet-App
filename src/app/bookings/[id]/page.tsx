@@ -32,6 +32,7 @@ import { ReviewReplyForm } from "@/components/review-reply-form";
 import { ClientNoteEditor } from "@/components/client-note-editor";
 import { clientNoteFor } from "@/lib/server/clients";
 import { ratesForBooking } from "@/lib/server/fee-config";
+import { releaseDuePayoutsQuietly } from "@/lib/server/escrow";
 
 /**
  * Customer-facing booking record. Shows the classification and the surcharge
@@ -43,6 +44,10 @@ export default async function BookingPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+
+  // A PIN never given releases the payout 24h after the appointment (policy
+  // §4.3). Settled here when it's due, so the page never shows a stale hold.
+  await releaseDuePayoutsQuietly({ bookingId: id });
 
   const booking = await prisma.booking.findUnique({
     where: { id },

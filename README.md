@@ -311,11 +311,14 @@ and the rules it sets are enforced in code:
 |---|---|
 | §4.2 launch rates: 0% commission, 2% processing, £0.50 booking fee | `DEFAULT_FEE_RATES`; migration `20261129000000_policy_launch_rates` publishes them over any admin-set rates |
 | §4.2 future discovery fee up to 20% | admin form refuses more (`MAX_DISCOVERY_COMMISSION_BPS`) |
-| §4.3 auto-release 24h after scheduled end | `autoReleaseUnclaimedPayouts()` |
+| §4.2 30 days' written notice of a fee rise | a rise in commission or processing (`costsVendorsMore()`) is published with `effectiveFrom` ≥ 30 days out, every vendor is emailed, and the vendor dashboard shows it; an admin can cancel it before it starts |
+| §4.3 auto-release 24h after scheduled end | `autoReleaseUnclaimedPayouts()` — daily cron, plus on opening the booking page or the vendor's dashboard so it is never a day late |
 | §5.2 late cancellation / no-show forfeit up to 50% | defaults 50%, admin cap `MAX_FORFEIT_BPS`; a no-show is 50% of services + travel |
 | §5.3 vendor cancels → 100% refund incl. booking fee | unchanged: the hold is released in full |
 | §2.3 safety opt-out on arrival at a client's home | `providerMayCancel()` allows a mobile vendor to cancel from `ARRIVED` |
-| §2.1–2.4 vendor obligations | declaration checkbox before going live in the onboarding wizard |
+| §2.1–2.4 vendor obligations | the vendor declaration is a setup item needed to be listed and approved; stored as `Provider.declarationAcceptedAt` + `declarationVersion` (bump `VENDOR_DECLARATION_VERSION` in `lib/legal.ts` to ask everyone again) |
+| §1.3 no employment, partnership or agency | terms keep one narrow exception: GLAMNET is the vendor's limited payment collection agent, so a customer who has paid through GLAMNET has paid the vendor |
+| §5.1 "or the Vendor's specified notice window" | not used: one platform-wide 24-hour window, so customers see the same rule everywhere |
 | §3 address reveal | unchanged: sector only in public, street address once payment is secured |
 
 ## Payments: holds, saved cards, webhooks and disputes

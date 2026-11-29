@@ -21,6 +21,21 @@ export const LEGAL = {
   lastUpdated: "29 November 2026",
 } as const;
 
+/**
+ * The vendor declaration under the GLAMNET policy §2. Bump the version when
+ * its wording (or the vendor terms it points to) changes materially, and every
+ * vendor is asked to accept it again before their next approval.
+ */
+export const VENDOR_DECLARATION_VERSION = "2026-11-29";
+
+export const VENDOR_DECLARATION_TEXT =
+  "I confirm I'm self-employed and have the legal right to work in the UK, I handle my own HMRC tax, I hold the insurance, council licences and qualifications my services need and keep my workspace hygienic, and every photo I upload is my own work. I agree to the GLAMNET Terms & Conditions.";
+
+/** Whether a vendor has accepted the current declaration. */
+export function hasCurrentDeclaration(vendor: { declarationVersion: string }): boolean {
+  return vendor.declarationVersion === VENDOR_DECLARATION_VERSION;
+}
+
 /** "Glamnet Ltd (company 12345678), registered office …" or just the trading name. */
 export function whoWeAre(): string {
   const parts: string[] = [];

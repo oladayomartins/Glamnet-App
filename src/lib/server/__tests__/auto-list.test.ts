@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
 vi.mock("@/lib/server/prisma", () => ({ prisma: db }));
 
 const { autoListIfReady } = await import("@/lib/server/provider-portal");
+const { VENDOR_DECLARATION_VERSION } = await import("@/lib/legal");
 
 const basicsDone = {
   name: "Folly K Hair",
@@ -14,6 +15,7 @@ const basicsDone = {
   workspaceType: "MOBILE",
   workspaceSector: "SE15",
   workspaceAddress: "",
+  declarationVersion: VENDOR_DECLARATION_VERSION,
   _count: { services: 2, availability: 5 },
 };
 
@@ -37,6 +39,14 @@ describe("autoListIfReady", () => {
   it("waits while a basic is missing", async () => {
     db.provider.findUnique.mockResolvedValue({ onboardedAt: null, approvalStatus: "PENDING" });
     db.provider.findUniqueOrThrow.mockResolvedValue({ ...basicsDone, _count: { services: 2, availability: 0 } });
+
+    await expect(autoListIfReady("p1")).resolves.toBe(false);
+    expect(db.provider.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("waits for the vendor declaration (policy §2)", async () => {
+    db.provider.findUnique.mockResolvedValue({ onboardedAt: null, approvalStatus: "PENDING" });
+    db.provider.findUniqueOrThrow.mockResolvedValue({ ...basicsDone, declarationVersion: "" });
 
     await expect(autoListIfReady("p1")).resolves.toBe(false);
     expect(db.provider.updateMany).not.toHaveBeenCalled();

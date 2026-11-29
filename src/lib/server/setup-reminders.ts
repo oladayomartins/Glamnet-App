@@ -7,6 +7,7 @@ import { MAX_REMINDERS, setupReminderDue } from "@/lib/domain/setup-reminders";
 import { vendorSetupReminderEmail } from "@/lib/email/templates";
 import { formatMoney } from "@/lib/domain/pricing";
 import { siteUrl } from "@/lib/site";
+import { hasCurrentDeclaration } from "@/lib/legal";
 
 /**
  * The daily setup reminders, run by the settlements cron: every vendor not
@@ -51,6 +52,7 @@ export async function sendSetupReminders(now = new Date()): Promise<{ checked: n
       lookbookCount: vendor._count.lookbook,
       documentCount: vendor._count.documents,
       payoutsEnabled: vendor.payoutsEnabled,
+      declarationAccepted: hasCurrentDeclaration(vendor),
       approvalStatus: vendor.approvalStatus,
     });
     const due = setupReminderDue({

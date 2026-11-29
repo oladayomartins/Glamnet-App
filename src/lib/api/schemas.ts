@@ -219,4 +219,6 @@ export const feeConfigSchema = z.object({
   noShowFeeBps: z.number().int().min(0).max(10_000),
   travelFeeMinor: z.number().int().min(0).max(10_000),
   note: z.string().max(300).optional(),
+  /** For a rise in what vendors pay: a start date later than the 30-day minimum. */
+  effectiveFrom: z.string().datetime({ offset: true }).optional(),
 });

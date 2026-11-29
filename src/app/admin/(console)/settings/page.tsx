@@ -6,8 +6,8 @@ import { describeSurcharge, formatDuration } from "@/lib/format";
 import { Card, SectionTitle } from "@/components/ui";
 import { AdminHeader } from "../_components/bits";
 import { EmergencyConfigForm } from "./config-form";
-import { FeeRatesForm } from "./fee-rates-form";
-import { feeConfigHistory, getFeeConfig } from "@/lib/server/fee-config";
+import { FeeRatesForm, ScheduledFeeChange } from "./fee-rates-form";
+import { describeChanges, feeConfigHistory, getFeeConfig, getScheduledFeeChange } from "@/lib/server/fee-config";
 import { DEFAULT_FEE_RATES, FEE_RATE_KEYS, FEE_RATE_LABELS, feeRatesFrom, formatRate, percent } from "@/lib/domain/fee-rates";
 import { formatDayTime } from "@/lib/format";
 
@@ -18,7 +18,13 @@ export const metadata = { title: "Settings" };
 /** Platform settings and the health of each outside service. */
 export default async function AdminSettingsPage() {
   await requireRole("ADMIN", "/admin/settings");
-  const [config, fees, feeHistory] = await Promise.all([getActiveEmergencyConfig(), getFeeConfig(), feeConfigHistory(8)]);
+  const [config, fees, scheduledFees, feeHistory] = await Promise.all([
+    getActiveEmergencyConfig(),
+    getFeeConfig(),
+    getScheduledFeeChange(),
+    feeConfigHistory(8),
+  ]);
+  const scheduledRow = scheduledFees ? feeHistory.find((row) => row.id === scheduledFees.id) : undefined;
 
   const stripeKey = process.env.STRIPE_SECRET_KEY?.trim() ?? "";
   const admins = (process.env.ADMIN_EMAILS ?? "")
@@ -84,9 +90,17 @@ export default async function AdminSettingsPage() {
         >
           Commission and fees
         </SectionTitle>
-        <FeeRatesForm current={fees.rates} />
+        {scheduledFees?.effectiveFrom ? (
+          <ScheduledFeeChange
+            startsOn={scheduledFees.effectiveFrom.toISOString()}
+            summary={describeChanges(fees.rates, scheduledFees.rates) || "No change to the rates."}
+            notified={Boolean(scheduledRow?.vendorsNotifiedAt)}
+          />
+        ) : null}
+        <FeeRatesForm current={fees.rates} locked={Boolean(scheduledFees)} />
         <p className="mt-2 text-xs text-ink-muted">
-          New rates apply to bookings made after you publish. A booking already made keeps the rates it was made under,
+          New rates apply to bookings made after you publish. A rise in commission or processing waits out 30
+          days&rsquo; notice to vendors first, as the terms promise. A booking already made keeps the rates it was made under,
           including its cancellation fees, so no one is charged differently from what they were shown.
         </p>
         {feeHistory.length > 0 ? (
@@ -104,6 +118,7 @@ export default async function AdminSettingsPage() {
                   </p>
                   <p className="text-xs text-ink-muted">
                     {formatDayTime(row.createdAt)}
+                    {row.effectiveFrom.getTime() - row.createdAt.getTime() > 60_000 ? ` · from ${formatDayTime(row.effectiveFrom)}` : ""}
                     {row.createdBy ? ` · ${row.createdBy}` : ""}
                     {row.note ? ` · “${row.note}”` : ""}
                   </p>

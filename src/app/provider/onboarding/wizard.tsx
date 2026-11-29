@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { VENDOR_DECLARATION_TEXT } from "@/lib/legal";
 import { useRouter } from "next/navigation";
 import { track } from "@/lib/analytics";
 import {
@@ -156,6 +157,8 @@ export function OnboardingWizard(props: {
   /** Gone live (listed), verified or not. */
   submitted: boolean;
   gaps: string[];
+  /** When the current vendor declaration was accepted (policy §2), or null. */
+  declarationAcceptedAt: string | null;
   /** The setup checklist and percentage, as last saved. */
   setup: SetupProgress;
   /** Earnings kept back until the vendor is verified. */
@@ -187,8 +190,6 @@ export function OnboardingWizard(props: {
   });
   const [looks, setLooks] = useState<Look[]>(() => [0, 1, 2].map((at) => props.lookbook[at] ?? null));
   const [docKind, setDocKind] = useState<string>("INSURANCE");
-  // The vendor's declaration under the GLAMNET policy (§2), asked once before going live.
-  const [declared, setDeclared] = useState(false);
   const [area, setArea] = useState<ResolvedPlace | null>(null);
   const [showWelcome, setShowWelcome] = useState(Boolean(props.welcome));
   const [slugState, setSlugState] = useState<"idle" | "checking" | "free" | "taken">(
@@ -1135,25 +1136,36 @@ export function OnboardingWizard(props: {
                     go live — tap an item marked &ldquo;Needed to go live&rdquo;.
                   </p>
                 ) : null}
-                {!props.approved && !props.submitted ? (
-                  <label className="flex items-start gap-3 rounded-glam border border-line bg-surface p-3.5 text-sm text-ink">
-                    <input
-                      type="checkbox"
-                      checked={declared}
-                      onChange={(event) => setDeclared(event.target.checked)}
-                      className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--glam-gold)]"
-                    />
+                {props.declarationAcceptedAt ? (
+                  <p className="flex items-start gap-3 rounded-glam border border-line bg-surface p-3.5 text-sm text-ink-muted">
+                    <CheckCircle size={20} weight="fill" className="shrink-0 text-normal" aria-hidden />
                     <span>
-                      I confirm I&rsquo;m self-employed and have the legal right to work in the UK, I handle my own HMRC
-                      tax, I hold the insurance, council licences and qualifications my services need, and every photo
-                      I upload is my own work. I agree to the{" "}
+                      You accepted the vendor declaration on{" "}
+                      {new Date(props.declarationAcceptedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.{" "}
                       <Link href="/terms" target="_blank" className="font-semibold text-accent-700 hover:underline">
                         Terms &amp; Conditions
                       </Link>
-                      .
+                    </span>
+                  </p>
+                ) : (
+                  <label className="flex items-start gap-3 rounded-glam border border-accent-500/40 bg-surface p-3.5 text-sm text-ink">
+                    <input
+                      type="checkbox"
+                      checked={false}
+                      disabled={busy}
+                      onChange={(event) => {
+                        if (event.target.checked) void run(() => send("/api/provider/declaration", "POST"), false);
+                      }}
+                      className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--glam-gold)]"
+                    />
+                    <span>
+                      {VENDOR_DECLARATION_TEXT}{" "}
+                      <Link href="/terms" target="_blank" className="font-semibold text-accent-700 hover:underline">
+                        Read the Terms &amp; Conditions
+                      </Link>
                     </span>
                   </label>
-                ) : null}
+                )}
                 {profile.slug ? <BioLink
                     origin={props.siteOrigin}
                     slug={profile.slug}
@@ -1202,7 +1214,7 @@ export function OnboardingWizard(props: {
             ) : (
               <button
                 type="submit"
-                disabled={busy || (step.key === "review" && (props.gaps.length > 0 || !declared))}
+                disabled={busy || (step.key === "review" && props.gaps.length > 0)}
                 aria-disabled={!canContinue}
                 className={`inline-flex min-h-12 items-center gap-2 rounded-full bg-metal px-7 text-sm font-bold text-metal-ink shadow-card transition duration-[180ms] ease-glam hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${
                   canContinue ? "" : "opacity-60"

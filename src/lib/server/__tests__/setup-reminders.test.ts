@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { VENDOR_DECLARATION_VERSION } from "@/lib/legal";
 
 const db = vi.hoisted(() => ({
   provider: { findMany: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
@@ -18,7 +19,7 @@ const { vendorSetupReminderEmail } = await import("@/lib/email/templates");
 const now = new Date("2026-11-20T03:00:00Z");
 const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000);
 
-// Live with the basics (45%), nothing else done.
+// Live with the basics and the declaration (50%), nothing else done.
 const liveVendor = {
   id: "p1",
   appUserId: "u1",
@@ -31,6 +32,7 @@ const liveVendor = {
   workspaceSector: "S1",
   workspaceAddress: "",
   payoutsEnabled: false,
+  declarationVersion: VENDOR_DECLARATION_VERSION,
   approvalStatus: "PENDING",
   createdAt: daysAgo(20),
   onboardedAt: daysAgo(3),
@@ -58,8 +60,8 @@ describe("sendSetupReminders", () => {
     });
     const message = mail.sendEmail.mock.calls[0][0];
     expect(message.to).toBe("folly@example.com");
-    expect(message.subject).toContain("45% set up");
-    expect(push.pushToUsers).toHaveBeenCalledWith(["u1"], expect.objectContaining({ title: "Your storefront is 45% set up" }));
+    expect(message.subject).toContain("50% set up");
+    expect(push.pushToUsers).toHaveBeenCalledWith(["u1"], expect.objectContaining({ title: "Your storefront is 50% set up" }));
   });
 
   it("leads with held earnings when there are any", async () => {

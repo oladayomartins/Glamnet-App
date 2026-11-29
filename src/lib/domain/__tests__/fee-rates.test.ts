@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FEE_RATES, feeRatesFrom, feeRatesProblem, formatRate, type FeeRates } from "../fee-rates";
+import {
+  costsVendorsMore,
+  DEFAULT_FEE_RATES,
+  earliestVendorRiseAt,
+  feeRatesFrom,
+  feeRatesProblem,
+  formatRate,
+  type FeeRates,
+} from "../fee-rates";
 import { decideCommission, settle, trustFeeFor } from "../settlement";
 import {
   lateCancellationFeeMinor,
@@ -105,5 +113,16 @@ describe("fee rates", () => {
       lateCancellationFeeBps: 5_000,
       noShowFeeBps: 5_000,
     });
+  });
+
+  it("treats only a rise in what vendors pay as needing 30 days' notice", () => {
+    const base = DEFAULT_FEE_RATES;
+    expect(costsVendorsMore(base, { ...base, discoveryCommissionBps: 1_000 })).toBe(true);
+    expect(costsVendorsMore(base, { ...base, repeatCommissionBps: 500 })).toBe(true);
+    expect(costsVendorsMore(base, { ...base, cardFeeBps: 250 })).toBe(true);
+    expect(costsVendorsMore(base, { ...base, cardFeeBps: 150 })).toBe(false);
+    expect(costsVendorsMore(base, { ...base, trustFeeMinor: 75, noShowFeeBps: 5_000 })).toBe(false);
+    const now = new Date("2026-11-29T12:00:00Z");
+    expect(earliestVendorRiseAt(now)).toEqual(new Date("2026-12-29T12:00:00Z"));
   });
 });

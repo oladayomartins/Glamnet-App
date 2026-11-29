@@ -7,6 +7,7 @@ import { AdminHeader, fieldClass } from "../_components/bits";
 import { ApprovalQueue, type QueueProvider } from "./approval-queue";
 import { setupProgress } from "@/lib/domain/vendor-setup";
 import { PAGE_SIZE, Pager, listHref, pageFrom } from "../_components/pager";
+import { hasCurrentDeclaration } from "@/lib/legal";
 
 export const dynamic = "force-dynamic";
 
@@ -93,6 +94,7 @@ export default async function AdminProvidersPage({
       lookbookCount: p._count.lookbook,
       documentCount: p._count.documents,
       payoutsEnabled: p.payoutsEnabled,
+      declarationAccepted: hasCurrentDeclaration(p),
       approvalStatus: p.approvalStatus,
     });
     return {

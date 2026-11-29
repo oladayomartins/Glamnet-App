@@ -10,6 +10,7 @@ import { isImageKitConfigured } from "@/lib/imagekit";
 import { siteUrl } from "@/lib/site";
 import { listCategories } from "@/lib/server/categories";
 import { OnboardingWizard } from "./wizard";
+import { hasCurrentDeclaration } from "@/lib/legal";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,9 @@ export default async function OnboardingPage({
       approved={user.providerVerified}
       submitted={user.providerLive}
       gaps={gaps}
+      declarationAcceptedAt={
+        hasCurrentDeclaration(provider) && provider.declarationAcceptedAt ? provider.declarationAcceptedAt.toISOString() : null
+      }
       setup={setup}
       heldMinor={held.totalMinor}
       categories={categories.map(({ slug, name, emoji, blurb, imageUrl }) => ({ slug, name, emoji, blurb, imageUrl }))}
