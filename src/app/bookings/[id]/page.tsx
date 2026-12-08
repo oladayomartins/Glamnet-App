@@ -16,7 +16,8 @@ import { isImageKitConfigured } from "@/lib/imagekit";
 import { paymentGateway } from "@/lib/server/payments";
 import { GlamImage } from "@/components/glam-image";
 import { JobActions } from "./job-actions";
-import { ReviewForm } from "./review-form";
+import { ReviewForm, TipForm } from "./review-form";
+import { confirmTip } from "@/lib/server/tips";
 import { CheckoutPin, DisputeForm } from "./customer-escrow";
 import { UpdateCard } from "./update-card";
 import { PushPrompt } from "@/components/push-prompt";
@@ -99,6 +100,13 @@ export default async function BookingPage({
       () => false,
     );
     if (secured) redirect(`/bookings/${booking.id}`);
+  }
+
+  // Back from paying a tip on Stripe's page (or one left half-way): record it
+  // if Stripe says it's paid.
+  if (isTipPending(booking) && viewer.customerId === booking.customerId) {
+    const tip = await confirmTip(booking.id).catch(() => "PENDING" as const);
+    if (tip === "PAID") redirect(`/bookings/${booking.id}`);
   }
 
   const atPremises = booking.serviceLocation === "VENDOR_PREMISES";
@@ -220,6 +228,9 @@ export default async function BookingPage({
           },
         ]
       : []),
+    ...(booking.reviewTipMinor > 0
+      ? [{ label: "Tip after the job", amount: booking.reviewTipMinor, emphasis: false }]
+      : []),
   ];
 
   return (
@@ -336,7 +347,9 @@ export default async function BookingPage({
             <div className="flex justify-between gap-4 border-t border-line pt-2 text-base font-bold">
               <dt>Total</dt>
               <dd className="tabular-nums">
-                {formatMoney(booking.totalInvoicePriceMinor + booking.tipMinor - booking.discountMinor)}
+                {formatMoney(
+                  booking.totalInvoicePriceMinor + booking.tipMinor - booking.discountMinor + booking.reviewTipMinor,
+                )}
               </dd>
             </div>
           </dl>
@@ -532,6 +545,10 @@ export default async function BookingPage({
         <ReviewForm bookingId={booking.id} providerName={booking.provider.name} />
       ) : null}
 
+      {isTheCustomer && booking.status === "REVIEWED" && !booking.reviewTipPaidAt && booking.provider ? (
+        <TipForm bookingId={booking.id} providerName={booking.provider.name} />
+      ) : null}
+
       {mayDispute ? (
         <DisputeForm
           bookingId={booking.id}
@@ -640,4 +657,9 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       <dd className="text-right text-ink">{children}</dd>
     </div>
   );
+}
+
+/** A tip checkout was opened and Stripe hasn't been asked whether it's paid. */
+function isTipPending(booking: { reviewTipCheckoutId: string; reviewTipPaidAt: Date | null }) {
+  return Boolean(booking.reviewTipCheckoutId) && !booking.reviewTipPaidAt;
 }

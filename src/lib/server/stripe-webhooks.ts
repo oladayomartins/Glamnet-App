@@ -3,6 +3,7 @@ import { releaseHeldPayouts } from "./held-payouts";
 import { onHoldCancelled, securePayment } from "./payment-flow";
 import { formatMoney } from "@/lib/domain/pricing";
 import { confirmPromotion, expirePromotionCheckout } from "./promotions";
+import { confirmTip } from "./tips";
 
 /**
  * What Stripe tells us, as it happens.
@@ -122,12 +123,17 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /**
-   * A vendor paid for a promotion. Normally they land back on the Promote
-   * page first, which confirms it too; this covers a closed tab.
+   * A vendor paid for a promotion, or a customer paid a tip. Normally they
+   * land back on the page first, which confirms it too; this covers a
+   * closed tab.
    */
   "checkout.session.completed": async (session) => {
-    const promotionId = str((session.metadata as Record<string, unknown> | undefined)?.promotionId);
+    const metadata = session.metadata as Record<string, unknown> | undefined;
+    const promotionId = str(metadata?.promotionId);
     if (promotionId) await confirmPromotion(promotionId);
+    // A tip added after the job, if the customer closed the tab on Stripe's page.
+    const tipBookingId = str(metadata?.tipBookingId);
+    if (tipBookingId) await confirmTip(tipBookingId);
   },
 
   /** A promotion checkout ran out unpaid: its slot goes back on sale. */

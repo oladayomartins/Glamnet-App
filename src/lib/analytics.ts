@@ -357,6 +357,8 @@ export interface EventMap {
   select_time_slot: { booking_channel: BookingChannel; booking_type?: string; days_ahead: number };
   booking_cancelled: { transaction_id: string; cancellation_fee: number; currency: string };
   review_submitted: { rating: number; has_note: boolean };
+  /** A customer heading to pay a tip after the job. */
+  tip_started: { amount_minor: number };
   vendor_onboarding_step: { step_name: string; step_number: number };
   vendor_application_submitted: Record<string, never>;
   /** A vendor tapping accept on a broadcast; "failed" is usually another vendor getting there first. */

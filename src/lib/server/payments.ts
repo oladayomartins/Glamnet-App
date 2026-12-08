@@ -101,6 +101,17 @@ export interface PaymentGateway {
     description: string;
     attempt: number;
   }): Promise<Authorisation & { failureReason: string }>;
+  /**
+   * Pay a vendor a tip the customer added after the job, from the tip's own
+   * Checkout payment. Its own idempotency key: it never collides with the
+   * booking's payout transfer.
+   */
+  transferTip(input: {
+    bookingId: string;
+    paymentIntentId: string;
+    destinationAccountId: string;
+    amountMinor: number;
+  }): Promise<{ transferId: string }>;
   /** Refund part or all of a captured charge. */
   refund(input: { bookingId: string; paymentIntentId: string; amountMinor: number }): Promise<{ refundId: string }>;
   /** Take back part or all of what a vendor was transferred. */
@@ -352,6 +363,33 @@ class StripeGateway implements PaymentGateway {
     return { transferId: transfer.id };
   }
 
+  async transferTip(input: {
+    bookingId: string;
+    paymentIntentId: string;
+    destinationAccountId: string;
+    amountMinor: number;
+  }) {
+    if (input.amountMinor <= 0) return { transferId: "" };
+    const intent = await this.call<{ latest_charge: string | null }>(
+      "GET",
+      `/payment_intents/${encodeURIComponent(input.paymentIntentId)}`,
+    );
+    const transfer = await this.call<{ id: string }>(
+      "POST",
+      "/transfers",
+      {
+        amount: input.amountMinor,
+        currency: "gbp",
+        destination: input.destinationAccountId,
+        transfer_group: `booking_${input.bookingId}`,
+        source_transaction: intent.latest_charge ?? undefined,
+        metadata: { bookingId: input.bookingId, tip: "true" },
+      },
+      `tip-transfer-${input.bookingId}`,
+    );
+    return { transferId: transfer.id };
+  }
+
   async void(paymentIntentId: string) {
     await this.call(
       "POST",
@@ -590,6 +628,10 @@ class SimulatedGateway implements PaymentGateway {
 
   async transferHeldPayout(input: { bookingId: string; amountMinor: number }) {
     return { transferId: input.amountMinor > 0 ? `sim_tr_${input.bookingId}` : "" };
+  }
+
+  async transferTip(input: { bookingId: string; amountMinor: number }) {
+    return { transferId: input.amountMinor > 0 ? `sim_tr_tip_${input.bookingId}` : "" };
   }
 
   async void() {}

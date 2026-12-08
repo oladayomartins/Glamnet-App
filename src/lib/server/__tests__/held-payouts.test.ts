@@ -83,14 +83,17 @@ describe("retryHeldPayouts", () => {
     db.booking.updateMany.mockResolvedValue({ count: 1 });
   });
 
-  it("only looks at verified vendors with payouts held outside a dispute", async () => {
+  it("only looks at verified vendors with payouts held outside a dispute, or tips not yet sent", async () => {
     db.provider.findMany.mockResolvedValue([]);
     await expect(retryHeldPayouts()).resolves.toEqual({ vendors: 0, released: 0, totalMinor: 0, failed: 0 });
     expect(db.provider.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           isVerified: true,
-          bookings: { some: { payoutHeld: true, NOT: { settlementStatus: "DISPUTED" } } },
+          OR: [
+            { bookings: { some: { payoutHeld: true, NOT: { settlementStatus: "DISPUTED" } } } },
+            { bookings: { some: { reviewTipPaidAt: { not: null }, reviewTipTransferId: "", reviewTipMinor: { gt: 0 } } } },
+          ],
         },
       }),
     );
