@@ -176,12 +176,17 @@ export function quoteCustomerCancellation(
     };
   }
 
-  if (now.getTime() < freeUntil.getTime() || now.getTime() < graceEndsAt(booking.bookingCreatedAt).getTime()) {
+  const graceEnd = graceEndsAt(booking.bookingCreatedAt);
+  if (now.getTime() < freeUntil.getTime() || now.getTime() < graceEnd.getTime()) {
     return {
       allowed: true,
       kind: "FREE",
       feeMinor: 0,
-      freeUntil,
+      // Whichever free window is still open the longest. A short-notice
+      // booking is free only through the grace period: the 24-hour cut-off
+      // passed before it was made, and showing that as "Free until" named a
+      // time already gone.
+      freeUntil: graceEnd.getTime() > freeUntil.getTime() ? graceEnd : freeUntil,
       explanation: "Cancelling now is free, and the hold on your card is released in full.",
     };
   }

@@ -51,6 +51,20 @@ describe("customer cancellation", () => {
     expect(quoteCustomerCancellation(shortNotice, at(4.7))).toMatchObject({ kind: "LATE" });
   });
 
+  it("says a short-notice booking is free until the grace period ends, not a time already past", () => {
+    const shortNotice = booking({ bookingCreatedAt: at(5) });
+    const quote = quoteCustomerCancellation(shortNotice, at(4.9));
+    // 15 minutes after booking — the 24-hour cut-off had passed before it was made.
+    expect(quote).toMatchObject({ kind: "FREE", freeUntil: new Date(at(5).getTime() + 15 * 60 * 1_000) });
+  });
+
+  it("keeps the 24-hour deadline when that is the later free window", () => {
+    expect(quoteCustomerCancellation(booking(), at(30))).toMatchObject({ kind: "FREE", freeUntil: at(24) });
+    // Booked 25 hours ahead: grace runs to 24h45m before, the cut-off to 24h before.
+    const justOverADay = booking({ bookingCreatedAt: at(25) });
+    expect(quoteCustomerCancellation(justOverADay, at(24.9))).toMatchObject({ freeUntil: at(24) });
+  });
+
   it("charges as a missed appointment once the vendor is on the way", () => {
     const quote = quoteCustomerCancellation(booking({ status: "PROVIDER_EN_ROUTE", bookingCreatedAt: at(1) }), at(0.5));
     // Half the booking: half the services and half the travel (policy §5.2).
