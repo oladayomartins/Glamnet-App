@@ -2,7 +2,11 @@ import Link from "next/link";
 import { Bullets, LegalPage } from "@/components/legal-page";
 import { LEGAL, whoWeAre } from "@/lib/legal";
 
-export const metadata = { title: "Privacy policy", description: "What GLAMNET collects, why, who it's shared with, and your rights." };
+export const metadata = {
+  title: "Privacy policy",
+  description: "What GLAMNET collects, why, who it's shared with, and your rights.",
+  alternates: { canonical: "/privacy" },
+};
 
 /** Privacy policy (UK GDPR and the Data Protection Act 2018). */
 export default function PrivacyPage() {

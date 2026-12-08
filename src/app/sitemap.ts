@@ -5,6 +5,7 @@ import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/server/prisma";
 import { listCities } from "@/lib/server/cities";
 import { siteUrl } from "@/lib/site";
+import { allPublishedPosts } from "@/lib/server/blog";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +26,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/search`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/salons`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/book`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
-    { url: `${base}/sign-up`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${base}/sign-in`, lastModified: now, changeFrequency: "monthly", priority: 0.3 },
+    { url: `${base}/blog`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
+    { url: `${base}/how-it-works`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/become-a-vendor`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/install`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${base}/sign-up`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
     { url: `${base}/support`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: `${base}/support/contact`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     ...HELP_ARTICLES.map((article) => ({
@@ -44,7 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const [services, hubs, providers] = await Promise.all([
+    const [services, hubs, providers, posts] = await Promise.all([
       prisma.service.findMany({
         where: {
           isActive: true,
@@ -62,8 +66,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // of 404s is worse than a shorter one.
       prisma.provider.findMany({
         where: { ...LISTED_VENDOR, isAcceptingWork: true },
-        select: { id: true },
+        select: { id: true, slug: true },
       }),
+      allPublishedPosts().catch(() => []),
     ]);
 
     const serviceRoutes = services.map((service) => ({
@@ -80,26 +85,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
+    // A vendor with a storefront is listed once, at /pro/:slug — the profile
+    // page points its canonical there, so listing both would only split them.
     const providerRoutes = providers.map((provider) => ({
-      url: `${base}/providers/${provider.id}`,
+      url: provider.slug ? `${base}/pro/${provider.slug}` : `${base}/providers/${provider.id}`,
       lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.8,
     }));
 
-    const hubRoutes = hubs.map((hub) => ({
-      url: `${base}/book/${hub.id}`,
-      lastModified: now,
-      changeFrequency: "weekly" as const,
-      priority: 0.6,
-    }));
+    const blogRoutes = posts
+      .filter((post) => !post.noindex)
+      .map((post) => ({
+        url: `${base}/blog/${post.slug}`,
+        lastModified: post.updatedAt,
+        changeFrequency: "monthly" as const,
+        priority: 0.7,
+        ...(post.coverImageUrl ? { images: [post.coverImageUrl] } : {}),
+      }));
 
     return [
       ...staticRoutes,
       ...serviceRoutes,
       ...cityRoutes,
       ...providerRoutes,
-      ...hubRoutes,
+      ...blogRoutes,
     ];
   } catch {
     // A sitemap that 500s is worse than a short one: never let a database

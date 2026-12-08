@@ -12,6 +12,7 @@ import { decideCommission, settle, trustFeeFor } from "@/lib/domain/settlement";
 export const metadata = {
   title: "Terms & Conditions",
   description: "The terms for booking and offering beauty, hair, grooming and wellness services on GLAMNET.",
+  alternates: { canonical: "/terms" },
 };
 
 const pct = (bps: number) => `${Number((bps / 100).toFixed(2))}%`;

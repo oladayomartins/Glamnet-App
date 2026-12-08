@@ -115,6 +115,7 @@ export const IMAGE_FOLDERS = {
   category: "/glamnet/categories",
   city: "/glamnet/cities",
   ad: "/glamnet/ads",
+  blog: "/glamnet/blog",
 } as const;
 
 export type ImageFolder = keyof typeof IMAGE_FOLDERS;

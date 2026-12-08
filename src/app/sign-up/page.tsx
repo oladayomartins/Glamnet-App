@@ -8,6 +8,12 @@ import { SignUpForm } from "./sign-up-form";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Create your account",
+  description: "Sign up to book verified Black and Asian beauty vendors across the UK, or to list your own beauty business on GLAMNET.",
+  alternates: { canonical: "/sign-up" },
+};
+
 export default async function SignUpPage({
   searchParams,
 }: {

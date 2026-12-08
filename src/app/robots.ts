@@ -15,23 +15,56 @@ export default function robots(): MetadataRoute.Robots {
     return { rules: [{ userAgent: "*", disallow: "/" }] };
   }
 
+  // Signed-in and transactional surfaces: nothing here is useful in search,
+  // and some of it is personal.
+  const disallow = [
+    "/account",
+    "/admin",
+    "/admin/",
+    "/provider",
+    "/provider/",
+    "/bookings/",
+    "/api/",
+    "/auth/",
+    // The booking flow past the postcode step needs an account, so a
+    // crawler only ever reaches a sign-in redirect there.
+    "/book/",
+    "/ad-report/",
+    "/unsubscribe",
+    "/suspended",
+    "/forbidden",
+  ];
+
   return {
     rules: [
+      { userAgent: "*", allow: "/", disallow },
+      // Named explicitly so the intent is on the record: AI search and
+      // assistant crawlers are welcome on every public page. Being cited in
+      // ChatGPT, Claude, Perplexity, Gemini and Copilot answers is a
+      // discovery channel in its own right. A crawler that matches a named
+      // group ignores "*", so the same private paths are repeated here.
       {
-        userAgent: "*",
-        allow: "/",
-        // Signed-in surfaces: nothing here is useful in search, and some of
-        // it is personal.
-        disallow: [
-          "/account",
-          "/admin",
-          "/admin/",
-          "/provider",
-          "/provider/",
-          "/bookings/",
-          "/api/",
-          "/auth/",
+        userAgent: [
+          "GPTBot",
+          "OAI-SearchBot",
+          "ChatGPT-User",
+          "ClaudeBot",
+          "Claude-SearchBot",
+          "Claude-User",
+          "anthropic-ai",
+          "PerplexityBot",
+          "Perplexity-User",
+          "Google-Extended",
+          "Applebot",
+          "Applebot-Extended",
+          "Bingbot",
+          "DuckAssistBot",
+          "meta-externalagent",
+          "MistralAI-User",
+          "CCBot",
         ],
+        allow: ["/", "/llms.txt", "/llms-full.txt"],
+        disallow,
       },
     ],
     sitemap: `${base}/sitemap.xml`,

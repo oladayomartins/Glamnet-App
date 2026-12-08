@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Article,
   Buildings,
   ChartLineUp,
   CalendarCheck,
@@ -28,6 +29,7 @@ const SECTIONS = [
   { href: "/admin/support", label: "Support inbox", icon: Lifebuoy },
   { href: "/admin/catalogue", label: "Categories & services", icon: Scissors },
   { href: "/admin/cities", label: "Cities", icon: Buildings },
+  { href: "/admin/blog", label: "Blog & SEO", icon: Article },
   { href: "/admin/campaigns", label: "Campaigns", icon: Megaphone },
   { href: "/admin/promos", label: "Promo codes", icon: Ticket },
   { href: "/admin/promotions", label: "Vendor promotions", icon: RocketLaunch },

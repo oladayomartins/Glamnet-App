@@ -1,7 +1,11 @@
 import { LegalPage } from "@/components/legal-page";
 import { ConsentControls } from "@/components/analytics";
 
-export const metadata = { title: "Cookie policy", description: "The cookies and browser storage GLAMNET uses." };
+export const metadata = {
+  title: "Cookie policy",
+  description: "The cookies and browser storage GLAMNET uses.",
+  alternates: { canonical: "/cookies" },
+};
 
 /**
  * Cookie policy. Strictly necessary cookies need no consent under PECR;

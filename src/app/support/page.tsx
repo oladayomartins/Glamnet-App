@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CreditCard, CalendarCheck, Storefront, UserCircle } from "@phosphor-icons/react/dist/ssr";
-import { HELP_ARTICLES, HELP_TOPICS, type HelpTopic } from "@/lib/domain/help-articles";
+import { HELP_ARTICLES, HELP_TOPICS, helpArticleText, type HelpTopic } from "@/lib/domain/help-articles";
 import { HelpSearch } from "./help-search";
 import { ContactCta } from "./contact-cta";
+import { JsonLd, faqLd } from "@/components/json-ld";
 
 export const metadata: Metadata = {
   title: "Help & support",
@@ -22,6 +23,9 @@ const ICONS: Record<HelpTopic, React.ReactNode> = {
 export default function SupportPage() {
   return (
     <div data-page-width="wide" className="space-y-12 pb-12">
+      {/* Every help article as a question and its answer: the help centre
+          is the most quotable page on the site for AI assistants. */}
+      <JsonLd data={faqLd(HELP_ARTICLES.map((article) => ({ question: article.title, answer: helpArticleText(article) })))!} />
       <header className="pt-4 text-center">
         <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-700">Help centre</p>
         <h1 className="mt-2 font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">How can we help?</h1>

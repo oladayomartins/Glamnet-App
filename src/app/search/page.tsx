@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { MapPinArea } from "@phosphor-icons/react/dist/ssr";
 import { nearestCoveredArea, searchableAreas } from "@/lib/server/search";
@@ -14,6 +15,31 @@ import { TrackEvent } from "@/components/analytics";
 import { serviceItem } from "@/lib/analytics";
 
 export const dynamic = "force-dynamic";
+
+/**
+ * A service search is a landing page in its own right — "knotless braids"
+ * should arrive here — so a plain `?q=` search is indexable under its own
+ * title. Any further filter (postcode, price, date…) makes a near-duplicate
+ * of that page, so those stay out of the index but are still followed.
+ */
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
+  const filtered = Object.entries(params).some(([key, value]) => key !== "q" && value);
+  const service = q ? q.replace(/\b\w/g, (letter) => letter.toUpperCase()) : "";
+  return {
+    title: q ? `${service} near you — compare prices & book` : "Find and book a beauty service",
+    description: q
+      ? `Book ${q} with verified Black and Asian beauty vendors across the UK. Compare real start times and full prices, and pay only when you're happy.`
+      : "Search braids, silk press, wig installs, bridal makeup, gele, nails and massage. See who is genuinely free near you and the full price before you book.",
+    alternates: { canonical: q ? `/search?q=${encodeURIComponent(q)}` : "/search" },
+    ...(filtered ? { robots: { index: false, follow: true } } : {}),
+  };
+}
 
 /** How many paid placements can sit above the organic results. */
 const SPONSORED_SEARCH_SLOTS = 3;

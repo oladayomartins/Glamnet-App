@@ -316,3 +316,13 @@ export function searchArticles(query: string): HelpArticle[] {
     .sort((a, b) => b.score - a.score)
     .map((entry) => entry.article);
 }
+
+/** An article as plain text: its summary then every block, for structured data and llms.txt. */
+export function helpArticleText(article: HelpArticle): string {
+  return [
+    article.summary,
+    ...article.body.flatMap((block) =>
+      block.kind === "p" ? [block.text] : block.kind === "list" ? block.items.map((item) => `• ${item}`) : [],
+    ),
+  ].join("\n");
+}

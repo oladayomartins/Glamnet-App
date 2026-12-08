@@ -4,6 +4,7 @@ import { prisma } from "@/lib/server/prisma";
 import { citySlug } from "@/lib/domain/postcode";
 import { listCities } from "@/lib/server/cities";
 import { DirectoryView, type DirectoryQuery } from "../../salons/directory-view";
+import { JsonLd, breadcrumbLd } from "@/components/json-ld";
 
 export const dynamic = "force-dynamic";
 
@@ -26,10 +27,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const city = await resolveCity(slug);
   return city
     ? {
-        title: `Beauty salons in ${city}`,
-        description: `Black and Asian beauty vendors in home salons, private rooms and independent chairs across ${city}, sorted by postcode.`,
+        title: `Black & Asian hair and beauty salons in ${city}`,
+        description: `Find and book verified Black and Asian beauty vendors in ${city} — braids, silk press, wig installs, Asian bridal makeup, gele, nails and massage. Home salons, private rooms, chairs and mobile, sorted by postcode.`,
+        alternates: { canonical: `/${slug.toLowerCase()}/salons` },
+        openGraph: { title: `Beauty salons in ${city} · GLAMNET`, url: `/${slug.toLowerCase()}/salons` },
       }
-    : { title: "Not found" };
+    : { title: "Not found", robots: { index: false } };
 }
 
 /** One city's directory: the UK-wide view, narrowed to /sheffield, /london… */
@@ -43,5 +46,16 @@ export default async function DirectoryPage({
   const [{ city: citySlug }, query] = await Promise.all([params, searchParams]);
   const city = await resolveCity(citySlug);
   if (!city) notFound();
-  return <DirectoryView city={city} basePath={`/${citySlug}/salons`} query={query} />;
+  return (
+    <>
+      <JsonLd
+        data={breadcrumbLd([
+          { name: "Home", path: "/" },
+          { name: "Salons", path: "/salons" },
+          { name: city, path: `/${citySlug.toLowerCase()}/salons` },
+        ])}
+      />
+      <DirectoryView city={city} basePath={`/${citySlug}/salons`} query={query} />
+    </>
+  );
 }

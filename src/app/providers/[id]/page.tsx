@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { prisma } from "@/lib/server/prisma";
 import { notFound } from "next/navigation";
 import { TrackEvent } from "@/components/analytics";
 import { CURRENCY, serviceItem } from "@/lib/analytics";
@@ -19,6 +21,22 @@ import { describeDayHours } from "@/lib/domain/opening-hours";
 import { formatDay, formatDuration, formatMoney, formatTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const provider = await getProviderProfile(id);
+  if (!provider) return { title: "Vendor not found", robots: { index: false } };
+  // A vendor with a storefront has one page that should rank: /pro/:slug.
+  // This broadcast profile points there rather than competing with it.
+  const store = await prisma.provider.findUnique({ where: { id }, select: { slug: true } });
+  return {
+    title: `${provider.name} — beauty vendor in ${provider.city}`,
+    description:
+      provider.bio?.replace(/\s+/g, " ").trim().slice(0, 300) ||
+      `${provider.name} is a GLAMNET vendor in ${provider.sector}, ${provider.city}. See services, prices and reviews, and book with payment held until you're happy.`,
+    alternates: { canonical: store?.slug ? `/pro/${store.slug}` : `/providers/${id}` },
+  };
+}
 
 /**
  * The customer-facing vendor profile (§C-03).

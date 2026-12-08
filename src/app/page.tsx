@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { percent } from "@/lib/domain/fee-rates";
 import { citySlug } from "@/lib/domain/postcode";
@@ -43,8 +44,15 @@ import {
   brandMediaOrigin,
 } from "@/lib/imagekit";
 import type { ProviderCardData } from "@/components/provider-card";
+import { BlogCard } from "@/components/blog-card";
+import { JsonLd, faqLd } from "@/components/json-ld";
+import { listPostCards } from "@/lib/server/blog";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 /**
  * Category icons. Phosphor, Light weight — the whole icon set is one stroke
@@ -107,6 +115,48 @@ const PROMISES = [
   },
 ];
 
+/**
+ * Plain answers to the questions people ask about GLAMNET — on the page and
+ * as FAQPage markup, which is what search snippets and AI assistants quote.
+ * Kept to what is true of every booking, with no figures that can change.
+ */
+function homeFaqs(cities: string[]): { question: string; answer: string }[] {
+  return [
+    {
+      question: "What is GLAMNET?",
+      answer:
+        "GLAMNET is the UK's marketplace for the Black and Asian beauty community. You can find and book independent vendors who specialise in Afro and textured hair, braids, silk presses, wig installs, Asian bridal makeup, gele, nails and massage — at their home salon, private room or chair, or at your door.",
+    },
+    {
+      question: "How do I find a Black hairdresser or braider near me?",
+      answer:
+        "Search for the service you want and enter your postcode. GLAMNET shows vendors nearest first, with their work, prices, reviews and real availability, so you can book a time they can genuinely make.",
+    },
+    {
+      question: "When do I pay for a GLAMNET booking?",
+      answer:
+        "You see the full, itemised price before you book and your card is only held, not charged. When the appointment is finished and you're happy, you give your vendor your 4-digit PIN, which releases the payment. If something is wrong, keep the PIN and tell us — the money stays on hold.",
+    },
+    {
+      question: "Can I book a hair or makeup appointment at short notice?",
+      answer:
+        "Yes. Short-notice requests go out to nearby vendors who are actually free, and the first to accept takes the booking. A short-notice surcharge applies inside the emergency window and is shown upfront before you confirm.",
+    },
+    {
+      question: "Are GLAMNET vendors verified?",
+      answer:
+        "Verified vendors have completed every setup step and had their ID, insurance or licence checked by GLAMNET, and carry the verified badge. Vendors who are new and still finishing checks say so on their profile.",
+    },
+    {
+      question: "Which cities does GLAMNET cover?",
+      answer:
+        cities.length > 0
+          ? `GLAMNET works across the UK, with vendors in ${cities.slice(0, 8).join(", ")}${cities.length > 8 ? " and more" : ""}. Search by postcode to see who covers your area.`
+          : "GLAMNET works across the UK. Search by postcode to see which vendors cover your area.",
+    },
+  ];
+}
+
 /** The contained column every block below the hero sits in. */
 function Container({
   children,
@@ -144,7 +194,11 @@ export default async function MarketingPage() {
     viewer,
   ] =
     await Promise.all([getMarketingData(), getPricingContext(), getSessionUser()]);
-  const spotlightIds = await promotedProviderIds("HOME_SPOTLIGHT");
+  const [spotlightIds, guides] = await Promise.all([
+    promotedProviderIds("HOME_SPOTLIGHT"),
+    listPostCards({ take: 3 }).catch(() => []),
+  ]);
+  const faqs = homeFaqs(cities.filter((city) => city.providerCount > 0).map((city) => city.label));
 
   // Discovery rows. Each is dropped rather than padded when its query comes
   // back short — see lib/domain/discovery-rows.ts for why a thin "Trending"
@@ -658,6 +712,28 @@ export default async function MarketingPage() {
         </ol>
       </Container>
 
+      {/* ================= Guides ====================================== */}
+      {guides.length > 0 ? (
+        <Container className="pt-14 sm:pt-16">
+          <BlockHeading
+            title="Beauty guides"
+            lede="Prices, timings and what to ask before you book."
+            action={
+              <Link href="/blog" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent-700 hover:underline">
+                All guides <ArrowRight size={14} weight="bold" aria-hidden />
+              </Link>
+            }
+          />
+          <ul className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
+            {guides.map((post) => (
+              <li key={post.slug}>
+                <BlogCard post={post} />
+              </li>
+            ))}
+          </ul>
+        </Container>
+      ) : null}
+
       {/* ================= Promises ==================================== */}
       {/* Where a marketplace would show customer reviews. GLAMNET does not
           have enough yet to show honestly, so it shows what it guarantees. */}
@@ -688,6 +764,23 @@ export default async function MarketingPage() {
           </ul>
         </Container>
       </section>
+
+      {/* ================= FAQ ========================================= */}
+      <Container className="pt-14 sm:pt-16">
+        <JsonLd data={faqLd(faqs)!} />
+        <BlockHeading title="Questions, answered" lede="The short version of how GLAMNET works." />
+        <div className="divide-y divide-line rounded-glam-lg border border-line bg-surface">
+          {faqs.map((faq) => (
+            <details key={faq.question} className="group p-5">
+              <summary className="flex cursor-pointer list-none items-start justify-between gap-3 font-semibold text-ink">
+                <h3 className="text-[16px]">{faq.question}</h3>
+                <span aria-hidden className="mt-0.5 text-accent-700 transition group-open:rotate-45">+</span>
+              </summary>
+              <p className="mt-2.5 max-w-3xl text-[15px] leading-relaxed text-ink-muted">{faq.answer}</p>
+            </details>
+          ))}
+        </div>
+      </Container>
 
       {/* ================= Sponsored, above the sign-off =============== */}
       <Container className="pt-14 empty:hidden sm:pt-16">

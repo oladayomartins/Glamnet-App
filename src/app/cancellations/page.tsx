@@ -17,6 +17,7 @@ import { percent } from "@/lib/domain/fee-rates";
 export const metadata = {
   title: "Cancellations & refunds",
   description: "When you can cancel a GLAMNET booking for free, what late cancellations and missed appointments cost, and how refunds work.",
+  alternates: { canonical: "/cancellations" },
 };
 
 /**
