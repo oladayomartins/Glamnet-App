@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { VendorShell } from "./vendor-shell";
 import { SetupBanner } from "./setup-banner";
@@ -23,8 +24,18 @@ export default async function VendorLayout({
 }: LayoutProps<"/provider/[id]">) {
   const { id } = await params;
 
+  // The banner streams in beside the page rather than ahead of it: awaited
+  // here, its lookups held back every dashboard page's own data until they
+  // were done.
   return (
-    <VendorShell providerId={id} banner={await setupBannerFor(id)}>
+    <VendorShell
+      providerId={id}
+      banner={
+        <Suspense fallback={null}>
+          <SetupBannerSlot providerId={id} />
+        </Suspense>
+      }
+    >
       {children}
     </VendorShell>
   );
@@ -35,13 +46,18 @@ export default async function VendorLayout({
  * shoulder). Nothing once they're verified with nothing held. The pages
  * enforce access; this only decides whether there's anything to show.
  */
-async function setupBannerFor(providerId: string) {
+async function SetupBannerSlot({ providerId }: { providerId: string }) {
   const viewer = await getSessionUser();
   if (!viewer || (viewer.role !== "ADMIN" && viewer.providerId !== providerId)) return null;
 
-  const provider = await prisma.provider.findUnique({ where: { id: providerId }, select: { onboardedAt: true } });
-  if (!provider) return null;
-  const [setup, held, jar] = await Promise.all([vendorSetup(providerId), heldPayoutSummary(providerId), cookies()]);
+  const [provider, setup, held, jar] = await Promise.all([
+    prisma.provider.findUnique({ where: { id: providerId }, select: { onboardedAt: true } }),
+    // Throws for an unknown id; the page itself answers that with a 404.
+    vendorSetup(providerId).catch(() => null),
+    heldPayoutSummary(providerId),
+    cookies(),
+  ]);
+  if (!provider || !setup) return null;
   if (setup.verified && held.totalMinor === 0) return null;
 
   return (

@@ -60,7 +60,12 @@ export function SearchingForProvider({
           setOutcome("accepted");
           return;
         }
-        if (Date.now() > deadline) setOutcome("expired");
+        // The server can end the search early — nobody eligible once the
+        // card cleared, or every vendor declined — so believe it rather than
+        // keep the customer watching for the rest of the window.
+        if (booking.status === "EXPIRED" || booking.status === "CANCELLED" || Date.now() > deadline) {
+          setOutcome("expired");
+        }
       } catch {
         // A failed poll is not an outcome. The next tick tries again, and the
         // deadline still decides when to stop waiting.

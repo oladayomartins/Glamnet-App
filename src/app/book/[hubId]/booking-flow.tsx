@@ -25,6 +25,7 @@ import {
   track,
   trackBookingPlaced,
 } from "@/lib/analytics";
+import { ukParts, ukWallClock } from "@/lib/domain/uk-time";
 import { AddressFields, EMPTY_ADDRESS, formatAddress, type AddressValue } from "@/components/address-fields";
 import {
   describeSurcharge,
@@ -386,6 +387,9 @@ export function BookingFlow({
         onTryAnotherTime={() => {
           setConfirmation(null);
           setSelectedSlot(null);
+          // The old booking's card step is spent: left set, it pinned the
+          // flow to the card form of a booking that no longer exists.
+          setHold(null);
         }}
       />
     );
@@ -787,7 +791,8 @@ export function BookingFlow({
                 <Button
                   variant={quote.isEmergency ? "emergency" : "primary"}
                   onClick={submit}
-                  disabled={submitting || !customerId}
+                  // A home visit with no address would reach the vendor with nowhere to go.
+                  disabled={submitting || !customerId || !addressLine}
                   className="w-full"
                 >
                   {submitting
@@ -849,14 +854,13 @@ function DateStrip({
   value: string;
   onChange: (next: string) => void;
 }) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const days = Array.from({ length: DATE_STRIP_DAYS }, (_, offset) => {
-    const day = new Date(today);
-    day.setDate(day.getDate() + offset);
-    return day;
-  });
+  // UK days, not the browser's: slots are asked for by UK date, and a phone
+  // set to, say, Paris time made each button fetch the day before its label.
+  // Midday UK sits safely inside the day whatever the browser's zone.
+  const today = ukParts(new Date());
+  const days = Array.from({ length: DATE_STRIP_DAYS }, (_, offset) =>
+    ukWallClock(today.year, today.month, today.day + offset, 12 * 60),
+  );
 
   return (
     <div
@@ -880,13 +884,13 @@ function DateStrip({
             }`}
           >
             <span className="block text-[11px] font-medium uppercase tracking-wider opacity-75">
-              {day.toLocaleDateString("en-GB", { weekday: "short" })}
+              {day.toLocaleDateString("en-GB", { weekday: "short", timeZone: "Europe/London" })}
             </span>
             <span data-numeric className="mt-0.5 block text-lg font-bold">
-              {day.getDate()}
+              {ukParts(day).day}
             </span>
             <span className="block text-[10px] uppercase tracking-wider opacity-75">
-              {day.toLocaleDateString("en-GB", { month: "short" })}
+              {day.toLocaleDateString("en-GB", { month: "short", timeZone: "Europe/London" })}
             </span>
           </button>
         );
@@ -1027,8 +1031,7 @@ function ServiceRow({
 /** "YYYY-MM-DD" shifted by whole days, staying in local time. */
 function shiftDate(value: string, days: number): string {
   const [year, month, day] = value.split("-").map(Number);
-  const shifted = new Date(year, month - 1, day + days);
-  return toDateInputValue(shifted);
+  return toDateInputValue(ukWallClock(year, month, day + days, 12 * 60));
 }
 
 function addMinutesIso(iso: string, minutes: number): string {

@@ -36,6 +36,7 @@ export class BookingError extends Error {
       | "NOT_INVITED"
       | "INVALID_TRANSITION"
       | "CONTENDED"
+      | "NO_ADDRESS"
       | "NOT_FOUND",
     readonly status = 400,
   ) {
@@ -262,6 +263,11 @@ export async function createBooking(
   request: CreateBookingRequest,
   now: Date = new Date(),
 ) {
+  // A broadcast booking is always a visit to the customer: without an address
+  // the vendor would accept a job with nowhere to go.
+  if (!request.addressLine?.trim()) {
+    throw new BookingError("Add the address the vendor should come to.", "NO_ADDRESS", 400);
+  }
   const quote = await quoteBooking(request, now);
 
   if (quote.eligibleProviderIds.length === 0) {
@@ -392,6 +398,17 @@ export async function acceptBooking(
         "This request was not offered to you.",
         "NOT_INVITED",
         403,
+      );
+    }
+    // Expiry is otherwise only applied lazily (the customer's poll, the daily
+    // sweep). Without this, a vendor with a stale ticket open — or one who
+    // already declined — could take a booking the customer was told had
+    // found nobody, with the card hold still live.
+    if (invite.status !== "PENDING" || invite.expiresAt <= now) {
+      throw new BookingError(
+        invite.status === "DECLINED" ? "You declined this request." : "This request has expired.",
+        "ALREADY_TAKEN",
+        409,
       );
     }
 

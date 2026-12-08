@@ -141,7 +141,13 @@ export function StorefrontBooking({
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [hold, setHold] = useState<{ bookingId: string; clientSecret: string; mode: "payment" | "setup" } | null>(null);
+  const [heldCheckout, setHold] = useState<{
+    bookingId: string;
+    clientSecret: string;
+    mode: "payment" | "setup";
+    /** The exact request the booking was made from — see `hold` below. */
+    for: object;
+  } | null>(null);
 
   const chosen = menu.filter((item) => basket.includes(item.id));
   const hasService = chosen.some((item) => item.kind === "SERVICE");
@@ -291,6 +297,12 @@ export function StorefrontBooking({
     [basket, startAt, source, location, tipMinor, addressLine, notes, appliedCode],
   );
 
+  // The card step belongs to the booking made from one exact request. Change
+  // anything after it appears — the tip, the time, a service — and it goes,
+  // so the customer books again: left up, it would show the new total while
+  // holding the old one, for a booking with the old details.
+  const hold = heldCheckout && heldCheckout.for === request ? heldCheckout : null;
+
   // The single transparent price card, recomputed on the server.
   useEffect(() => {
     if (!request || step !== "details") return;
@@ -368,7 +380,12 @@ export function StorefrontBooking({
         });
         router.push(`/bookings/${payload.bookingId}`);
       } else {
-        setHold({ bookingId: payload.bookingId, clientSecret: payload.clientSecret, mode: payload.cardMode ?? "payment" });
+        setHold({
+          bookingId: payload.bookingId,
+          clientSecret: payload.clientSecret,
+          mode: payload.cardMode ?? "payment",
+          for: request,
+        });
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not place the booking.");

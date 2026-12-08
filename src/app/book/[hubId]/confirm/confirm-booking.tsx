@@ -322,7 +322,8 @@ export function ConfirmBooking({
         <Button
           variant={quote.isEmergency ? "emergency" : "primary"}
           onClick={submit}
-          disabled={submitting || !customerId}
+          // A home visit with no address would reach the vendor with nowhere to go.
+          disabled={submitting || !customerId || !addressLine}
           className="w-full"
         >
           {submitting
