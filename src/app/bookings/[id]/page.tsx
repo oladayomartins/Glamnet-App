@@ -15,6 +15,7 @@ import { autoReleaseAt, canDispute, effectiveSettlementStatus } from "@/lib/doma
 import { isImageKitConfigured } from "@/lib/imagekit";
 import { paymentGateway } from "@/lib/server/payments";
 import { GlamImage } from "@/components/glam-image";
+import { Directions } from "@/components/directions";
 import { JobActions } from "./job-actions";
 import { ReviewForm, TipForm } from "./review-form";
 import { confirmTip } from "@/lib/server/tips";
@@ -172,6 +173,17 @@ export default async function BookingPage({
     return null;
   })();
 
+  // A client going to the vendor gets the way there up front, from the moment
+  // the booking is secured until the appointment is over, rather than tucked
+  // into the details below.
+  const gettingThere =
+    isTheCustomer &&
+    atPremises &&
+    place?.map &&
+    !["COMPLETED", "REVIEWED", "PAYMENT_RELEASED", "DISPUTED"].includes(booking.status)
+      ? place
+      : null;
+
   // Messages and moving the appointment are between the two people on it.
   const party: "CUSTOMER" | "PROVIDER" | null = isTheCustomer ? "CUSTOMER" : isTheProvider ? "PROVIDER" : null;
   const otherName = isTheCustomer
@@ -273,6 +285,22 @@ export default async function BookingPage({
         </dl>
       </div>
 
+      {gettingThere ? (
+        <Card className="p-4">
+          <SectionTitle>Getting there</SectionTitle>
+          <p className="text-[15px] font-medium text-ink">{gettingThere.line}</p>
+          {gettingThere.directions ? (
+            <div className="mt-2 rounded-glam-sm bg-sunken p-3">
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
+                From {booking.provider?.name.split(/\s+/)[0] ?? "your vendor"}
+              </p>
+              <p className="mt-1 whitespace-pre-line text-sm text-ink">{gettingThere.directions}</p>
+            </div>
+          ) : null}
+          <Directions address={gettingThere.line} />
+        </Card>
+      ) : null}
+
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-4">
           <SectionTitle>Your appointment</SectionTitle>
@@ -307,7 +335,7 @@ export default async function BookingPage({
               </Row>
             ) : null}
           </dl>
-          {place ? (
+          {place && !gettingThere ? (
             <div className="mt-3 rounded-glam-sm bg-sunken p-3">
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
                 {atPremises ? "Where to go" : "Your address"}
