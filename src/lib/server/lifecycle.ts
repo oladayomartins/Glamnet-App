@@ -87,8 +87,11 @@ export async function transitionBooking(
       );
     }
 
-    const updated = await tx.booking.update({
-      where: { id: bookingId },
+    // Guarded on the status just read. A plain update let a step that lost a
+    // race win anyway — a vendor tapping "On my way" as the customer
+    // cancelled put the booking back to PROVIDER_EN_ROUTE, hold already gone.
+    const claimed = await tx.booking.updateMany({
+      where: { id: bookingId, status: from },
       data: {
         status: to,
         // The address is released to the vendor only at this step.
@@ -99,6 +102,14 @@ export async function transitionBooking(
           : {}),
       },
     });
+    if (claimed.count === 0) {
+      throw new BookingError(
+        "This booking changed a moment ago. Refresh to see where it stands.",
+        "CONTENDED",
+        409,
+      );
+    }
+    const updated = await tx.booking.findUniqueOrThrow({ where: { id: bookingId } });
 
     await tx.bookingStatusEvent.create({
       data: { bookingId, fromStatus: from, toStatus: to, actor, note },

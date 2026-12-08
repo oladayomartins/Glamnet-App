@@ -9,7 +9,7 @@ import { addMinutes } from "@/lib/domain/availability";
 import { BROADCAST_ACCEPTANCE_WINDOW_MINUTES } from "@/lib/domain/constants";
 import { decideCommission, type BookingSource } from "@/lib/domain/settlement";
 import { ratesForBooking } from "./fee-config";
-import { chargeMinorOf, holdIsDue, needsSavedCard, UNSECURED_CANCEL_HOURS } from "@/lib/domain/payment-rules";
+import { chargeMinorOf, HOLD_LEAD_DAYS, holdIsDue, needsSavedCard, UNSECURED_CANCEL_HOURS } from "@/lib/domain/payment-rules";
 import { formatMoney } from "@/lib/domain/pricing";
 
 /**
@@ -126,7 +126,17 @@ export async function confirmPayment(bookingId: string, customerId: string, now 
   if (!booking || booking.customerId !== customerId) {
     throw new BookingError("Booking not found.", "NOT_FOUND", 404);
   }
-  if ((SECURED as readonly string[]).includes(booking.paymentStatus)) return booking;
+  if ((SECURED as readonly string[]).includes(booking.paymentStatus)) {
+    // Secured, but the send to vendors failed after the payment committed
+    // (dispatch runs outside that transaction). Without this retry the
+    // request sat at REQUESTED with a live hold and was never sent anywhere.
+    // dispatchBroadcast claims the booking first, so a repeat is harmless.
+    if (booking.status === "REQUESTED") {
+      await dispatchBroadcast(bookingId, now);
+      return (await prisma.booking.findUnique({ where: { id: bookingId } })) ?? booking;
+    }
+    return booking;
+  }
   if (booking.paymentStatus !== "PENDING_AUTHORISATION" && booking.paymentStatus !== "AUTHORISATION_FAILED") {
     throw new BookingError("This booking has no card payment to confirm.", "INVALID_TRANSITION", 409);
   }
@@ -528,9 +538,17 @@ export async function runPaymentSweep(now = new Date()) {
   const results = { held: 0, failed: 0, cancelled: 0, abandoned: 0, unanswered: 0 };
 
   // 1. Saved cards due their hold.
+  // Filtered and ordered in the query: taking 200 of every saved card and
+  // filtering afterwards could leave the ones actually due off every run
+  // once there were enough far-off bookings.
   const due = await prisma.booking.findMany({
-    where: { paymentStatus: "CARD_SAVED", status: { in: LIVE_STATUSES } },
+    where: {
+      paymentStatus: "CARD_SAVED",
+      status: { in: LIVE_STATUSES },
+      appointmentStartAt: { lte: addMinutes(now, HOLD_LEAD_DAYS * 24 * 60) },
+    },
     select: { id: true, appointmentStartAt: true },
+    orderBy: { appointmentStartAt: "asc" },
     take: 200,
   });
   for (const booking of due.filter((row) => holdIsDue(row.appointmentStartAt, now))) {

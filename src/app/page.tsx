@@ -2,8 +2,9 @@ import Link from "next/link";
 import { percent } from "@/lib/domain/fee-rates";
 import { citySlug } from "@/lib/domain/postcode";
 import { getSessionUser } from "@/lib/auth/session";
-import { AdSlot } from "@/components/ad-slot";
-import { CampaignBanner } from "@/components/campaign-banner";
+import { AdList } from "@/components/ad-slot";
+import { CampaignNotice } from "@/components/campaign-banner";
+import { adsForSlot, liveBanners } from "@/lib/server/admin/marketing";
 import type { ReactNode } from "react";
 import {
   ArrowRight,
@@ -21,7 +22,7 @@ import {
   SquaresFour,
 } from "@phosphor-icons/react/dist/ssr";
 import { getPricingContext } from "@/lib/server/emergency-config";
-import { getMarketingData } from "@/lib/server/marketing";
+import { getCachedMarketingData } from "@/lib/server/marketing";
 import { BlockHeading } from "@/components/ui";
 import { BookingLauncher } from "@/components/booking-launcher";
 import { FeaturedProviders } from "@/components/featured-providers";
@@ -29,7 +30,7 @@ import { ProviderCard } from "@/components/provider-card";
 import { promotedProviderIds } from "@/lib/server/promotions";
 import { rotate } from "@/lib/domain/promotions";
 import { DiscoveryRail } from "@/components/discovery-rail";
-import { discoveryVendors } from "@/lib/server/discovery";
+import { cachedDiscoveryVendors } from "@/lib/server/discovery";
 import { qualifyingRows } from "@/lib/domain/discovery-rows";
 import { GlamImage } from "@/components/glam-image";
 import { BrandImage } from "@/components/brand-image";
@@ -138,18 +139,34 @@ function Container({
  * grid.
  */
 export default async function MarketingPage() {
+  // One round of lookups, all at once. These used to run in three waves —
+  // the page data, then the paid spotlight, then the discovery rows, then
+  // (once the page had rendered) the banner and each ad slot — so a visit
+  // waited for the sum of them rather than the slowest.
   const [
     { providers, categories, cities, searchHints, stats },
     { thresholdMinutes, feeRates },
-    viewer,
-  ] =
-    await Promise.all([getMarketingData(), getPricingContext(), getSessionUser()]);
-  const spotlightIds = await promotedProviderIds("HOME_SPOTLIGHT");
+    spotlightIds,
+    discovery,
+    [campaign],
+    bannerAds,
+    middleAds,
+    bottomAds,
+  ] = await Promise.all([
+    getCachedMarketingData(),
+    getPricingContext(),
+    promotedProviderIds("HOME_SPOTLIGHT"),
+    cachedDiscoveryVendors(),
+    getSessionUser().then((viewer) => liveBanners(viewer?.role ?? null)),
+    adsForSlot("HOME_BANNER"),
+    adsForSlot("HOME_MIDDLE"),
+    adsForSlot("HOME_BOTTOM"),
+  ]);
 
   // Discovery rows. Each is dropped rather than padded when its query comes
   // back short — see lib/domain/discovery-rows.ts for why a thin "Trending"
   // rail is the same mistake as a made-up booking counter.
-  const rows = qualifyingRows(await discoveryVendors());
+  const rows = qualifyingRows(discovery);
 
   // Quick picks in the search bar: only areas where someone can be booked.
   const areas = cities
@@ -407,8 +424,8 @@ export default async function MarketingPage() {
 
       {/* ================= Announcements and sponsored slot ============= */}
       <Container className="space-y-4 pt-8 empty:hidden">
-        <CampaignBanner viewer={viewer?.role ?? null} />
-        <AdSlot slot="HOME_BANNER" />
+        <CampaignNotice campaign={campaign ?? null} />
+        <AdList ads={bannerAds} />
       </Container>
 
       {/* ================= Block 2 — service categories ================ */}
@@ -542,7 +559,7 @@ export default async function MarketingPage() {
 
       {/* ================= Sponsored, mid page ========================= */}
       <Container className="pt-14 empty:hidden sm:pt-16">
-        <AdSlot slot="HOME_MIDDLE" />
+        <AdList ads={middleAds} />
       </Container>
 
       {/* ================= Block 4 — cities ============================ */}
@@ -691,7 +708,7 @@ export default async function MarketingPage() {
 
       {/* ================= Sponsored, above the sign-off =============== */}
       <Container className="pt-14 empty:hidden sm:pt-16">
-        <AdSlot slot="HOME_BOTTOM" />
+        <AdList ads={bottomAds} />
       </Container>
 
       {/* ================= CTA band ==================================== */}

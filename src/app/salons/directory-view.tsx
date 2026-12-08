@@ -6,10 +6,10 @@ import { listDirectory, workspaceLabel } from "@/lib/server/storefront";
 import { listCategories } from "@/lib/server/categories";
 import { backfillHubCoordinates, lookupPlace } from "@/lib/server/geo";
 import { getSessionUser } from "@/lib/auth/session";
-import { AdList, AdSlot } from "@/components/ad-slot";
-import { adsForSlot } from "@/lib/server/admin/marketing";
+import { AdList } from "@/components/ad-slot";
+import { adsForSlot, liveBanners } from "@/lib/server/admin/marketing";
 import { deviceClass } from "@/lib/domain/ad-layout";
-import { CampaignBanner } from "@/components/campaign-banner";
+import { CampaignNotice } from "@/components/campaign-banner";
 import { GlamImage } from "@/components/glam-image";
 import { EmptyState } from "@/components/ui";
 import { formatMoney } from "@/lib/format";
@@ -46,28 +46,32 @@ export async function DirectoryView({
   basePath: string;
   query: DirectoryQuery;
 }) {
-  // Areas created before locations were geocoded get their coordinates here,
-  // the first time anyone opens the directory. A no-op once done.
-  const [categories, viewer] = await Promise.all([listCategories(), getSessionUser(), backfillHubCoordinates()]);
-  const hub = query.hub ? (categories.find((category) => category.slug === query.hub) ?? null) : null;
-
   const nearText = (query.near ?? query.sector ?? "").trim().slice(0, 10);
-  const place = nearText ? await lookupPlace(nearText) : null;
+
+  // Everything that does not depend on the filters is asked for in one round.
+  // Areas created before locations were geocoded get their coordinates here,
+  // the first time anyone opens the directory — a no-op once done.
+  const [categories, place, [campaign], topAds, inlineAds] = await Promise.all([
+    listCategories(),
+    nearText ? lookupPlace(nearText) : null,
+    getSessionUser().then((viewer) => liveBanners(viewer?.role ?? null)),
+    adsForSlot("DIRECTORY_TOP", { city }),
+    adsForSlot("DIRECTORY_INLINE", { city }),
+    backfillHubCoordinates(),
+  ]);
+  const hub = query.hub ? (categories.find((category) => category.slug === query.hub) ?? null) : null;
   const radiusMiles = RADIUS_MILES.includes(Number(query.radius) as (typeof RADIUS_MILES)[number])
     ? Number(query.radius)
     : DEFAULT_RADIUS_MILES;
   const space = parseWorkspaceFilter(query.space);
 
-  const [vendors, inlineAds] = await Promise.all([
-    listDirectory({
-      city,
-      hubName: hub?.name,
-      near: place,
-      radiusKm: place ? milesToKm(radiusMiles) : null,
-      space,
-    }),
-    adsForSlot("DIRECTORY_INLINE", { city }),
-  ]);
+  const vendors = await listDirectory({
+    city,
+    hubName: hub?.name,
+    near: place,
+    radiusKm: place ? milesToKm(radiusMiles) : null,
+    space,
+  });
   // The in-list ad sits after the number of cards it asked for, or after the
   // last card on a short list. Phone and computer ads may ask for different
   // spots, so each is placed on its own.
@@ -105,7 +109,7 @@ export async function DirectoryView({
         </p>
       </header>
 
-      <CampaignBanner viewer={viewer?.role ?? null} />
+      <CampaignNotice campaign={campaign ?? null} />
 
       {/* --- Category tiles (admins manage the list) --------------------- */}
       <nav
@@ -169,7 +173,7 @@ export async function DirectoryView({
         })}
       </nav>
 
-      <AdSlot slot="DIRECTORY_TOP" city={city} />
+      <AdList ads={topAds} />
 
       {vendors.length === 0 ? (
         <EmptyState icon={<Storefront size={24} weight="light" />} title="Nobody here yet">

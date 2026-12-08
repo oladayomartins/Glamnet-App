@@ -1,5 +1,5 @@
 import { Megaphone } from "@phosphor-icons/react/dist/ssr";
-import { liveBanners } from "@/lib/server/admin/marketing";
+import { liveBanners, type LiveCampaign } from "@/lib/server/admin/marketing";
 
 /**
  * The live campaign banner for this viewer's audience, or nothing.
@@ -15,6 +15,20 @@ export async function CampaignBanner({
   className?: string;
 }) {
   const [campaign] = await liveBanners(viewer);
+  return <CampaignNotice campaign={campaign ?? null} className={className} />;
+}
+
+/**
+ * A banner already looked up — for pages that load it alongside their own
+ * data rather than waiting for the page to render before asking.
+ */
+export function CampaignNotice({
+  campaign,
+  className = "",
+}: {
+  campaign: LiveCampaign | null;
+  className?: string;
+}) {
   if (!campaign) return null;
 
   return (

@@ -1,0 +1,114 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * Releasing a payment claims the booking before any money moves, so a second
+ * PIN, the automatic release or a dispute raised at the same moment can never
+ * be overwritten — and a failed capture hands the job back untouched.
+ */
+
+const db = vi.hoisted(() => {
+  const db = {
+    booking: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
+    provider: { findUniqueOrThrow: vi.fn() },
+    bookingStatusEvent: { create: vi.fn() },
+    notification: { create: vi.fn(), createMany: vi.fn() },
+    $transaction: vi.fn(),
+  };
+  db.$transaction.mockImplementation((run: (tx: typeof db) => unknown) => run(db));
+  return db;
+});
+
+const gateway = vi.hoisted(() => ({ mode: "stripe", captureAndTransfer: vi.fn() }));
+
+vi.mock("@/lib/server/prisma", () => ({ prisma: db }));
+vi.mock("@/lib/server/payment-flow", () => ({ holdSavedCard: vi.fn() }));
+vi.mock("@/lib/server/held-payouts", () => ({ mustHoldPayout: () => false }));
+vi.mock("@/lib/server/payments", () => {
+  class PaymentError extends Error {}
+  return { paymentGateway: () => gateway, PaymentError };
+});
+
+const { releaseWithPin, finishInterruptedReleases } = await import("@/lib/server/escrow");
+const { PaymentError } = await import("@/lib/server/payments");
+
+const booking = {
+  id: "b1",
+  providerId: "p1",
+  status: "COMPLETED",
+  settlementStatus: "OPEN",
+  completionPin: "4821",
+  paymentStatus: "AUTHORISED",
+  paymentIntentId: "pi_1",
+  providerPayoutMinor: 5_000,
+  bookingType: "NORMAL",
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  db.$transaction.mockImplementation((run: (tx: typeof db) => unknown) => run(db));
+  db.booking.findUnique.mockResolvedValue({ ...booking });
+  db.booking.update.mockResolvedValue({ ...booking });
+  db.provider.findUniqueOrThrow.mockResolvedValue({ id: "p1", stripeAccountId: "acct_1" });
+  gateway.captureAndTransfer.mockResolvedValue({ transferId: "tr_1" });
+});
+
+describe("releaseWithPin", () => {
+  it("claims the booking before capturing, and never rewrites its status afterwards", async () => {
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+
+    await releaseWithPin("b1", "p1", "4821");
+
+    const claim = db.booking.updateMany.mock.calls.find(([args]) => args.data.status === "PAYMENT_RELEASED");
+    expect(claim?.[0].where).toMatchObject({ id: "b1", status: "COMPLETED", completionPin: "4821" });
+    expect(claim?.[0].data.completionPin).toBe("");
+    expect(db.booking.updateMany.mock.invocationCallOrder.at(-1)!).toBeLessThan(
+      gateway.captureAndTransfer.mock.invocationCallOrder[0],
+    );
+    // The final write records the money only: a dispute raised during the
+    // capture keeps the booking DISPUTED.
+    expect(db.booking.update).toHaveBeenCalledWith({
+      where: { id: "b1" },
+      data: { paymentStatus: "ESCROW_RELEASED", transferId: "tr_1", payoutHeld: false },
+    });
+  });
+
+  it("does not touch the money when it loses the claim", async () => {
+    db.booking.updateMany
+      .mockResolvedValueOnce({ count: 1 }) // the attempt reservation
+      .mockResolvedValueOnce({ count: 0 }); // the claim: a dispute or another release got there first
+
+    await expect(releaseWithPin("b1", "p1", "4821")).rejects.toMatchObject({ status: 409 });
+    expect(gateway.captureAndTransfer).not.toHaveBeenCalled();
+    expect(db.booking.update).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ paymentStatus: "ESCROW_RELEASED" }) }));
+  });
+
+  it("hands the job back, PIN and all, when the capture fails", async () => {
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+    gateway.captureAndTransfer.mockRejectedValue(new PaymentError("card declined"));
+
+    await expect(releaseWithPin("b1", "p1", "4821")).rejects.toMatchObject({ status: 502 });
+
+    const rollback = db.booking.updateMany.mock.calls.at(-1)![0];
+    expect(rollback.where).toMatchObject({ id: "b1", status: "PAYMENT_RELEASED", transferId: "" });
+    expect(rollback.data).toMatchObject({ status: "COMPLETED", completionPin: "4821", escrowReleasedAt: null });
+  });
+});
+
+describe("finishInterruptedReleases", () => {
+  it("captures a claim that never recorded its money, and only such claims", async () => {
+    db.booking.findMany.mockResolvedValue([{ ...booking, status: "PAYMENT_RELEASED" }]);
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(finishInterruptedReleases(new Date("2026-12-09T12:00:00Z"))).resolves.toBe(1);
+
+    expect(db.booking.findMany.mock.calls[0][0].where).toMatchObject({
+      paymentStatus: "AUTHORISED",
+      transferId: "",
+      status: { in: ["PAYMENT_RELEASED", "REVIEWED"] },
+    });
+    expect(db.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: "b1", paymentStatus: "AUTHORISED", transferId: "" },
+      data: { paymentStatus: "ESCROW_RELEASED", transferId: "tr_1", payoutHeld: false },
+    });
+  });
+});

@@ -37,6 +37,15 @@ export function errorResponse(error: unknown) {
     );
   }
 
+  // A body that is not JSON at all: most routes call `request.json()`
+  // directly, and its SyntaxError is the caller's mistake, not a fault.
+  if (error instanceof SyntaxError) {
+    return NextResponse.json(
+      { error: { code: "INVALID_REQUEST", message: "The request body was not valid JSON." } },
+      { status: 400 },
+    );
+  }
+
   // A transaction that could not start, or lost a write conflict, is
   // contention rather than a fault. Reporting it as 500 "Something went wrong"
   // tells a vendor nothing; 409 tells them to try again.

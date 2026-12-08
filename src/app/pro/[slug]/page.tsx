@@ -28,7 +28,8 @@ import { prisma } from "@/lib/server/prisma";
 import { formatDay } from "@/lib/format";
 import { siteUrl } from "@/lib/site";
 import { StorefrontBooking } from "./storefront-booking";
-import { AdSlot } from "@/components/ad-slot";
+import { AdList } from "@/components/ad-slot";
+import { adsForSlot } from "@/lib/server/admin/marketing";
 import { lookupOutcode } from "@/lib/server/geo";
 import { TrackEvent } from "@/components/analytics";
 import { CURRENCY, serviceItem } from "@/lib/analytics";
@@ -79,9 +80,38 @@ export default async function StorefrontPage({
   const store = await getStorefront(slug);
   if (!store) notFound();
 
-  const viewer = await getSessionUser();
-  // The public pin: the centre of the vendor's own outward code.
-  const ownArea = store.sector !== store.hub.sector ? await lookupOutcode(store.sector) : null;
+  // "Next available" is for the shortest service on the menu: whether this
+  // vendor can fit the customer in at all, before they choose anything.
+  const shortest = Math.min(
+    ...store.menu.filter((item) => item.kind === "SERVICE").map((item) => item.durationMinutes),
+  );
+
+  // Everything else the page needs depends only on the store, so it is asked
+  // for in one round rather than one lookup after another.
+  const viewerPromise = getSessionUser();
+  const [viewer, ownArea, feeRates, nextFree, saved, topAds, footerAds] = await Promise.all([
+    viewerPromise,
+    // The public pin: the centre of the vendor's own outward code.
+    store.sector !== store.hub.sector ? lookupOutcode(store.sector) : null,
+    currentFeeRates(),
+    store.isAcceptingWork && Number.isFinite(shortest)
+      ? storefrontDays(store.id, shortest, new Date()).then(
+          (days) => days.find((day) => day.firstStartAt)?.firstStartAt ?? null,
+        )
+      : null,
+    // Whether this customer has already saved the vendor. Only asked for a
+    // signed-in customer — nobody else can save, so nobody else needs the query.
+    viewerPromise.then(async (viewer) =>
+      viewer?.role === "CUSTOMER" && viewer.customerId
+        ? (await prisma.savedVendor.count({
+            where: { customerId: viewer.customerId, providerId: store.id },
+          })) > 0
+        : false,
+    ),
+    adsForSlot("STOREFRONT_TOP", { city: store.hub.city }),
+    adsForSlot("STOREFRONT_FOOTER", { city: store.hub.city }),
+  ]);
+
   const area = ownArea
     ? { lat: ownArea.lat, lng: ownArea.lng }
     : store.hub.latitude !== null && store.hub.longitude !== null
@@ -96,28 +126,7 @@ export default async function StorefrontPage({
     store.reviews.length > 0
       ? store.reviews.reduce((sum, review) => sum + review.rating, 0) / store.reviews.length
       : null;
-
-  // "Next available", for the shortest service on the menu: whether this vendor
-  // can fit the customer in at all, before they choose anything.
-  const shortest = Math.min(
-    ...store.menu.filter((item) => item.kind === "SERVICE").map((item) => item.durationMinutes),
-  );
-  const feeRates = await currentFeeRates();
-  const nextFree = store.isAcceptingWork && Number.isFinite(shortest)
-    ? (await storefrontDays(store.id, shortest, new Date())).find((day) => day.firstStartAt)?.firstStartAt ?? null
-    : null;
   const backHref = `/${citySlug(store.hub.city)}/salons`;
-
-  // What this vendor is, at a glance: where they work and whether they come
-  // to you, then whatever they have told us about the space.
-  // Whether this customer has already saved the vendor. Only asked for a
-  // signed-in customer — nobody else can save, so nobody else needs the query.
-  const saved =
-    viewer?.role === "CUSTOMER" && viewer.customerId
-      ? (await prisma.savedVendor.count({
-          where: { customerId: viewer.customerId, providerId: store.id },
-        })) > 0
-      : false;
 
   // The guided About, skipping whatever the vendor left blank.
   const about = aboutSections(store);
@@ -253,7 +262,7 @@ export default async function StorefrontPage({
         </p>
       </section>
 
-      <AdSlot slot="STOREFRONT_TOP" city={store.hub.city} />
+      <AdList ads={topAds} />
 
       <SectionNav sections={sections} />
 
@@ -466,7 +475,7 @@ export default async function StorefrontPage({
         </div>
       </section>
 
-      <AdSlot slot="STOREFRONT_FOOTER" city={store.hub.city} />
+      <AdList ads={footerAds} />
 
       <p className="text-center text-xs text-ink-muted">
         <Link href={backHref} className="inline-flex min-h-11 items-center hover:text-accent-700">

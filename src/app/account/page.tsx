@@ -8,7 +8,8 @@ import { prisma } from "@/lib/server/prisma";
 import { listCategories } from "@/lib/server/categories";
 import { listDirectory } from "@/lib/server/storefront";
 import { BookingTypeTag, Card, EmptyState, SectionTitle, LifecycleChip } from "@/components/ui";
-import { CampaignBanner } from "@/components/campaign-banner";
+import { CampaignNotice } from "@/components/campaign-banner";
+import { liveBanners } from "@/lib/server/admin/marketing";
 import { GlamImage } from "@/components/glam-image";
 import { formatCustomerDayTime, formatMoney } from "@/lib/format";
 import { formatMiles, milesToKm } from "@/lib/domain/postcode";
@@ -69,7 +70,12 @@ export default async function AccountPage({
             appointmentStartAt: { gte: now },
           };
 
-  const [bookings, customer, categories, everBooked] = await Promise.all([
+  // One round of lookups. Nearby vendors wait only for the customer's own
+  // record (they need its postcode); nothing else waits for anything.
+  const customerPromise = user.customerId
+    ? prisma.customer.findUnique({ where: { id: user.customerId } })
+    : Promise.resolve(null);
+  const [bookings, customer, categories, everBooked, nearby, saved, account, [campaign]] = await Promise.all([
     user.customerId
       ? prisma.booking.findMany({
           where: { customerId: user.customerId, ...tabFilter },
@@ -80,36 +86,36 @@ export default async function AccountPage({
           include: { items: true, provider: { select: { name: true } } },
         })
       : Promise.resolve([]),
-    user.customerId ? prisma.customer.findUnique({ where: { id: user.customerId } }) : Promise.resolve(null),
+    customerPromise,
     listCategories(),
     user.customerId ? prisma.booking.count({ where: { customerId: user.customerId } }) : Promise.resolve(0),
-  ]);
-
-  // Vendors near the remembered postcode, for the first thing on the page.
-  const home =
-    customer?.latitude != null && customer.longitude != null
-      ? { lat: customer.latitude, lng: customer.longitude }
-      : null;
-  const nearby = home ? (await listDirectory({ near: home, radiusKm: milesToKm(10) })).slice(0, 4) : [];
-
-  // Saved vendors, newest first. Only live storefronts are listed: a vendor
-  // who has paused or been unapproved since cannot be booked, so linking to
-  // them would be a dead end wearing a heart.
-  const saved = customer
-    ? await prisma.savedVendor.findMany({
-        where: {
-          customerId: customer.id,
-          provider: { ...LISTED_VENDOR, isAcceptingWork: true, slug: { not: null } },
-        },
-        orderBy: { createdAt: "desc" },
-        take: 8,
-        select: {
-          provider: {
-            select: { id: true, name: true, slug: true, avatarUrl: true, workspaceSector: true, hub: { select: { city: true, sector: true } } },
+    // Vendors near the remembered postcode, for the first thing on the page.
+    customerPromise.then(async (customer) =>
+      customer?.latitude != null && customer.longitude != null
+        ? (await listDirectory({ near: { lat: customer.latitude, lng: customer.longitude }, radiusKm: milesToKm(10) })).slice(0, 4)
+        : [],
+    ),
+    // Saved vendors, newest first. Only live storefronts are listed: a vendor
+    // who has paused or been unapproved since cannot be booked, so linking to
+    // them would be a dead end wearing a heart.
+    user.customerId
+      ? prisma.savedVendor.findMany({
+          where: {
+            customerId: user.customerId,
+            provider: { ...LISTED_VENDOR, isAcceptingWork: true, slug: { not: null } },
           },
-        },
-      })
-    : [];
+          orderBy: { createdAt: "desc" },
+          take: 8,
+          select: {
+            provider: {
+              select: { id: true, name: true, slug: true, avatarUrl: true, workspaceSector: true, hub: { select: { city: true, sector: true } } },
+            },
+          },
+        })
+      : Promise.resolve([]),
+    prisma.appUser.findUnique({ where: { id: user.appUserId }, select: { marketingOptOutAt: true } }),
+    liveBanners("CUSTOMER"),
+  ]);
   const firstName = (customer?.name ?? "").trim().split(/\s+/)[0] || "there";
   const nearQuery = customer?.postcode ? `&near=${encodeURIComponent(customer.postcode)}` : "";
 
@@ -130,7 +136,7 @@ export default async function AccountPage({
         </div>
       </section>
 
-      <CampaignBanner viewer="CUSTOMER" />
+      <CampaignNotice campaign={campaign ?? null} />
 
       {/* --- Categories ---------------------------------------------------- */}
       <section>
@@ -341,10 +347,7 @@ export default async function AccountPage({
       {/* --- Details ---------------------------------------------------------- */}
       <PushPrompt audience="CUSTOMER" />
       <MarketingEmails
-        initiallySubscribed={
-          !(await prisma.appUser.findUnique({ where: { id: user.appUserId }, select: { marketingOptOutAt: true } }))
-            ?.marketingOptOutAt
-        }
+        initiallySubscribed={!account?.marketingOptOutAt}
       />
 
       <section id="details" className="scroll-mt-24 grid gap-6 md:grid-cols-[minmax(0,1fr)_16rem]">

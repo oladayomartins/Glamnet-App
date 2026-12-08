@@ -278,45 +278,58 @@ export async function releaseWithPin(
     Object.assign(booking, await prisma.booking.findUniqueOrThrow({ where: { id: bookingId } }));
   }
 
-  // Money first, then the record: a booking must never say "released" for a
-  // transfer that did not happen.
-  let transferId = "";
-  let payoutHeld = false;
-  if (booking.paymentStatus === "AUTHORISED" && booking.paymentIntentId) {
-    const provider = await prisma.provider.findUniqueOrThrow({ where: { id: providerId } });
-    const gateway = paymentGateway();
-    // An unverified vendor (or one without a working bank) still closes the
-    // job and the client is still charged: only their share is kept back,
-    // and paid the moment they're verified. See lib/server/held-payouts.ts.
-    payoutHeld = mustHoldPayout(provider, gateway.mode);
-    try {
-      ({ transferId } = await gateway.captureAndTransfer({
-        bookingId,
-        paymentIntentId: booking.paymentIntentId,
-        destinationAccountId: provider.stripeAccountId || `sim_acct_${providerId}`,
-        payoutMinor: payoutHeld ? 0 : booking.providerPayoutMinor,
-      }));
-    } catch (error) {
-      if (error instanceof PaymentError) {
-        throw new BookingError(`Payment could not be released: ${error.message}`, "INVALID_TRANSITION", 502);
-      }
-      throw error;
+  // Claim the job before any money moves. One conditional write takes it
+  // from COMPLETED, spending the PIN, so only one caller ever reaches the
+  // gateway: a second tap of the PIN, the automatic release, or a dispute
+  // filed at the same moment either wins this write or is turned away here.
+  // Moving the money first and writing afterwards let a dispute filed during
+  // the capture be overwritten with "released" — the client's complaint
+  // erased with the money already on its way to the vendor.
+  //
+  // The money fields are still only written once the money has moved, so the
+  // record never says a hold was captured or a transfer made that wasn't.
+  // From here the client can dispute as after any release, for 24 hours.
+  const pinAtClaim = booking.completionPin;
+  const claimed = await prisma.booking.updateMany({
+    where: { id: bookingId, status: "COMPLETED", settlementStatus: "OPEN", completionPin: pinAtClaim },
+    data: {
+      status: "PAYMENT_RELEASED",
+      escrowReleasedAt: now,
+      disputeWindowClosesAt: disputeWindowClosesAt(now),
+      // Single use: the code is spent the moment it matches.
+      completionPin: "",
+    },
+  });
+  if (claimed.count === 0) {
+    throw new BookingError(
+      "This job changed a moment ago — it may already be released, or the client has raised a problem. Refresh to see where it stands.",
+      "CONTENDED",
+      409,
+    );
+  }
+
+  let money: ReleasedMoney;
+  try {
+    money = await moveReleasedMoney(booking, providerId);
+  } catch (error) {
+    // Nothing moved: hand the job back as it was, PIN and all, so the
+    // vendor can try again. Guarded, so a dispute filed meanwhile stands.
+    await prisma.booking.updateMany({
+      where: { id: bookingId, status: "PAYMENT_RELEASED", transferId: "", paymentStatus: booking.paymentStatus },
+      data: { status: "COMPLETED", escrowReleasedAt: null, disputeWindowClosesAt: null, completionPin: pinAtClaim },
+    });
+    if (error instanceof PaymentError) {
+      throw new BookingError(`Payment could not be released: ${error.message}`, "INVALID_TRANSITION", 502);
     }
+    throw error;
   }
 
   return prisma.$transaction(async (tx) => {
+    // Status is not touched here: the claim set it, and a dispute raised
+    // since then must keep the booking DISPUTED.
     const updated = await tx.booking.update({
       where: { id: bookingId },
-      data: {
-        status: "PAYMENT_RELEASED",
-        paymentStatus: booking.paymentStatus === "AUTHORISED" ? "ESCROW_RELEASED" : booking.paymentStatus,
-        transferId,
-        payoutHeld,
-        escrowReleasedAt: now,
-        disputeWindowClosesAt: disputeWindowClosesAt(now),
-        // Single use: the code is spent the moment it matches.
-        completionPin: "",
-      },
+      data: { paymentStatus: money.paymentStatus, transferId: money.transferId, payoutHeld: money.payoutHeld },
     });
     await tx.bookingStatusEvent.create({
       data: {
@@ -326,7 +339,7 @@ export async function releaseWithPin(
         actor: "PROVIDER",
         note:
           booking.paymentStatus === "AUTHORISED"
-            ? payoutHeld
+            ? money.payoutHeld
               ? "PIN verified; client charged. Vendor's payout held until they're verified."
               : "PIN verified; escrow released to the vendor."
             : "PIN verified; no card hold was on file for this booking.",
@@ -344,6 +357,81 @@ export async function releaseWithPin(
     });
     return updated;
   });
+}
+
+interface ReleasedMoney {
+  paymentStatus: string;
+  transferId: string;
+  payoutHeld: boolean;
+}
+
+/**
+ * Capture a claimed booking's hold and pay the vendor's share. Both gateway
+ * calls carry a fixed per-booking idempotency key, so repeating this (see
+ * {@link finishInterruptedReleases}) cannot charge or pay twice.
+ */
+async function moveReleasedMoney(
+  booking: Pick<Booking, "id" | "paymentStatus" | "paymentIntentId" | "providerPayoutMinor">,
+  providerId: string,
+): Promise<ReleasedMoney> {
+  if (booking.paymentStatus !== "AUTHORISED" || !booking.paymentIntentId) {
+    return { paymentStatus: booking.paymentStatus, transferId: "", payoutHeld: false };
+  }
+  const provider = await prisma.provider.findUniqueOrThrow({ where: { id: providerId } });
+  const gateway = paymentGateway();
+  // An unverified vendor (or one without a working bank) still closes the
+  // job and the client is still charged: only their share is kept back,
+  // and paid the moment they're verified. See lib/server/held-payouts.ts.
+  const payoutHeld = mustHoldPayout(provider, gateway.mode);
+  const { transferId } = await gateway.captureAndTransfer({
+    bookingId: booking.id,
+    paymentIntentId: booking.paymentIntentId,
+    destinationAccountId: provider.stripeAccountId || `sim_acct_${providerId}`,
+    payoutMinor: payoutHeld ? 0 : booking.providerPayoutMinor,
+  });
+  return { paymentStatus: "ESCROW_RELEASED", transferId, payoutHeld };
+}
+
+/** How long a claimed release may sit unfinished before it counts as interrupted. */
+const INTERRUPTED_RELEASE_MINUTES = 10;
+
+/**
+ * Finish releases whose claim committed but whose capture never recorded —
+ * the server stopped between the two, or the database write after a capture
+ * failed. Without this the vendor would never be paid and the hold would
+ * lapse. Safe to repeat: see {@link moveReleasedMoney}.
+ */
+export async function finishInterruptedReleases(
+  now = new Date(),
+  scope: { bookingId?: string; providerId?: string } = {},
+) {
+  const stuck = await prisma.booking.findMany({
+    where: {
+      ...(scope.bookingId ? { id: scope.bookingId } : {}),
+      ...(scope.providerId ? { providerId: scope.providerId } : {}),
+      status: { in: ["PAYMENT_RELEASED", "REVIEWED"] },
+      paymentStatus: "AUTHORISED",
+      paymentIntentId: { not: "" },
+      transferId: "",
+      providerId: { not: null },
+      escrowReleasedAt: { not: null, lt: new Date(now.getTime() - INTERRUPTED_RELEASE_MINUTES * 60_000) },
+    },
+    take: 50,
+  });
+  let finished = 0;
+  for (const booking of stuck) {
+    try {
+      const money = await moveReleasedMoney(booking, booking.providerId!);
+      await prisma.booking.updateMany({
+        where: { id: booking.id, paymentStatus: "AUTHORISED", transferId: "" },
+        data: { paymentStatus: money.paymentStatus, transferId: money.transferId, payoutHeld: money.payoutHeld },
+      });
+      finished += 1;
+    } catch (error) {
+      console.error(`Could not finish the interrupted release of booking ${booking.id}`, error);
+    }
+  }
+  return finished;
 }
 
 /**
@@ -444,6 +532,8 @@ export async function autoReleaseUnclaimedPayouts(
   now = new Date(),
   scope: { bookingId?: string; providerId?: string } = {},
 ) {
+  // Any release a crash left half-done is finished first.
+  await finishInterruptedReleases(now, scope);
   const candidates = await prisma.booking.findMany({
     where: {
       ...(scope.bookingId ? { id: scope.bookingId } : {}),
@@ -481,39 +571,48 @@ async function autoRelease(candidate: Booking, now: Date): Promise<boolean> {
   }
   if (!booking.providerId) return false;
 
-  // Money first, as with the PIN: a booking must never say "released" for a
-  // transfer that did not happen. A PIN entered at the same moment captures
-  // the same intent, which the gateway refuses the second time.
-  let transferId = "";
-  let payoutHeld = false;
-  if (booking.paymentStatus === "AUTHORISED" && booking.paymentIntentId) {
-    const provider = await prisma.provider.findUniqueOrThrow({ where: { id: booking.providerId } });
-    const gateway = paymentGateway();
-    payoutHeld = mustHoldPayout(provider, gateway.mode);
-    ({ transferId } = await gateway.captureAndTransfer({
-      bookingId: booking.id,
-      paymentIntentId: booking.paymentIntentId,
-      destinationAccountId: provider.stripeAccountId || `sim_acct_${booking.providerId}`,
-      payoutMinor: payoutHeld ? 0 : booking.providerPayoutMinor,
-    }));
-  }
+  // Claimed before any money moves, as with the PIN (see releaseWithPin): a
+  // PIN entered or a dispute raised at the same moment either wins this
+  // write or is turned away, so the gateway is only ever asked once and a
+  // dispute can never be overwritten with "released". The money fields are
+  // written only once the money has moved.
+  const pinAtClaim = booking.completionPin;
+  const claimed = await prisma.booking.updateMany({
+    where: { id: booking.id, status: "COMPLETED", settlementStatus: "OPEN" },
+    data: {
+      status: "PAYMENT_RELEASED",
+      escrowReleasedAt: now,
+      // The customer's 24 hours to dispute ran before the release.
+      disputeWindowClosesAt: now,
+      settlementStatus: "CLOSED_UNCONTESTABLE",
+      completionPin: "",
+    },
+  });
+  if (claimed.count === 0) return false;
 
-  return prisma.$transaction(async (tx) => {
-    const claimed = await tx.booking.updateMany({
-      where: { id: booking.id, status: "COMPLETED", settlementStatus: "OPEN" },
+  let money: ReleasedMoney;
+  try {
+    money = await moveReleasedMoney(booking, booking.providerId);
+  } catch (error) {
+    await prisma.booking.updateMany({
+      where: { id: booking.id, status: "PAYMENT_RELEASED", transferId: "", paymentStatus: booking.paymentStatus },
       data: {
-        status: "PAYMENT_RELEASED",
-        paymentStatus: booking.paymentStatus === "AUTHORISED" ? "ESCROW_RELEASED" : booking.paymentStatus,
-        transferId,
-        payoutHeld,
-        escrowReleasedAt: now,
-        // The customer's 24 hours to dispute ran before the release.
-        disputeWindowClosesAt: now,
-        settlementStatus: "CLOSED_UNCONTESTABLE",
-        completionPin: "",
+        status: "COMPLETED",
+        escrowReleasedAt: null,
+        disputeWindowClosesAt: null,
+        settlementStatus: "OPEN",
+        completionPin: pinAtClaim,
       },
     });
-    if (claimed.count === 0) return false;
+    throw error;
+  }
+  const { payoutHeld } = money;
+
+  return prisma.$transaction(async (tx) => {
+    await tx.booking.update({
+      where: { id: booking.id },
+      data: { paymentStatus: money.paymentStatus, transferId: money.transferId, payoutHeld },
+    });
     await tx.bookingStatusEvent.create({
       data: {
         bookingId: booking.id,

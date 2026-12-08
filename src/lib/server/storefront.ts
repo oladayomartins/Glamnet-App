@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 import { prisma } from "./prisma";
 import { BookingError, settlementFields } from "./booking-service";
@@ -7,6 +8,7 @@ import { CALENDAR_HOLDING_STATUSES, loadProviderSchedule } from "./schedules";
 import { hasPriorBooking } from "./escrow";
 import { evaluatePromoCode, type PromoResult } from "./promos";
 import { lookupOutcode } from "./geo";
+import { paymentGateway } from "./payments";
 import {
   addDays,
   addMinutes,
@@ -162,7 +164,11 @@ export async function getStorefrontCard(slug: string) {
   };
 }
 
-export async function getStorefront(slug: string) {
+/**
+ * Everything a storefront page shows. Request-cached: the page's metadata and
+ * the page itself both ask for it, and this is the heaviest read on the page.
+ */
+export const getStorefront = cache(async (slug: string) => {
   const provider = await prisma.provider.findFirst({
     where: { ...PUBLISHED_VENDOR, slug },
     select: {
@@ -266,7 +272,7 @@ export async function getStorefront(slug: string) {
     })),
     nearbyNails: nearbyNails.map((vendor) => ({ name: vendor.name, slug: vendor.slug ?? "" })),
   };
-}
+});
 
 export type Storefront = NonNullable<Awaited<ReturnType<typeof getStorefront>>>;
 
@@ -296,24 +302,47 @@ export async function releaseAbandonedCheckouts(providerId: string, now = new Da
       paymentStatus: "PENDING_AUTHORISATION",
       bookingCreatedAt: { lt: addMinutes(now, -CHECKOUT_HOLD_MINUTES) },
     },
-    select: { id: true },
+    select: { id: true, paymentIntentId: true },
   });
   if (stale.length === 0) return;
-  await prisma.$transaction([
-    prisma.booking.updateMany({
-      where: { id: { in: stale.map((booking) => booking.id) }, status: "ACCEPTED" },
+  // Guarded on the payment still pending too: a card that authorises at this
+  // very moment keeps its booking.
+  const ids = stale.map((booking) => booking.id);
+  const expired = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.booking.findMany({
+      where: { id: { in: ids }, status: "ACCEPTED", paymentStatus: "PENDING_AUTHORISATION" },
+      select: { id: true },
+    });
+    const claimedIds = claimed.map((booking) => booking.id);
+    if (claimedIds.length === 0) return [];
+    await tx.booking.updateMany({
+      where: { id: { in: claimedIds }, status: "ACCEPTED", paymentStatus: "PENDING_AUTHORISATION" },
       data: { status: "EXPIRED", paymentStatus: "VOIDED" },
-    }),
-    prisma.bookingStatusEvent.createMany({
-      data: stale.map((booking) => ({
-        bookingId: booking.id,
+    });
+    await tx.bookingStatusEvent.createMany({
+      data: claimedIds.map((bookingId) => ({
+        bookingId,
         fromStatus: "ACCEPTED",
         toStatus: "EXPIRED",
         actor: "SYSTEM",
         note: `Card not authorised within ${CHECKOUT_HOLD_MINUTES} minutes.`,
       })),
-    }),
-  ]);
+    });
+    return claimedIds;
+  });
+
+  // Cancel the payment with Stripe as well. Marked VOIDED here alone, the
+  // intent stayed live: a customer who came back to the open card form could
+  // still authorise it, and the money sat held on their card for a week
+  // against a booking that no longer existed.
+  const intents = stale.filter((booking) => expired.includes(booking.id) && booking.paymentIntentId);
+  await Promise.all(
+    intents.map((booking) =>
+      paymentGateway()
+        .void(booking.paymentIntentId!)
+        .catch((error) => console.error("[storefront] could not cancel abandoned checkout", booking.id, error)),
+    ),
+  );
 }
 
 async function loadMenuFor(providerId: string, serviceIds: string[]) {
