@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 import { paymentGateway, PaymentError, type PaymentMode } from "./payments";
 import { disputedAmountsOf } from "@/lib/domain/payment-rules";
+import { releaseHeldTips } from "./tips";
 
 /**
  * Earnings GLAMNET keeps back for a vendor who is listed but not verified.
@@ -113,6 +114,8 @@ export async function releaseHeldPayouts(
     released += 1;
     totalMinor += amountMinor;
   }
+  // Tips added after the job wait on the same thing, and go out with these.
+  await releaseHeldTips(providerId).catch((error) => console.error(`releaseHeldTips: vendor ${providerId}`, error));
   return { released, totalMinor, failed };
 }
 
@@ -136,7 +139,10 @@ export async function retryHeldPayouts(): Promise<{
   const vendors = await prisma.provider.findMany({
     where: {
       isVerified: true,
-      bookings: { some: { payoutHeld: true, NOT: { settlementStatus: "DISPUTED" } } },
+      OR: [
+        { bookings: { some: { payoutHeld: true, NOT: { settlementStatus: "DISPUTED" } } } },
+        { bookings: { some: { reviewTipPaidAt: { not: null }, reviewTipTransferId: "", reviewTipMinor: { gt: 0 } } } },
+      ],
     },
     select: { id: true, stripeAccountId: true, payoutsEnabled: true },
   });

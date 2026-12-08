@@ -55,8 +55,6 @@ interface Quote {
   promo: { code: string; applied: boolean; label: string; message: string } | null;
 }
 
-const TIP_PRESETS = [0, 500, 1000, 2000];
-
 /** "2026-09-28" read as that calendar day, never shifted by a time zone. */
 function dayParts(date: string) {
   const [year, month, day] = date.split("-").map(Number);
@@ -132,7 +130,6 @@ export function StorefrontBooking({
   const [address, setAddress] = useState<AddressValue>(EMPTY_ADDRESS);
   const addressLine = formatAddress(address);
   const [notes, setNotes] = useState("");
-  const [tipMinor, setTipMinor] = useState(0);
   // What is typed, and what has been sent for pricing. Only an applied code
   // travels with the checkout.
   const [promoInput, setPromoInput] = useState("");
@@ -288,17 +285,16 @@ export function StorefrontBooking({
             appointmentStartAt: startAt,
             source,
             serviceLocation: location,
-            tipMinor,
             addressLine,
             notes,
             ...(appliedCode ? { promoCode: appliedCode } : {}),
           }
         : null,
-    [basket, startAt, source, location, tipMinor, addressLine, notes, appliedCode],
+    [basket, startAt, source, location, addressLine, notes, appliedCode],
   );
 
   // The card step belongs to the booking made from one exact request. Change
-  // anything after it appears — the tip, the time, a service — and it goes,
+  // anything after it appears — the time, a service, a promo code — and it goes,
   // so the customer books again: left up, it would show the new total while
   // holding the old one, for a booking with the old details.
   const hold = heldCheckout && heldCheckout.for === request ? heldCheckout : null;
@@ -777,27 +773,6 @@ export function StorefrontBooking({
                     className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-accent-500"
                   />
                 </label>
-
-                <fieldset>
-                  <legend className="text-sm font-medium text-ink">
-                    Tip <span className="text-ink-muted">— 100% goes to {firstName}</span>
-                  </legend>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {TIP_PRESETS.map((amount) => (
-                      <button
-                        key={amount}
-                        type="button"
-                        aria-pressed={tipMinor === amount}
-                        onClick={() => setTipMinor(amount)}
-                        className={`min-h-11 rounded-full border px-4 text-sm ${
-                          tipMinor === amount ? "border-accent-500 bg-sunken font-semibold text-ink" : "border-line text-ink-muted"
-                        }`}
-                      >
-                        {amount === 0 ? "No tip" : formatMoney(amount)}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
 
                 <div>
                   <label htmlFor="promo-code" className="text-sm font-medium text-ink">

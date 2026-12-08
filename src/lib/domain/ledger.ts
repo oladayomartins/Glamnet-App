@@ -28,6 +28,8 @@ export interface LedgerBooking {
   clientName: string;
   totalInvoicePriceMinor: number;
   tipMinor: number;
+  /** A tip added with the review, paid separately and passed on in full. */
+  reviewTipMinor?: number;
   platformCommissionMinor: number;
   processingFeeMinor: number;
   trustFeeMinor: number;
@@ -75,16 +77,17 @@ export function ledgerRowFor(booking: LedgerBooking): LedgerRow | null {
   };
 
   if (EARNED_STATUSES.includes(booking.status)) {
+    const reviewTip = booking.reviewTipMinor ?? 0;
     return {
       ...base,
       kind: "JOB",
       priceMinor: booking.totalInvoicePriceMinor,
-      tipMinor: booking.tipMinor,
+      tipMinor: booking.tipMinor + reviewTip,
       commissionMinor: booking.platformCommissionMinor,
       cardFeeMinor: booking.processingFeeMinor,
       bookingFeeMinor: booking.trustFeeMinor,
-      payoutMinor: booking.providerPayoutMinor,
-      netMinor: booking.providerPayoutMinor - booking.clawbackMinor,
+      payoutMinor: booking.providerPayoutMinor + reviewTip,
+      netMinor: booking.providerPayoutMinor + reviewTip - booking.clawbackMinor,
       surgeMinor: booking.providerEmergencyEarningsMinor,
     };
   }

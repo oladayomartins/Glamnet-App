@@ -31,6 +31,7 @@ export async function vendorLedger(providerId: string, from: Date, to: Date): Pr
       processingFeeMinor: true,
       trustFeeMinor: true,
       providerPayoutMinor: true,
+      reviewTipMinor: true,
       providerEmergencyEarningsMinor: true,
       cancellationFeeMinor: true,
       cancellationFeePayoutMinor: true,
