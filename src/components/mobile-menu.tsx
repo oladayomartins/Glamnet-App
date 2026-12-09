@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { List, X } from "@phosphor-icons/react";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -41,7 +42,12 @@ export function MobileMenu({
         {open ? <X size={22} /> : <List size={22} />}
       </button>
 
-      {open ? (
+      {/* Portalled to <body>: this sits inside the header, whose
+          backdrop-blur makes it the containing block for fixed children, so
+          in place the backdrop collapsed to nothing — the page wasn't dimmed
+          and a tap outside the menu didn't close it. Only open after a tap,
+          so document exists. */}
+      {open ? createPortal(
         <>
           <button
             type="button"
@@ -107,7 +113,8 @@ export function MobileMenu({
               <ThemeToggle />
             </div>
           </nav>
-        </>
+        </>,
+        document.body,
       ) : null}
     </div>
   );
