@@ -34,6 +34,14 @@ function booking(overrides: Partial<FeeBooking> = {}): FeeBooking {
 }
 
 describe("customer cancellation", () => {
+  it("is free when the card was never added: there is no hold to charge", () => {
+    for (const paymentStatus of ["PENDING_AUTHORISATION", "AUTHORISATION_FAILED", "NOT_STARTED"]) {
+      expect(quoteCustomerCancellation(booking({ paymentStatus }), at(2))).toMatchObject({ kind: "FREE", feeMinor: 0 });
+    }
+    expect(quoteCustomerCancellation(booking({ paymentStatus: "AUTHORISED" }), at(2))).toMatchObject({ kind: "LATE", feeMinor: 3_000 });
+    expect(quoteCustomerCancellation(booking({ paymentStatus: "CARD_SAVED" }), at(2))).toMatchObject({ kind: "LATE", feeMinor: 3_000 });
+  });
+
   it("is free before any vendor has taken the booking", () => {
     const quote = quoteCustomerCancellation(booking({ status: "BROADCAST" }), at(1));
     expect(quote).toMatchObject({ allowed: true, kind: "FREE", feeMinor: 0 });
