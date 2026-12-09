@@ -259,7 +259,7 @@ export default async function BecomeVendorPage() {
               <p className="mt-4 text-[15px] text-ink-muted">
                 Verified storefronts appear in the UK directory under the hubs you work in,
                 sorted by distance from the client&rsquo;s postcode. Short-notice bookings inside{" "}
-                {thresholdHours} hours carry an emergency rate, shown to the client before they pay.
+                {thresholdHours} {thresholdHours === 1 ? "hour" : "hours"} carry an emergency rate, shown to the client before they pay.
               </p>
               <ul className="mt-5 space-y-2.5">
                 <CheckItem>Listed by specialty hub and postcode sector</CheckItem>

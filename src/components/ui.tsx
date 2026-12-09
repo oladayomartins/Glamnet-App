@@ -306,7 +306,7 @@ export function EmergencyBanner({
             Emergency
           </p>
           <p className="mt-1 text-[15px] text-ink">
-            This appointment starts within {thresholdHours} hours, so it is
+            This appointment starts within {thresholdHours} {thresholdHours === 1 ? "hour" : "hours"}, so it is
             booked at our emergency rate
             {surchargeLabel ? ` of ${surchargeLabel}` : ""}. You will see the
             full price before you authorise anything.

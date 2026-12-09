@@ -347,6 +347,13 @@ html {
   color-scheme: dark;
 }
 
+/* A light region keeps light native controls in dark mode too. Without this a
+   <select> in the hero opened the OS's dark option list, painted with the
+   region's dark ink: black on black, readable only on the highlighted row. */
+.on-light {
+  color-scheme: light;
+}
+
 /*
  * The marketplace pages — home, search results, provider profiles — are the
  * only ones with anything to gain from width: a 4:3 hero and card grids that
