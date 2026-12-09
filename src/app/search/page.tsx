@@ -138,7 +138,10 @@ export default async function SearchPage({
     sponsored: sponsoredIds.has(offer.providerId),
   }));
 
-  const nearest = rows.length === 0 ? await nearestCoveredArea(location) : null;
+  // "Nearest area" only answers a search that was narrowed by place. With no
+  // location the problem is the service, not the area, and naming a city
+  // read as if the search had been about it.
+  const nearest = rows.length === 0 && location ? await nearestCoveredArea(location) : null;
   const cities = [...new Set(areas.map((area) => area.city))].sort();
 
   // One key per distinct result set, so refreshing the same search is not a
@@ -201,14 +204,22 @@ export default async function SearchPage({
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<MapPinArea size={24} weight="light" />}
-            title="Nobody covers that yet"
+            title={location ? "Nobody covers that yet" : "Nobody offers that yet"}
             action={
               nearest ? (
                 <Link
-                  href={`/search?location=${encodeURIComponent(nearest.city)}`}
+                  // Keep what they searched for: the area changes, the service doesn't.
+                  href={`/search?${new URLSearchParams({ ...(q ? { q } : {}), location: nearest.city }).toString()}`}
                   className="inline-flex min-h-11 items-center rounded-full bg-metal px-6 text-sm font-bold text-metal-ink active:scale-[0.98]"
                 >
                   Try {nearest.city} instead
+                </Link>
+              ) : q ? (
+                <Link
+                  href="/search"
+                  className="inline-flex min-h-11 items-center rounded-full bg-metal px-6 text-sm font-bold text-metal-ink active:scale-[0.98]"
+                >
+                  See everyone available
                 </Link>
               ) : (
                 <Link
