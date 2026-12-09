@@ -114,7 +114,12 @@ export async function SignInScreen({
         ) : (
         <>
           {copy.signUp.text}{" "}
-          <Link href={copy.signUp.href} className="font-semibold text-accent-700 hover:underline">
+          {/* Carries `next`: most customers sent here mid-booking are new, and
+              without it signing up dropped them on /account, booking lost. */}
+          <Link
+            href={params.next ? withNext(copy.signUp.href, next) : copy.signUp.href}
+            className="font-semibold text-accent-700 hover:underline"
+          >
             {copy.signUp.label}
           </Link>
           {audience === "vendor" ? (
@@ -147,4 +152,9 @@ export async function SignInScreen({
       <SignInForm next={next} allowCreate={isAdminDoor} showGoogle={!isAdminDoor} />
     </AuthLayout>
   );
+}
+
+/** Add a `next` destination to a link that may already have a query. */
+function withNext(href: string, next: string): string {
+  return `${href}${href.includes("?") ? "&" : "?"}next=${encodeURIComponent(next)}`;
 }

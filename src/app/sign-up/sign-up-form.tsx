@@ -14,9 +14,12 @@ type Intent = "CUSTOMER" | "PROVIDER";
 
 export function SignUpForm({
   initialIntent = "CUSTOMER",
+  next = null,
 }: {
   /** Preselected when arriving from the vendor landing page. */
   initialIntent?: Intent;
+  /** Where a customer was going before sign-up (e.g. a booking), if anywhere. */
+  next?: string | null;
 }) {
   const router = useRouter();
   const [intent, setIntent] = useState<Intent>(initialIntent);
@@ -33,7 +36,10 @@ export function SignUpForm({
   const [checkEmail, setCheckEmail] = useState(false);
 
   const isVendor = intent === "PROVIDER";
-  const destination = isVendor ? "/provider/onboarding" : "/account";
+  // A new customer goes back to what they were doing — the booking they had
+  // chosen — by email, confirmation link or Google alike. Vendors always
+  // start the storefront wizard.
+  const destination = isVendor ? "/provider/onboarding" : (next ?? "/account");
   const longEnough = password.length >= 8;
 
   const submit = async (event: React.FormEvent) => {
