@@ -94,7 +94,15 @@ export function StorefrontBooking({
   nearbyNails,
   signedInAsCustomer,
   vendorArea,
+  resume,
 }: {
+  /**
+   * The basket a customer had chosen before "Sign in to book" sent them away,
+   * read back from the URL so they land where they left off rather than on an
+   * empty menu. The time isn't carried: it may have gone meanwhile, so the
+   * picker reopens on their day for them to pick it again.
+   */
+  resume?: { serviceIds: string[]; date: string | null; location: string | null } | null;
   /** The centre of the vendor's area (public, approximate). */
   vendorArea?: { lat: number; lng: number } | null;
   slug: string;
@@ -113,19 +121,27 @@ export function StorefrontBooking({
 }) {
   const router = useRouter();
   const firstName = providerName.trim().split(/\s+/)[0];
-  const [basket, setBasket] = useState<string[]>([]);
+  const resumed = resume ? resume.serviceIds.filter((id) => menu.some((item) => item.id === id)) : [];
+  const resuming = resumed.some((id) => menu.some((item) => item.id === id && item.kind === "SERVICE"));
+  const [basket, setBasket] = useState<string[]>(resuming ? resumed : []);
   const [group, setGroup] = useState("All");
   /** "See all" has been tapped. Resets whenever the category changes. */
   const [expanded, setExpanded] = useState(false);
 
   const sheet = useRef<HTMLDialogElement>(null);
-  const [step, setStep] = useState<"time" | "details" | null>(null);
+  const [step, setStep] = useState<"time" | "details" | null>(resuming ? "time" : null);
   const [days, setDays] = useState<Day[] | null>(null);
-  const [date, setDate] = useState<string | null>(null);
+  const [date, setDate] = useState<string | null>(resuming ? (resume?.date ?? null) : null);
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [startAt, setStartAt] = useState<string | null>(null);
   const [location, setLocation] = useState<"VENDOR_PREMISES" | "CUSTOMER_ADDRESS">(
-    hasWorkspace ? "VENDOR_PREMISES" : "CUSTOMER_ADDRESS",
+    resuming && resume?.location === "CUSTOMER_ADDRESS" && travelsToClients
+      ? "CUSTOMER_ADDRESS"
+      : resuming && resume?.location === "VENDOR_PREMISES" && hasWorkspace
+        ? "VENDOR_PREMISES"
+        : hasWorkspace
+          ? "VENDOR_PREMISES"
+          : "CUSTOMER_ADDRESS",
   );
   const [address, setAddress] = useState<AddressValue>(EMPTY_ADDRESS);
   const addressLine = formatAddress(address);
@@ -212,6 +228,18 @@ export function StorefrontBooking({
     });
     setStartAt(null);
   };
+
+  // Back from sign-in with a basket: open the picker on it, once, and take the
+  // basket out of the URL so a refresh or a shared link doesn't reopen it.
+  useEffect(() => {
+    if (!resuming) return;
+    sheet.current?.showModal();
+    const url = new URL(window.location.href);
+    for (const key of ["book", "day", "where"]) url.searchParams.delete(key);
+    window.history.replaceState(window.history.state, "", url);
+    // Only on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const openSheet = () => {
     setStep("time");
@@ -937,7 +965,16 @@ export function StorefrontBooking({
                 </Button>
               ) : (
                 <Link
-                  href={`/sign-in?next=${encodeURIComponent(`/pro/${slug}${source === "MARKETPLACE" ? "?via=directory" : ""}`)}`}
+                  // Carries the basket, day and where, so signing in (or signing
+                  // up) brings them back to this picker rather than an empty menu.
+                  href={`/sign-in?next=${encodeURIComponent(
+                    `/pro/${slug}?${new URLSearchParams({
+                      ...(source === "MARKETPLACE" ? { via: "directory" } : {}),
+                      book: basket.join(","),
+                      ...(date ? { day: date } : {}),
+                      where: location,
+                    }).toString()}`,
+                  )}`}
                   className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-metal px-5 text-sm font-bold text-metal-ink"
                 >
                   Sign in to book

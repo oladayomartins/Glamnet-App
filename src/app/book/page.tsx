@@ -54,7 +54,7 @@ export default async function BookPage() {
           Need someone sooner?
         </p>
         <p className="mt-1 text-sm text-ink">
-          Appointments within {thresholdHours} hours are handled as{" "}
+          Appointments within {thresholdHours} {thresholdHours === 1 ? "hour" : "hours"} are handled as{" "}
           <strong>emergency bookings</strong>
           {config
             ? ` and carry a ${describeSurcharge(config.surchargeType, config.surchargeValue)} surcharge`
@@ -88,7 +88,7 @@ export default async function BookPage() {
                 </span>
               </div>
               <p className="mt-3 text-xs text-ink-muted">
-                {hub._count.providers} providers · travel fee{" "}
+                {hub._count.providers} {hub._count.providers === 1 ? "vendor" : "vendors"} · travel fee{" "}
                 {formatMoney(hub.travelFeeMinor)}
               </p>
             </Link>

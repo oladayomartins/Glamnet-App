@@ -83,9 +83,18 @@ export default async function StorefrontPage({
   searchParams,
 }: {
   params: Params;
-  searchParams: Promise<{ via?: string }>;
+  searchParams: Promise<{ via?: string; book?: string; day?: string; where?: string }>;
 }) {
-  const [{ slug }, { via }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { via, book, day, where }] = await Promise.all([params, searchParams]);
+  // A basket carried through sign-in (see StorefrontBooking's `resume`).
+  // Unknown ids are dropped against the menu there; the day must look like one.
+  const resume = book
+    ? {
+        serviceIds: book.split(",").filter(Boolean).slice(0, 20),
+        date: day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null,
+        location: where ?? null,
+      }
+    : null;
   const store = await getStorefront(slug);
   if (!store) notFound();
 
@@ -387,6 +396,7 @@ export default async function StorefrontPage({
         nearbyNails={store.nearbyNails}
         signedInAsCustomer={viewer?.role === "CUSTOMER"}
         vendorArea={area}
+        resume={resume}
       />
       ) : (
         // Paused, not gone: the page stays up for the vendor's bio link, but

@@ -3,6 +3,7 @@ import { currentFeeRates } from "@/lib/server/fee-config";
 import { percent } from "@/lib/domain/fee-rates";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
+import { safeNext } from "@/lib/auth/safe-next";
 import { AuthLayout } from "@/components/auth-layout";
 import { SignUpForm } from "./sign-up-form";
 
@@ -17,10 +18,13 @@ export const metadata = {
 export default async function SignUpPage({
   searchParams,
 }: {
-  searchParams: Promise<{ role?: string }>;
+  searchParams: Promise<{ role?: string; next?: string }>;
 }) {
-  const [{ role }] = await Promise.all([searchParams]);
-  if (await getSessionUser()) redirect("/account");
+  const [{ role, next: rawNext }] = await Promise.all([searchParams]);
+  // Where a customer was headed when they were asked to sign in — usually a
+  // booking they had already chosen. Same-site paths only.
+  const next = rawNext ? safeNext(rawNext) : null;
+  if (await getSessionUser()) redirect(next ?? "/account");
 
   // Arriving from the vendor landing page preselects that side of the form,
   // so the choice is not made twice. It is only a default: the account's real
@@ -41,7 +45,9 @@ export default async function SignUpPage({
       footer={
         <>
           Already have an account?{" "}
-          <Link href={vendorFirst ? "/sign-in/vendor" : "/sign-in"} className="font-semibold text-accent-700 hover:underline">
+          <Link
+            href={`${vendorFirst ? "/sign-in/vendor" : "/sign-in"}${next ? `?next=${encodeURIComponent(next)}` : ""}`}
+            className="font-semibold text-accent-700 hover:underline">
             Sign in
           </Link>
         </>
@@ -49,6 +55,7 @@ export default async function SignUpPage({
     >
       <SignUpForm
         initialIntent={vendorFirst ? "PROVIDER" : "CUSTOMER"}
+        next={next}
       />
     </AuthLayout>
   );
