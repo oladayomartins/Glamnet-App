@@ -50,7 +50,7 @@ export function FeaturedProviders({
       {shown.length === 0 ? (
         <EmptyState
           icon={<UsersThree size={24} />}
-          title="Nobody covers that yet"
+          title="Nobody offers that yet"
           action={
             <button
               type="button"
