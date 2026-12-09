@@ -38,6 +38,16 @@ const HANDLERS: Record<string, Handler> = {
     if (booking) await securePayment(booking.id, { paymentStatus: "AUTHORISED" });
   },
 
+  /**
+   * A vendor paid for a promotion in the page. Normally the page reports it
+   * first; this covers a closed tab or a bank that sent them off to approve.
+   */
+  "payment_intent.succeeded": async (intent) => {
+    const metadata = intent.metadata as Record<string, unknown> | undefined;
+    const promotionId = str(metadata?.promotionId);
+    if (promotionId) await confirmPromotion(promotionId);
+  },
+
   /** A card was saved for a far-off booking. */
   "setup_intent.succeeded": async (setup) => {
     const booking = await prisma.booking.findFirst({
@@ -123,9 +133,10 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /**
-   * A vendor paid for a promotion, or a customer paid a tip. Normally they
-   * land back on the page first, which confirms it too; this covers a
-   * closed tab.
+   * A customer paid a tip, or a vendor paid for a promotion through the
+   * hosted Checkout page promotions used before they moved into the page.
+   * Normally they land back on the page first, which confirms it too; this
+   * covers a closed tab.
    */
   "checkout.session.completed": async (session) => {
     const metadata = session.metadata as Record<string, unknown> | undefined;

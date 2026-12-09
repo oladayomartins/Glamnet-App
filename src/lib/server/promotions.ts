@@ -1,7 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { paymentGateway } from "./payments";
-import { siteUrl } from "@/lib/site";
 import {
   CHECKOUT_HOLD_MINUTES,
   PROMOTION_SCOPE,
@@ -19,10 +18,14 @@ import {
  * Vendors buying promotions (see lib/domain/promotions.ts for the model).
  *
  * A purchase reserves its slot first, as a PENDING row that holds it for
- * CHECKOUT_HOLD_MINUTES, then sends the vendor to Stripe Checkout. Payment is
- * confirmed by whichever arrives first, the vendor landing back on the
- * success page or the checkout.session.completed webhook, and both are
- * idempotent. A checkout nobody pays expires and gives the slot back.
+ * CHECKOUT_HOLD_MINUTES, then opens a payment the vendor completes in the
+ * page with Stripe Elements. Payment is confirmed by whichever arrives first,
+ * the page reporting back or the payment_intent.succeeded webhook, and both
+ * are idempotent. A payment nobody makes simply lets the hold lapse, and one
+ * made after the hold ran out is refunded rather than squeezing in.
+ *
+ * Purchases opened before this used Stripe's hosted Checkout page
+ * (checkoutSessionId); those still confirm the old way.
  */
 
 export class PromotionError extends Error {
@@ -134,16 +137,15 @@ const keysOf = (scope: "CITY" | "NATIONAL") =>
 const order = (key: string) => ["SEARCH_TOP", "DIRECTORY_FEATURED", "HOME_SPOTLIGHT"].indexOf(key);
 
 /**
- * Reserve a slot and open a Stripe Checkout for it. Returns where to send the
- * vendor: Stripe's payment page, or straight to the success page when
- * payments are simulated.
+ * Reserve a slot and open a payment for it. Returns the client secret for the
+ * page's card form, or null when payments are simulated and it is already paid.
  */
 export async function startPromotionCheckout(input: {
   providerId: string;
   productKey: string;
   days: number;
   now?: Date;
-}): Promise<{ promotionId: string; url: string }> {
+}): Promise<{ promotionId: string; clientSecret: string | null; amountMinor: number; holdExpiresAt: string }> {
   const now = input.now ?? new Date();
   if (!isPromotionKey(input.productKey) || !isPromotionDays(input.days)) {
     throw new PromotionError("Pick one of the promotions on the page.", 422, "INVALID_REQUEST");
@@ -213,23 +215,21 @@ export async function startPromotionCheckout(input: {
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   ));
 
-  const base = `${siteUrl()}/provider/${provider.id}/promote`;
   try {
-    const checkout = await paymentGateway().createCheckout({
+    const payment = await paymentGateway().createPayment({
       reference: `promotion-${promotion.id}`,
       amountMinor: promotion.amountMinor,
-      name: `GLAMNET promotion: ${promotion.note} (${promotion.days} days)`,
-      description: area ? `${provider.name}, ${area}` : provider.name,
-      customerEmail: provider.email,
-      successUrl: `${base}?paid=${promotion.id}`,
-      cancelUrl: `${base}?cancelled=${promotion.id}`,
-      // Comfortably inside the slot hold, so a payment can never land after
-      // the slot has been given to someone else.
-      expiresAt: new Date(now.getTime() + 31 * 60_000),
+      description: `GLAMNET promotion: ${promotion.note} (${promotion.days} days) — ${area ? `${provider.name}, ${area}` : provider.name}`,
+      receiptEmail: provider.email,
       metadata: { promotionId: promotion.id, providerId: provider.id },
     });
-    await prisma.promotion.update({ where: { id: promotion.id }, data: { checkoutSessionId: checkout.sessionId } });
-    return { promotionId: promotion.id, url: checkout.url };
+    await prisma.promotion.update({ where: { id: promotion.id }, data: { paymentIntentId: payment.paymentIntentId } });
+    return {
+      promotionId: promotion.id,
+      clientSecret: payment.clientSecret,
+      amountMinor: promotion.amountMinor,
+      holdExpiresAt: (promotion.holdExpiresAt ?? now).toISOString(),
+    };
   } catch (error) {
     await prisma.promotion.update({ where: { id: promotion.id }, data: { status: "EXPIRED", holdExpiresAt: now } });
     throw error;
@@ -253,11 +253,15 @@ async function withRetry<T>(run: () => Promise<T>, attempts = 4): Promise<T> {
  * Mark a purchase paid once Stripe says so. Safe to call repeatedly, and from
  * the success page and the webhook at once: only a PENDING row changes.
  */
-export async function confirmPromotion(promotionId: string): Promise<"PAID" | "PENDING" | "EXPIRED" | "OTHER"> {
+export type PromotionPaymentResult = "PAID" | "PENDING" | "EXPIRED" | "REFUNDED" | "OTHER";
+
+export async function confirmPromotion(promotionId: string): Promise<PromotionPaymentResult> {
   const promotion = await prisma.promotion.findUnique({ where: { id: promotionId } });
   if (!promotion) return "OTHER";
   if (promotion.status === "PAID") return "PAID";
-  if (promotion.status !== "PENDING" || !promotion.checkoutSessionId) return "OTHER";
+  if (promotion.status === "REFUNDED") return "REFUNDED";
+  if (promotion.status !== "PENDING") return "OTHER";
+  if (!promotion.checkoutSessionId) return confirmInPagePayment(promotion);
 
   const state = await paymentGateway().checkoutState(promotion.checkoutSessionId);
   if (state.paid) {
@@ -274,6 +278,64 @@ export async function confirmPromotion(promotionId: string): Promise<"PAID" | "P
   return "PENDING";
 }
 
+/**
+ * The in-page payment. Paid inside the slot hold, it is booked. Paid after the
+ * hold ran out, the slot may already be someone else's, so the money goes back
+ * instead — never a placement over the slot count.
+ */
+async function confirmInPagePayment(promotion: {
+  id: string;
+  paymentIntentId: string;
+  amountMinor: number;
+  holdExpiresAt: Date | null;
+  note: string;
+}): Promise<PromotionPaymentResult> {
+  if (!promotion.paymentIntentId) return "OTHER";
+  const state = await paymentGateway().paymentState(promotion.paymentIntentId);
+  if (state.closed) {
+    await prisma.promotion.updateMany({
+      where: { id: promotion.id, status: "PENDING" },
+      data: { status: "EXPIRED", holdExpiresAt: new Date() },
+    });
+    return "EXPIRED";
+  }
+  if (!state.paid) return "PENDING";
+
+  const paidAt = state.paidAt ?? new Date();
+  if (promotion.holdExpiresAt && paidAt.getTime() > promotion.holdExpiresAt.getTime()) {
+    // Claim the row first, so the page and the webhook can't both refund.
+    const claimed = await prisma.promotion.updateMany({
+      where: { id: promotion.id, status: "PENDING" },
+      // The product name stays before " — ": it's what the vendor's list shows.
+      data: { status: "REFUNDED", paidAt, note: `${promotion.note} — paid after the slot hold ran out; refunded in full` },
+    });
+    if (claimed.count === 1) {
+      try {
+        await paymentGateway().refundPayment({
+          reference: `promotion-${promotion.id}-late`,
+          paymentIntentId: promotion.paymentIntentId,
+          amountMinor: promotion.amountMinor,
+        });
+      } catch (error) {
+        // Put it back so the next confirm (page or webhook) tries again. Its
+        // hold has lapsed, so as PENDING it occupies no slot meanwhile.
+        await prisma.promotion.updateMany({
+          where: { id: promotion.id, status: "REFUNDED" },
+          data: { status: "PENDING", paidAt: null },
+        });
+        throw error;
+      }
+    }
+    return "REFUNDED";
+  }
+
+  await prisma.promotion.updateMany({
+    where: { id: promotion.id, status: "PENDING" },
+    data: { status: "PAID", paidAt, holdExpiresAt: null },
+  });
+  return "PAID";
+}
+
 /** A checkout that ran out unpaid: give the slot back. */
 export async function expirePromotionCheckout(checkoutSessionId: string) {
   if (!checkoutSessionId) return;
@@ -283,12 +345,23 @@ export async function expirePromotionCheckout(checkoutSessionId: string) {
   });
 }
 
-/** The vendor backed out of Stripe's page: release the slot now rather than in 40 minutes. */
-export async function abandonPromotionCheckout(providerId: string, promotionId: string) {
+/**
+ * The vendor backed out: release the slot now rather than in 40 minutes, and
+ * cancel the payment so it can't be completed later. If it was paid in the
+ * meantime the cancel is refused and the purchase is confirmed instead.
+ */
+export async function abandonPromotionCheckout(providerId: string, promotionId: string): Promise<"PAID" | "CANCELLED"> {
+  const promotion = await prisma.promotion.findFirst({ where: { id: promotionId, providerId, status: "PENDING" } });
+  if (!promotion) return "CANCELLED";
+  if (promotion.paymentIntentId && !promotion.checkoutSessionId && paymentGateway().mode === "stripe") {
+    await paymentGateway().cancelPayment(promotion.paymentIntentId);
+    if ((await confirmPromotion(promotion.id)) === "PAID") return "PAID";
+  }
   await prisma.promotion.updateMany({
     where: { id: promotionId, providerId, status: "PENDING" },
     data: { status: "EXPIRED", holdExpiresAt: new Date() },
   });
+  return "CANCELLED";
 }
 
 /**

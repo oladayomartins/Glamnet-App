@@ -26,9 +26,11 @@ const STATE_LABEL = {
  * Paid promotions, from the vendor's side: what is on sale in their city,
  * how many slots are left, and what they have bought.
  *
- * Stripe sends the vendor back here with ?paid= or ?cancelled=. The paid
- * case is confirmed against Stripe on the spot rather than trusting the URL,
- * so the page shows the truth even if the webhook is still on its way.
+ * Payment happens in the page; once the card form succeeds (or a bank sends
+ * the vendor back) it comes here with ?paid=, and backing out with
+ * ?cancelled=. The paid case is confirmed against Stripe on the spot rather
+ * than trusting the URL, so the page shows the truth even if the webhook is
+ * still on its way.
  */
 export default async function PromotePage({
   params,
@@ -50,10 +52,18 @@ export default async function PromotePage({
         ? { tone: "positive", text: "Payment received. Your promotion is booked — see the dates below." }
         : result === "EXPIRED"
           ? { tone: "neutral", text: "That checkout ran out before it was paid, so nothing was charged." }
-          : { tone: "neutral", text: "We're waiting for Stripe to confirm your payment. Refresh in a minute." };
+          : result === "REFUNDED"
+            ? {
+                tone: "neutral",
+                text: "Your payment came through after the slot hold ran out, so we've refunded it in full. Please try again.",
+              }
+            : { tone: "neutral", text: "We're waiting for Stripe to confirm your payment. Refresh in a minute." };
   } else if (cancelled && isOwner) {
-    await abandonPromotionCheckout(id, cancelled);
-    notice = { tone: "neutral", text: "Checkout cancelled. Nothing was charged." };
+    const result = await abandonPromotionCheckout(id, cancelled);
+    notice =
+      result === "PAID"
+        ? { tone: "positive", text: "Your payment had already gone through, so your promotion is booked — see the dates below." }
+        : { tone: "neutral", text: "Checkout cancelled. Nothing was charged." };
   }
 
   const overview = await vendorPromotionOverview(id);
@@ -119,6 +129,7 @@ export default async function PromotePage({
                 {isOwner ? (
                   <BuyPromotion
                     productKey={offer.key}
+                    promoteUrl={`/provider/${id}/promote`}
                     packages={offer.packages}
                     extending={offer.runningUntil !== null}
                     disabled={!overview.isAcceptingWork}
@@ -156,7 +167,19 @@ export default async function PromotePage({
                       {promotion.city ? ` · ${promotion.city}` : ""} · {formatMoney(promotion.amountMinor)}
                     </p>
                   </div>
-                  <Pill tone={state === "LIVE" || state === "SCHEDULED" ? "positive" : "neutral"}>{STATE_LABEL[state]}</Pill>
+                  <div className="flex items-center gap-3">
+                    {state === "PENDING" && isOwner ? (
+                      // A card form closed mid-way leaves the slot held; this
+                      // lets it go now rather than when the hold runs out.
+                      <Link
+                        href={`/provider/${id}/promote?cancelled=${encodeURIComponent(promotion.id)}`}
+                        className="tap-44 text-xs text-ink-muted underline hover:text-ink"
+                      >
+                        Release
+                      </Link>
+                    ) : null}
+                    <Pill tone={state === "LIVE" || state === "SCHEDULED" ? "positive" : "neutral"}>{STATE_LABEL[state]}</Pill>
+                  </div>
                 </div>
               );
             })}

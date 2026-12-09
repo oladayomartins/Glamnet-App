@@ -123,7 +123,16 @@ export interface PaymentGateway {
    */
   createCheckout(input: CheckoutRequest): Promise<{ sessionId: string; url: string }>;
   checkoutState(sessionId: string): Promise<CheckoutState>;
-  /** Refund part or all of a Checkout payment. */
+  /**
+   * A one-off charge the buyer confirms in the page with Stripe Elements,
+   * captured straight away — what vendors buy from GLAMNET (promotions). The
+   * browser gets the client secret; the server never sees the card.
+   */
+  createPayment(input: PaymentRequest): Promise<{ paymentIntentId: string; clientSecret: string | null }>;
+  paymentState(paymentIntentId: string): Promise<PaymentState>;
+  /** Stop an unpaid charge from being paid. A payment already made is left alone. */
+  cancelPayment(paymentIntentId: string): Promise<void>;
+  /** Refund part or all of a Checkout or in-page payment. */
   refundPayment(input: { reference: string; paymentIntentId: string; amountMinor: number }): Promise<{ refundId: string }>;
 }
 
@@ -139,6 +148,23 @@ export interface CheckoutRequest {
   /** When the page stops taking payment. Stripe needs 30 minutes to 24 hours. */
   expiresAt: Date;
   metadata: Record<string, string>;
+}
+
+export interface PaymentRequest {
+  /** Our id for what is being bought; also the idempotency key. */
+  reference: string;
+  amountMinor: number;
+  description: string;
+  receiptEmail: string;
+  metadata: Record<string, string>;
+}
+
+export interface PaymentState {
+  paid: boolean;
+  /** Cancelled: it can no longer be paid. */
+  closed: boolean;
+  /** When the money was taken, from the charge; null while unpaid. */
+  paidAt: Date | null;
 }
 
 export interface CheckoutState {
@@ -542,6 +568,49 @@ class StripeGateway implements PaymentGateway {
     };
   }
 
+  async createPayment(input: PaymentRequest) {
+    const intent = await this.call<{ id: string; client_secret: string }>(
+      "POST",
+      "/payment_intents",
+      {
+        amount: input.amountMinor,
+        currency: "gbp",
+        description: input.description,
+        receipt_email: input.receiptEmail || undefined,
+        // Cards, wallets and whatever else is switched on in the dashboard.
+        automatic_payment_methods: { enabled: true },
+        metadata: input.metadata,
+      },
+      `payment-${input.reference}`,
+    );
+    return { paymentIntentId: intent.id, clientSecret: intent.client_secret };
+  }
+
+  async paymentState(paymentIntentId: string): Promise<PaymentState> {
+    const intent = await this.call<{ status: string; latest_charge: { created: number } | string | null }>(
+      "GET",
+      `/payment_intents/${encodeURIComponent(paymentIntentId)}`,
+      { expand: ["latest_charge"] },
+    );
+    const paid = intent.status === "succeeded";
+    const charge = typeof intent.latest_charge === "object" ? intent.latest_charge : null;
+    return {
+      paid,
+      closed: intent.status === "canceled",
+      paidAt: paid ? (charge ? new Date(charge.created * 1000) : new Date()) : null,
+    };
+  }
+
+  async cancelPayment(paymentIntentId: string) {
+    try {
+      await this.call("POST", `/payment_intents/${encodeURIComponent(paymentIntentId)}/cancel`);
+    } catch (error) {
+      // Already paid or already cancelled: there is nothing to stop.
+      const state = await this.paymentState(paymentIntentId).catch(() => null);
+      if (!state || (!state.paid && !state.closed)) throw error;
+    }
+  }
+
   async refundPayment(input: { reference: string; paymentIntentId: string; amountMinor: number }) {
     const refund = await this.call<{ id: string }>(
       "POST",
@@ -674,6 +743,17 @@ class SimulatedGateway implements PaymentGateway {
   async checkoutState(sessionId: string): Promise<CheckoutState> {
     return { paid: true, expired: false, paymentIntentId: sessionId.replace("sim_cs_", "sim_pi_") };
   }
+
+  async createPayment(input: PaymentRequest) {
+    // No card form on a test deployment: the payment reads as made at once.
+    return { paymentIntentId: `sim_pi_${input.reference}`, clientSecret: null };
+  }
+
+  async paymentState(): Promise<PaymentState> {
+    return { paid: true, closed: false, paidAt: new Date() };
+  }
+
+  async cancelPayment() {}
 
   async refundPayment(input: { reference: string }) {
     return { refundId: `sim_re_${input.reference}` };
