@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPublished, mentionsKeyword, readFaqs, seoChecks, seoScore, takeawayLines, type SeoInput } from "../blog";
+import { isBundledCover, isPublished, mentionsKeyword, readFaqs, seoChecks, seoScore, takeawayLines, type SeoInput } from "../blog";
 
 describe("isPublished", () => {
   const now = new Date("2026-12-08T12:00:00Z");
@@ -78,5 +78,24 @@ Use [the directory](/salons).`,
       expect.arrayContaining(["length", "headings", "internal-links", "faqs", "summary", "description-length", "image", "intro-keyword"]),
     );
     expect(seoScore(checks)).toBeLessThan(50);
+  });
+});
+
+describe("isBundledCover", () => {
+  it("accepts covers shipped under /images/blog", () => {
+    expect(isBundledCover("/images/blog/knotless-braids-price-uk.jpg")).toBe(true);
+  });
+
+  it("refuses anything else", () => {
+    for (const url of [
+      "https://evil.example/images/blog/x.jpg",
+      "//evil.example/images/blog/x.jpg",
+      "/images/blog/../../secret.jpg",
+      "/images/blog/x.svg",
+      "/images/other/x.jpg",
+      "",
+    ]) {
+      expect(isBundledCover(url)).toBe(false);
+    }
   });
 });

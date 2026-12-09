@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { patchSchema } from "@/lib/api/patch-schema";
 import { isTrustedImageUrl } from "@/lib/imagekit";
-import { BLOG_CATEGORIES, BLOG_STATUSES, DEFAULT_BLOG_AUTHOR } from "@/lib/domain/blog";
+import { BLOG_CATEGORIES, BLOG_STATUSES, DEFAULT_BLOG_AUTHOR, isBundledCover } from "@/lib/domain/blog";
 import { slugify } from "@/lib/domain/markdown";
 import { prisma } from "../prisma";
 import { deleteImageKitFiles } from "../imagekit-admin";
@@ -60,7 +60,7 @@ export const blogInput = z.object({
 
 function checkImage(url: string | undefined) {
   // Our own media library only: the cover is rendered for every visitor.
-  if (url && !isTrustedImageUrl(url)) {
+  if (url && !isTrustedImageUrl(url) && !isBundledCover(url)) {
     throw new AdminError("Upload the cover image here rather than pasting a link.", 422);
   }
 }

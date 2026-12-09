@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { absoluteUrl } from "@/components/json-ld";
+import { isBundledCover } from "@/lib/domain/blog";
 import { isTrustedImageUrl } from "@/lib/imagekit";
 import { getPublishedPost } from "@/lib/server/blog";
 
@@ -25,9 +27,17 @@ const GOLD = "#D9B061";
 const INK = "#F4EEE2";
 
 async function photoDataUri(url: string | null): Promise<string | null> {
-  if (!url || !isTrustedImageUrl(url)) return null;
-  const sized = new URL(url);
-  sized.searchParams.set("tr", `w-${size.width},h-${size.height},fo-auto,f-jpg`);
+  if (!url) return null;
+  let sized: URL;
+  if (isBundledCover(url)) {
+    // Shipped with the app: already a web-sized JPEG.
+    sized = new URL(absoluteUrl(url));
+  } else if (isTrustedImageUrl(url)) {
+    sized = new URL(url);
+    sized.searchParams.set("tr", `w-${size.width},h-${size.height},fo-auto,f-jpg`);
+  } else {
+    return null;
+  }
   try {
     const response = await fetch(sized, { signal: AbortSignal.timeout(4000) });
     if (!response.ok) return null;
