@@ -42,10 +42,13 @@ import { releaseDuePayoutsQuietly } from "@/lib/server/escrow";
  */
 export default async function BookingPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tip?: string }>;
 }) {
   const { id } = await params;
+  const { tip: tipReturn } = await searchParams;
 
   // A PIN never given releases the payout 24h after the appointment (policy
   // §4.3). Settled here when it's due, so the page never shows a stale hold.
@@ -103,9 +106,9 @@ export default async function BookingPage({
     if (secured) redirect(`/bookings/${booking.id}`);
   }
 
-  // Back from paying a tip on Stripe's page (or one left half-way): record it
-  // if Stripe says it's paid.
-  if (isTipPending(booking) && viewer.customerId === booking.customerId) {
+  // Just paid a tip in the page (or back from a bank's approval step), or one
+  // left half-way on the old hosted page: record it if Stripe says it's paid.
+  if (isTipPending(booking, tipReturn === "paid") && viewer.customerId === booking.customerId) {
     const tip = await confirmTip(booking.id).catch(() => "PENDING" as const);
     if (tip === "PAID") redirect(`/bookings/${booking.id}`);
   }
@@ -687,7 +690,16 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-/** A tip checkout was opened and Stripe hasn't been asked whether it's paid. */
-function isTipPending(booking: { reviewTipCheckoutId: string; reviewTipPaidAt: Date | null }) {
-  return Boolean(booking.reviewTipCheckoutId) && !booking.reviewTipPaidAt;
+/**
+ * A tip was started and Stripe hasn't been asked whether it's paid. An
+ * in-page tip is only asked about when the customer has just paid it: a card
+ * form opened and left alone never expires, so asking on every visit would
+ * call Stripe forever. The webhook records one paid with the tab closed.
+ */
+function isTipPending(
+  booking: { reviewTipCheckoutId: string; reviewTipPaymentIntentId: string; reviewTipPaidAt: Date | null },
+  justPaid: boolean,
+) {
+  if (booking.reviewTipPaidAt) return false;
+  return Boolean(booking.reviewTipCheckoutId) || (justPaid && Boolean(booking.reviewTipPaymentIntentId));
 }

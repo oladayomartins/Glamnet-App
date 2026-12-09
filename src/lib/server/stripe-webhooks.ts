@@ -39,13 +39,17 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /**
-   * A vendor paid for a promotion in the page. Normally the page reports it
-   * first; this covers a closed tab or a bank that sent them off to approve.
+   * A vendor paid for a promotion, or a customer paid a tip, in the page.
+   * Normally the page reports it first; this covers a closed tab or a bank
+   * that sent them off to approve.
    */
   "payment_intent.succeeded": async (intent) => {
     const metadata = intent.metadata as Record<string, unknown> | undefined;
     const promotionId = str(metadata?.promotionId);
     if (promotionId) await confirmPromotion(promotionId);
+    // A tip added after the job, if the customer closed the tab mid-way.
+    const tipBookingId = str(metadata?.tipBookingId);
+    if (tipBookingId) await confirmTip(tipBookingId);
   },
 
   /** A card was saved for a far-off booking. */
@@ -133,10 +137,9 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /**
-   * A customer paid a tip, or a vendor paid for a promotion through the
-   * hosted Checkout page promotions used before they moved into the page.
-   * Normally they land back on the page first, which confirms it too; this
-   * covers a closed tab.
+   * A tip or a promotion paid on the hosted Checkout page both used before
+   * they moved into the page. Normally the customer lands back on the page
+   * first, which confirms it too; this covers a closed tab.
    */
   "checkout.session.completed": async (session) => {
     const metadata = session.metadata as Record<string, unknown> | undefined;
