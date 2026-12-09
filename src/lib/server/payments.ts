@@ -211,6 +211,15 @@ function encodeForm(params: Record<string, unknown>, prefix = ""): string[] {
   return parts;
 }
 
+/**
+ * Cards only, named outright. Leaving it to the dashboard's payment-method
+ * settings (automatic_payment_methods) failed every checkout with "No valid
+ * payment method types for this Payment Intent" when nothing switched on
+ * there supported a manual-capture hold in GBP. Apple Pay and Google Pay are
+ * cards to Stripe, so they still show in the card form where available.
+ */
+const CARD_ONLY = ["card"];
+
 class StripeGateway implements PaymentGateway {
   readonly mode = "stripe" as const;
 
@@ -306,7 +315,7 @@ class StripeGateway implements PaymentGateway {
         amount: input.amountMinor,
         currency: "gbp",
         capture_method: "manual",
-        automatic_payment_methods: { enabled: true },
+        payment_method_types: CARD_ONLY,
         receipt_email: input.customerEmail,
         description: input.description,
         // Groups the charge and its later transfer in the Stripe dashboard.
@@ -444,7 +453,7 @@ class StripeGateway implements PaymentGateway {
       {
         customer: input.stripeCustomerId,
         usage: "off_session",
-        automatic_payment_methods: { enabled: true },
+        payment_method_types: CARD_ONLY,
         metadata: { bookingId: input.bookingId },
       },
       input.attempt ? `setup-${input.bookingId}-${input.attempt}` : `setup-${input.bookingId}`,
@@ -533,6 +542,7 @@ class StripeGateway implements PaymentGateway {
       "/checkout/sessions",
       {
         mode: "payment",
+        payment_method_types: CARD_ONLY,
         customer_email: input.customerEmail,
         client_reference_id: input.reference,
         line_items: [
@@ -577,8 +587,7 @@ class StripeGateway implements PaymentGateway {
         currency: "gbp",
         description: input.description,
         receipt_email: input.receiptEmail || undefined,
-        // Cards, wallets and whatever else is switched on in the dashboard.
-        automatic_payment_methods: { enabled: true },
+        payment_method_types: CARD_ONLY,
         metadata: input.metadata,
       },
       `payment-${input.reference}`,

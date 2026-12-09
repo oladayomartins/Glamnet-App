@@ -76,7 +76,12 @@ export interface FeeBooking {
   totalInvoicePriceMinor: number;
   tipMinor: number;
   discountMinor: number;
+  /** Whether the card is in place; without it there is nothing to charge a fee to. */
+  paymentStatus?: string;
 }
+
+/** The card was never secured: no hold, no saved card. */
+const UNSECURED_PAYMENT = ["NOT_STARTED", "PENDING_AUTHORISATION", "AUTHORISATION_FAILED"];
 
 /** When free cancellation ends. */
 export function freeCancellationEndsAt(appointmentStartAt: Date): Date {
@@ -133,7 +138,7 @@ export type CancellationQuote =
 /**
  * What it costs the customer to cancel right now.
  *
- *   no vendor yet                        → free
+ *   no vendor yet, or no card in place  → free
  *   more than 24h before, or within 15
  *   minutes of booking                   → free
  *   inside 24h                           → the late-cancellation share
@@ -148,6 +153,17 @@ export function quoteCustomerCancellation(
 ): CancellationQuote {
   if (UNCOMMITTED.includes(booking.status)) {
     return { allowed: true, kind: "FREE", feeMinor: 0, freeUntil: null, explanation: "No vendor has taken this on yet, so cancelling is free." };
+  }
+  // A booking whose card never went through has no hold to take a fee from,
+  // and quoting one (with "the rest of the hold is released") was untrue.
+  if (booking.paymentStatus && UNSECURED_PAYMENT.includes(booking.paymentStatus)) {
+    return {
+      allowed: true,
+      kind: "FREE",
+      feeMinor: 0,
+      freeUntil: null,
+      explanation: "Your card hasn't been added, so nothing is held and cancelling is free.",
+    };
   }
 
   const freeUntil = freeCancellationEndsAt(booking.appointmentStartAt);
