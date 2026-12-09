@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { FunnelSimple, X } from "@phosphor-icons/react";
 import { Button } from "@/components/ui";
@@ -123,7 +124,7 @@ export function SearchFilters({
     <>
       {/* Wide enough to read the search back: a long service name squeezed
           to two letters looked as if the search had been dropped. */}
-      <label className="min-w-[14rem] flex-1 basis-72">
+      <label className="min-w-[14rem] flex-1 sm:basis-72">
         <span className="sr-only">Service</span>
         <input
           type="search"
@@ -251,7 +252,11 @@ export function SearchFilters({
         </button>
       </div>
 
-      {sheetOpen ? (
+      {/* Portalled to <body>: the bar's backdrop-blur makes it the containing
+          block for fixed children, so rendered in place the "full-screen"
+          sheet was clipped to the bar and its top controls slid under the
+          header. Only ever open after a tap, so document exists. */}
+      {sheetOpen ? createPortal(
         <div className="fixed inset-0 z-40 sm:hidden">
           <button
             type="button"
@@ -262,7 +267,7 @@ export function SearchFilters({
           <div
             role="dialog"
             aria-label="Filters"
-            className="safe-bottom absolute inset-x-0 bottom-0 space-y-3 rounded-t-glam-lg border-t border-line bg-surface p-4 shadow-raised"
+            className="safe-bottom absolute inset-x-0 bottom-0 max-h-[85dvh] space-y-3 overflow-y-auto overscroll-contain rounded-t-glam-lg border-t border-line bg-surface p-4 shadow-raised"
           >
             <div className="flex items-center justify-between">
               <p className="font-display text-lg font-semibold text-ink">
@@ -282,7 +287,8 @@ export function SearchFilters({
               Show results
             </Button>
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   );
