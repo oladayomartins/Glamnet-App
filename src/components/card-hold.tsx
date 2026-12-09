@@ -1,19 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { Button } from "@/components/ui";
 import { formatMoney } from "@/lib/format";
-
-/** Loaded once per page, and only when a publishable key exists. */
-let stripePromise: Promise<Stripe | null> | null = null;
-function stripe(): Promise<Stripe | null> | null {
-  const key = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-  if (!key) return null;
-  stripePromise ??= loadStripe(key);
-  return stripePromise;
-}
+import { loadStripeClient } from "./stripe-loader";
 
 /**
  * The pre-authorisation card hold (Directory Flow 1, step 5).
@@ -41,7 +32,7 @@ export function CardHold({
   mode?: "payment" | "setup";
   onAuthorised: () => void;
 }) {
-  const promise = useMemo(() => stripe(), []);
+  const promise = useMemo(() => loadStripeClient(), []);
 
   if (!promise) {
     return (

@@ -10,8 +10,9 @@ const purchaseSchema = z.object({
 });
 
 /**
- * POST /api/provider/promotions — reserve a promotion slot and open checkout.
- * Answers with the URL to send the vendor to.
+ * POST /api/provider/promotions — reserve a promotion slot and open its payment.
+ * Answers with the client secret for the page's card form, or null when
+ * payments are simulated and the purchase is already paid.
  */
 export async function POST(request: Request) {
   try {

@@ -342,10 +342,12 @@ card through one path, `src/lib/server/payment-flow.ts`:
   `STRIPE_WEBHOOK_SECRET`. Stripe needs two destinations (events from your
   account, and `account.updated` from connected accounts), each with its own
   signing secret: put both in the variable, comma-separated. Handles `payment_intent.amount_capturable_updated`,
+  `payment_intent.succeeded` (vendor promotions, paid in the page),
   `setup_intent.succeeded`, `payment_intent.canceled`, `account.updated`,
   `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`,
-  `checkout.session.completed` and `checkout.session.expired` (the last two
-  for vendor promotions). Each event is handled once.
+  `checkout.session.completed` and `checkout.session.expired` (tips added
+  after a review, and promotions bought before they moved into the page).
+  Each event is handled once.
 - **Disputes:** an admin rules from the booking page (Admin → Bookings →
   Disputed). Before release, only what's owed is captured and the vendor is
   paid their reduced share; after release, the customer is refunded and the
