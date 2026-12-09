@@ -4,22 +4,25 @@ import { BookingError } from "./booking-service";
 import { mustHoldPayout } from "./held-payouts";
 import { MAX_TIP_MINOR } from "@/lib/domain/settlement";
 import { formatMoney } from "@/lib/domain/pricing";
-import { siteUrl } from "@/lib/site";
 
 /**
  * A tip after the job, given with the review.
  *
  * The booking's own card hold is captured at the PIN release, before the
  * customer rates the work, so a tip added afterwards is a payment of its own:
- * a one-off Stripe Checkout, captured straight away, then transferred to the
- * vendor in full. It is kept apart from the booking's charge (tipMinor,
- * providerPayoutMinor) so refunds and dispute rulings on that charge never
- * try to take back more than it held.
+ * a one-off charge the customer confirms in the booking page with Stripe
+ * Elements, captured straight away, then transferred to the vendor in full.
+ * It is kept apart from the booking's charge (tipMinor, providerPayoutMinor)
+ * so refunds and dispute rulings on that charge never try to take back more
+ * than it held.
  *
- *   start   → a Checkout page for the amount; the customer pays there.
- *   confirm → once Stripe says it's paid (the page they return to, or the
+ *   start   → a PaymentIntent for the amount; its card form opens in the page.
+ *   confirm → once Stripe says it's paid (the page reporting back, or the
  *             webhook), record it and pay the vendor — or, if they can't be
  *             paid yet, leave it for releaseHeldTips once they can.
+ *
+ * Tips started before this used Stripe's hosted Checkout page
+ * (reviewTipCheckoutId); those still confirm the old way.
  */
 
 /** Bookings a tip can be added to: the work is done and paid for. */
@@ -43,28 +46,35 @@ export async function startTip(bookingId: string, customerId: string, amountMino
     throw new BookingError("You've already tipped for this booking — thank you.", "INVALID_TRANSITION", 409);
   }
 
+  const gateway = paymentGateway();
   const now = new Date();
-  const base = `${siteUrl()}/bookings/${booking.id}`;
   const name = booking.provider?.name ?? "your vendor";
   try {
-    const checkout = await paymentGateway().createCheckout({
+    // An earlier tip form left unpaid: stop it being paid as well as this
+    // one. If it went through after all, that is the tip.
+    const earlier = !booking.reviewTipCheckoutId ? booking.reviewTipPaymentIntentId : "";
+    if (earlier) {
+      await gateway.cancelPayment(earlier);
+      if ((await gateway.paymentState(earlier)).paid) {
+        await confirmTip(booking.id);
+        throw new BookingError("You've already tipped for this booking — thank you.", "INVALID_TRANSITION", 409);
+      }
+    }
+
+    const payment = await gateway.createPayment({
       // Per attempt: a customer who backs out and picks another amount gets a
-      // fresh page rather than a replay of the old one.
+      // fresh payment rather than a replay of the old one.
       reference: `tip-${booking.id}-${now.getTime()}`,
       amountMinor,
-      name: `Tip for ${name}`,
-      description: "100% goes to them.",
-      customerEmail: booking.customer.email,
-      successUrl: `${base}?tip=paid`,
-      cancelUrl: `${base}?tip=cancelled`,
-      expiresAt: new Date(now.getTime() + 31 * 60_000),
+      description: `Tip for ${name} — 100% goes to them`,
+      receiptEmail: booking.customer.email,
       metadata: { tipBookingId: booking.id },
     });
     await prisma.booking.updateMany({
       where: { id: booking.id, reviewTipPaidAt: null },
-      data: { reviewTipCheckoutId: checkout.sessionId, reviewTipPendingMinor: amountMinor },
+      data: { reviewTipPaymentIntentId: payment.paymentIntentId, reviewTipCheckoutId: "", reviewTipPendingMinor: amountMinor },
     });
-    return { url: checkout.url };
+    return { clientSecret: payment.clientSecret, amountMinor };
   } catch (error) {
     if (error instanceof PaymentError) {
       throw new BookingError(`We couldn't start the tip payment: ${error.message}`, "INVALID_TRANSITION", 502);
@@ -82,28 +92,52 @@ export async function confirmTip(bookingId: string): Promise<"PAID" | "PENDING" 
   const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
   if (!booking) return "NONE";
   if (booking.reviewTipPaidAt) return "PAID";
-  if (!booking.reviewTipCheckoutId) return "NONE";
 
-  const state = await paymentGateway().checkoutState(booking.reviewTipCheckoutId);
-  if (!state.paid) {
-    if (!state.expired) return "PENDING";
-    // Ran out unpaid: forget it, so the page stops asking Stripe about it.
-    await prisma.booking.updateMany({
+  let claimed: { count: number };
+  if (booking.reviewTipCheckoutId) {
+    // Started on the hosted Checkout page, before tips moved into the page.
+    const state = await paymentGateway().checkoutState(booking.reviewTipCheckoutId);
+    if (!state.paid) {
+      if (!state.expired) return "PENDING";
+      // Ran out unpaid: forget it, so the page stops asking Stripe about it.
+      await prisma.booking.updateMany({
+        where: { id: booking.id, reviewTipPaidAt: null, reviewTipCheckoutId: booking.reviewTipCheckoutId },
+        data: { reviewTipCheckoutId: "", reviewTipPendingMinor: 0 },
+      });
+      return "NONE";
+    }
+    claimed = await prisma.booking.updateMany({
       where: { id: booking.id, reviewTipPaidAt: null, reviewTipCheckoutId: booking.reviewTipCheckoutId },
-      data: { reviewTipCheckoutId: "", reviewTipPendingMinor: 0 },
+      data: {
+        reviewTipMinor: booking.reviewTipPendingMinor,
+        reviewTipPendingMinor: 0,
+        reviewTipPaymentIntentId: state.paymentIntentId,
+        reviewTipPaidAt: new Date(),
+      },
     });
+  } else if (booking.reviewTipPaymentIntentId) {
+    const state = await paymentGateway().paymentState(booking.reviewTipPaymentIntentId);
+    if (!state.paid) {
+      if (!state.closed) return "PENDING";
+      await prisma.booking.updateMany({
+        where: { id: booking.id, reviewTipPaidAt: null, reviewTipPaymentIntentId: booking.reviewTipPaymentIntentId },
+        data: { reviewTipPaymentIntentId: "", reviewTipPendingMinor: 0 },
+      });
+      return "NONE";
+    }
+    // Matched on the payment as well, so a newer tip form's amount is never
+    // recorded against an older payment.
+    claimed = await prisma.booking.updateMany({
+      where: { id: booking.id, reviewTipPaidAt: null, reviewTipPaymentIntentId: booking.reviewTipPaymentIntentId },
+      data: {
+        reviewTipMinor: booking.reviewTipPendingMinor,
+        reviewTipPendingMinor: 0,
+        reviewTipPaidAt: state.paidAt ?? new Date(),
+      },
+    });
+  } else {
     return "NONE";
   }
-
-  const claimed = await prisma.booking.updateMany({
-    where: { id: booking.id, reviewTipPaidAt: null, reviewTipCheckoutId: booking.reviewTipCheckoutId },
-    data: {
-      reviewTipMinor: booking.reviewTipPendingMinor,
-      reviewTipPendingMinor: 0,
-      reviewTipPaymentIntentId: state.paymentIntentId,
-      reviewTipPaidAt: new Date(),
-    },
-  });
   if (claimed.count === 0) return "PAID";
 
   await prisma.bookingStatusEvent.create({

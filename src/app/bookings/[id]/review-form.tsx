@@ -1,31 +1,128 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Star } from "@phosphor-icons/react";
+import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { Button, Card, SectionTitle } from "@/components/ui";
+import { loadStripeClient } from "@/components/stripe-loader";
 import { track } from "@/lib/analytics";
 import { formatMoney } from "@/lib/format";
 
 const STARS = [1, 2, 3, 4, 5];
 const TIP_PRESETS = [0, 500, 1000, 2000];
 
-/**
- * Send the customer to Stripe's page to pay a tip. Resolves only on failure:
- * on success the browser is already leaving.
- */
-async function payTip(bookingId: string, amountMinor: number) {
+/** A tip payment opened on the server, for the card form in the page. */
+interface OpenTip {
+  /** Null when payments are simulated: it is already paid. */
+  clientSecret: string | null;
+  amountMinor: number;
+}
+
+/** Open a tip payment. Throws with the server's message when it can't. */
+async function startTip(bookingId: string, amountMinor: number): Promise<OpenTip> {
   const response = await fetch(`/api/bookings/${bookingId}/tip`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ amountMinor }),
   });
-  const payload = await response.json();
-  if (!response.ok || !payload.url) {
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
     throw new Error(payload.error?.message ?? "Could not start the tip payment.");
   }
   track("tip_started", { amount_minor: amountMinor });
-  window.location.assign(payload.url);
+  return { clientSecret: payload.clientSecret ?? null, amountMinor: payload.amountMinor ?? amountMinor };
+}
+
+/** Where the page confirms a tip with Stripe and records it. */
+const paidUrl = (bookingId: string) => `/bookings/${bookingId}?tip=paid`;
+
+/**
+ * The card form for a tip, in the page. Card details go to Stripe's own
+ * fields; the tip is recorded server-side once Stripe says it's paid.
+ */
+function TipPayment({
+  bookingId,
+  tip,
+  firstName,
+  onPaid,
+  onSkip,
+  skipLabel,
+}: {
+  bookingId: string;
+  tip: OpenTip & { clientSecret: string };
+  firstName: string;
+  onPaid: () => void;
+  onSkip: () => void;
+  skipLabel: string;
+}) {
+  const promise = useMemo(() => loadStripeClient(), []);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-ink">
+        <span className="font-semibold">Tip {formatMoney(tip.amountMinor)}</span>
+        <span className="block text-xs text-ink-muted">100% goes to {firstName}.</span>
+      </p>
+      {promise ? (
+        <Elements stripe={promise} options={{ clientSecret: tip.clientSecret, appearance: { theme: "night" } }}>
+          <TipCardForm bookingId={bookingId} amountMinor={tip.amountMinor} onPaid={onPaid} />
+        </Elements>
+      ) : (
+        <p role="alert" className="rounded-glam border-l-4 border-warning bg-sunken p-3 text-sm text-ink">
+          Card payments are not configured on this deployment (NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is missing).
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={onSkip}
+        className="tap-44 w-full text-center text-xs text-ink-muted hover:text-ink"
+      >
+        {skipLabel}
+      </button>
+    </div>
+  );
+}
+
+function TipCardForm({ bookingId, amountMinor, onPaid }: { bookingId: string; amountMinor: number; onPaid: () => void }) {
+  const stripeClient = useStripe();
+  const elements = useElements();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!stripeClient || !elements) return;
+    setBusy(true);
+    setError(null);
+    try {
+      // Cards pay in place; only a bank that needs its own approval page
+      // leaves, and it sends the customer back to the same confirmation.
+      const { error: confirmError } = await stripeClient.confirmPayment({
+        elements,
+        confirmParams: { return_url: `${window.location.origin}${paidUrl(bookingId)}` },
+        redirect: "if_required",
+      });
+      if (confirmError) throw new Error(confirmError.message ?? "Your tip didn't go through.");
+      onPaid();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Your tip didn't go through.");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <PaymentElement />
+      <Button type="submit" disabled={busy || !stripeClient} className="w-full">
+        {busy ? "Paying…" : `Pay ${formatMoney(amountMinor)} tip`}
+      </Button>
+      {error ? (
+        <p role="alert" className="rounded-glam border-l-4 border-warning bg-sunken p-3 text-sm text-ink">
+          {error}
+        </p>
+      ) : null}
+    </form>
+  );
 }
 
 /** The tip buttons, shared by the review and the stand-alone tip card. */
@@ -71,8 +168,8 @@ function TipPicker({
  * customer who does not know that has no reason to come back and do it.
  *
  * The tip is offered here, once the work is done, rather than at checkout.
- * It is its own payment: choosing one takes the customer to Stripe's page
- * after the rating is saved.
+ * It is its own payment: choosing one opens a card form in its place once the
+ * rating is saved.
  */
 export function ReviewForm({
   bookingId,
@@ -88,6 +185,7 @@ export function ReviewForm({
   const [tipMinor, setTipMinor] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tip, setTip] = useState<(OpenTip & { clientSecret: string }) | null>(null);
 
   const shown = hovered || rating;
   const firstName = providerName.split(/\s+/)[0] || providerName;
@@ -116,7 +214,14 @@ export function ReviewForm({
     }
     if (tipMinor > 0) {
       try {
-        await payTip(bookingId, tipMinor);
+        const opened = await startTip(bookingId, tipMinor);
+        if (opened.clientSecret) {
+          // The rating is in; the card form takes this card's place.
+          setTip({ ...opened, clientSecret: opened.clientSecret });
+          setBusy(false);
+        } else {
+          router.push(paidUrl(bookingId));
+        }
         return;
       } catch (cause) {
         // The rating stands; the page offers the tip again on its own.
@@ -130,6 +235,22 @@ export function ReviewForm({
     setBusy(false);
     router.refresh();
   };
+
+  if (tip) {
+    return (
+      <Card className="p-4">
+        <SectionTitle>Thanks for your rating</SectionTitle>
+        <TipPayment
+          bookingId={bookingId}
+          tip={tip}
+          firstName={firstName}
+          onPaid={() => router.push(paidUrl(bookingId))}
+          onSkip={() => router.refresh()}
+          skipLabel="Skip the tip"
+        />
+      </Card>
+    );
+  }
 
   return (
     <Card className="p-4">
@@ -189,7 +310,7 @@ export function ReviewForm({
 
       <p className="mt-2 text-center text-xs text-ink-muted">
         {tipMinor > 0
-          ? "You'll pay the tip on a secure card page next."
+          ? "You'll add your card for the tip next."
           : `Your payment is released to ${providerName} once you have rated the work.`}
       </p>
 
@@ -204,7 +325,7 @@ export function ReviewForm({
 
 /**
  * A tip on its own, for a customer who rated the work without one, or who
- * backed out of the tip payment.
+ * backed out of the tip payment. Choosing an amount opens the card form here.
  */
 export function TipForm({
   bookingId,
@@ -213,9 +334,11 @@ export function TipForm({
   bookingId: string;
   providerName: string;
 }) {
+  const router = useRouter();
   const [tipMinor, setTipMinor] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tip, setTip] = useState<(OpenTip & { clientSecret: string }) | null>(null);
   const firstName = providerName.split(/\s+/)[0] || providerName;
 
   const submit = async () => {
@@ -223,12 +346,34 @@ export function TipForm({
     setBusy(true);
     setError(null);
     try {
-      await payTip(bookingId, tipMinor);
+      const opened = await startTip(bookingId, tipMinor);
+      if (opened.clientSecret) {
+        setTip({ ...opened, clientSecret: opened.clientSecret });
+        setBusy(false);
+      } else {
+        router.push(paidUrl(bookingId));
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not start the tip payment.");
       setBusy(false);
     }
   };
+
+  if (tip) {
+    return (
+      <Card className="p-4">
+        <SectionTitle>Say thanks to {firstName}</SectionTitle>
+        <TipPayment
+          bookingId={bookingId}
+          tip={tip}
+          firstName={firstName}
+          onPaid={() => router.push(paidUrl(bookingId))}
+          onSkip={() => setTip(null)}
+          skipLabel="Choose a different amount"
+        />
+      </Card>
+    );
+  }
 
   return (
     <Card className="p-4">

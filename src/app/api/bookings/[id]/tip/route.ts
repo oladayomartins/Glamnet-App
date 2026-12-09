@@ -10,8 +10,9 @@ const tipSchema = z.object({ amountMinor: z.number().int().min(100).max(MAX_TIP_
 
 /**
  * POST /api/bookings/:id/tip — a tip after the job, offered with the review.
- * Returns the Stripe Checkout page to send the customer to; the tip is
- * recorded once Stripe says it's paid, never on the browser's word.
+ * Returns the client secret for the page's card form (null when payments are
+ * simulated and it is already paid); the tip is recorded once Stripe says
+ * it's paid, never on the browser's word.
  */
 export async function POST(
   request: Request,
@@ -23,8 +24,8 @@ export async function POST(
     if (!auth.user.customerId) throw new BookingError("Booking not found.", "NOT_FOUND", 404);
     const { id } = await params;
     const { amountMinor } = tipSchema.parse(await request.json());
-    const { url } = await startTip(id, auth.user.customerId, amountMinor);
-    return NextResponse.json({ url });
+    const tip = await startTip(id, auth.user.customerId, amountMinor);
+    return NextResponse.json(tip);
   } catch (error) {
     return errorResponse(error);
   }
