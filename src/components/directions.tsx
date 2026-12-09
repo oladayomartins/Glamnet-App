@@ -65,7 +65,7 @@ export function Directions({ address }: { address: string }) {
           href={primary}
           target={platform === "other" ? "_blank" : undefined}
           rel="noreferrer"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand-700 px-5 text-sm font-bold text-white transition duration-[180ms] hover:brightness-110 active:scale-[0.98]"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand-700 px-5 text-sm font-bold text-on-brand transition duration-[180ms] hover:brightness-110 active:scale-[0.98]"
         >
           <NavigationArrow size={16} weight="fill" aria-hidden />
           Open in Maps
