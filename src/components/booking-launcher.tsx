@@ -395,7 +395,7 @@ export function BookingLauncher({
       ) : (
         <p className="mt-2 text-xs text-ink-muted">
           {/* The rule, not a verdict: the server decides from the real gap. */}
-          Anywhere in the UK. Need someone within {thresholdHours} hours? Book
+          Anywhere in the UK. Need someone within {thresholdHours} {thresholdHours === 1 ? "hour" : "hours"}? Book
           anyway — any short-notice rate is shown before you pay.
         </p>
       )}
