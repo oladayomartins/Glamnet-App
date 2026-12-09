@@ -23,6 +23,7 @@ import {
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { OfflineNotice } from "@/components/offline-notice";
+import { JsonLd, siteLd } from "@/components/json-ld";
 import {
   HeaderAccount,
   HeaderAccountFallback,
@@ -77,7 +78,24 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, statusBarStyle: "default", title: SITE_NAME },
   // iOS reads the home-screen icon from here, not the manifest.
   icons: { apple: "/apple-touch-icon.png" },
-  alternates: { canonical: "/" },
+  // No canonical here: metadata is inherited, so a canonical of "/" on the
+  // layout told search engines that every page without its own was a copy
+  // of the home page. Each indexable page states its own.
+  alternates: {
+    types: { "application/rss+xml": [{ url: "/blog/feed.xml", title: `${SITE_NAME} beauty guides` }] },
+  },
+  keywords: [
+    "Black hairdresser near me",
+    "Afro hair salon",
+    "knotless braids",
+    "silk press",
+    "Asian bridal makeup",
+    "gele tying",
+    "mobile hairdresser",
+    "beauty booking UK",
+  ],
+  category: "beauty",
+  formatDetection: { telephone: false, address: false, email: false },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
@@ -135,6 +153,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Before hydration: Chrome's one-time install offer can fire before
             React is listening, and is lost for the visit if nobody keeps it. */}
         <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
+        {/* Who publishes the site and how to search it, for search engines
+            and AI assistants. Constants only: no data access here. */}
+        <JsonLd data={siteLd()} />
         <ThemeProvider>
           {/* First in the tree so gtag is configured before any page's own
               tracking effects run. */}

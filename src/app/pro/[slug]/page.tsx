@@ -26,7 +26,8 @@ import { aboutSections } from "@/lib/domain/about-sections";
 import { SaveVendor } from "@/components/save-vendor";
 import { prisma } from "@/lib/server/prisma";
 import { formatDay } from "@/lib/format";
-import { siteUrl } from "@/lib/site";
+import { SITE_NAME, siteUrl } from "@/lib/site";
+import { JsonLd, breadcrumbLd } from "@/components/json-ld";
 import { StorefrontBooking } from "./storefront-booking";
 import { AdList } from "@/components/ad-slot";
 import { adsForSlot } from "@/lib/server/admin/marketing";
@@ -52,11 +53,19 @@ type Params = Promise<{ slug: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
   const store = await getStorefront(slug);
-  if (!store) return { title: "Storefront not found" };
+  if (!store) return { title: "Storefront not found", robots: { index: false } };
+  const services = [...new Set(store.menu.filter((item) => item.kind === "SERVICE").map((item) => item.name))].slice(0, 4);
+  const title = `${store.name} — ${workspaceLabel(store.workspaceType)} in ${store.hub.city}`;
+  const fallback = `Book ${store.name} in ${store.sector}, ${store.hub.city} on ${SITE_NAME}${
+    services.length > 0 ? ` — ${services.join(", ")}` : ""
+  }. See prices, photos, reviews and real availability, and pay only when you're happy.`;
+  const description = (store.bio ? `${store.bio.replace(/\s+/g, " ").trim()}` : fallback).slice(0, 300);
   return {
-    title: `${store.name} · ${store.hub.city}`,
-    description: store.bio || `Book ${store.name} on GLAMNET.`,
+    title,
+    description,
     alternates: { canonical: `${siteUrl()}/pro/${slug}` },
+    openGraph: { type: "profile", title, description, url: `/pro/${slug}`, siteName: SITE_NAME, locale: "en_GB" },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
@@ -148,8 +157,86 @@ export default async function StorefrontPage({
     { id: "about", label: "About" },
   ];
 
+  // Structured data: the vendor as a local beauty business, with its menu,
+  // hours and rating, so search and AI assistants can answer "who does
+  // knotless braids in Leeds" with this page.
+  const pageUrl = `${siteUrl()}/pro/${slug}`;
+  const priced = store.menu.filter((item) => item.kind === "SERVICE");
+  const prices = priced.map((item) => item.priceMinor / 100);
+  const pad = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+  const businessLd = {
+    "@context": "https://schema.org",
+    "@type": "BeautySalon",
+    "@id": `${pageUrl}#business`,
+    name: store.name,
+    url: pageUrl,
+    description: store.bio || undefined,
+    ...(store.lookbook[0]?.url || store.avatarUrl ? { image: [store.lookbook[0]?.url, store.avatarUrl].filter(Boolean) } : {}),
+    address: {
+      "@type": "PostalAddress",
+      postalCode: store.sector,
+      addressLocality: store.hub.city,
+      addressCountry: "GB",
+    },
+    ...(area ? { geo: { "@type": "GeoCoordinates", latitude: area.lat, longitude: area.lng } } : {}),
+    areaServed: store.hub.city,
+    ...(prices.length > 0
+      ? { priceRange: `£${Math.min(...prices).toFixed(0)}–£${Math.max(...prices).toFixed(0)}`, currenciesAccepted: "GBP" }
+      : {}),
+    ...(reviewAverage !== null
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: Number(reviewAverage.toFixed(1)),
+            reviewCount: store.reviewCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
+    openingHoursSpecification: store.weekHours.flatMap((day) =>
+      day.windows.map((window) => ({
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: `https://schema.org/${day.name}`,
+        opens: pad(window.startMinute),
+        closes: pad(window.endMinute),
+      })),
+    ),
+    sameAs: [
+      store.instagramHandle ? `https://www.instagram.com/${store.instagramHandle.replace(/^@/, "")}` : null,
+      store.tiktokHandle ? `https://www.tiktok.com/@${store.tiktokHandle.replace(/^@/, "")}` : null,
+    ].filter(Boolean),
+    ...(priced.length > 0
+      ? {
+          hasOfferCatalog: {
+            "@type": "OfferCatalog",
+            name: `${store.name} services`,
+            itemListElement: priced.slice(0, 30).map((item) => ({
+              "@type": "Offer",
+              price: (item.priceMinor / 100).toFixed(2),
+              priceCurrency: "GBP",
+              itemOffered: {
+                "@type": "Service",
+                name: item.name,
+                description: item.description || undefined,
+                category: item.category,
+              },
+            })),
+          },
+        }
+      : {}),
+  };
+
   return (
     <div data-page-width="wide" className="space-y-8 pb-6">
+      <JsonLd data={businessLd} />
+      <JsonLd
+        data={breadcrumbLd([
+          { name: "Home", path: "/" },
+          { name: `Salons in ${store.hub.city}`, path: backHref },
+          { name: store.name, path: `/pro/${slug}` },
+        ])}
+      />
       <StorefrontViewBeacon slug={slug} viaDirectory={via === "directory"} />
       {/* --- Lookbook carousel: the three best transformations ------------
           Only rendered once the vendor has uploaded looks: three empty

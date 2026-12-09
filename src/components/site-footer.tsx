@@ -27,6 +27,7 @@ export function SiteFooter({
         { href: "/search", label: "Find a service" },
         { href: "/book", label: "Book a service" },
         { href: "/how-it-works", label: "How it works" },
+        { href: "/blog", label: "Beauty guides & prices" },
       ],
     },
     {
@@ -37,6 +38,7 @@ export function SiteFooter({
         // chooser exists for someone who arrived without saying who they are,
         // and this link has already said it.
         { href: "/sign-in/vendor", label: "Vendor sign in" },
+        { href: "/blog?category=for-vendors", label: "Guides for vendors" },
       ],
     },
     {

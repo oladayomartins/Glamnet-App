@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react/dist/ssr";
-import { HELP_ARTICLES, HELP_TOPICS, articleBySlug } from "@/lib/domain/help-articles";
+import { HELP_ARTICLES, HELP_TOPICS, articleBySlug, helpArticleText } from "@/lib/domain/help-articles";
 import { ContactCta } from "../contact-cta";
+import { JsonLd, absoluteUrl, breadcrumbLd, organizationId } from "@/components/json-ld";
 
 export function generateStaticParams() {
   return HELP_ARTICLES.map((article) => ({ slug: article.slug }));
@@ -31,6 +32,29 @@ export default async function HelpArticlePage({ params }: PageProps<"/support/[s
 
   return (
     <div data-page-width="wide" className="space-y-10 pb-12">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Article",
+          "@id": `${absoluteUrl(`/support/${article.slug}`)}#article`,
+          headline: article.title,
+          description: article.summary,
+          articleBody: helpArticleText(article),
+          url: absoluteUrl(`/support/${article.slug}`),
+          inLanguage: "en-GB",
+          articleSection: topic?.title,
+          keywords: article.keywords?.join(", "),
+          author: { "@id": organizationId() },
+          publisher: { "@id": organizationId() },
+        }}
+      />
+      <JsonLd
+        data={breadcrumbLd([
+          { name: "Home", path: "/" },
+          { name: "Help centre", path: "/support" },
+          { name: article.title, path: `/support/${article.slug}` },
+        ])}
+      />
       <Link href="/support" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
         <ArrowLeft size={14} aria-hidden /> Help centre
       </Link>

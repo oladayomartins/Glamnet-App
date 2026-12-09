@@ -1041,3 +1041,44 @@ model SupportReply {
 
   @@index([enquiryId, createdAt])
 }
+
+/// A blog post: a guide written and edited in the admin console.
+/// Public at /blog/:slug once status is PUBLISHED and publishedAt has passed,
+/// so a post can be scheduled by giving it a future date.
+model BlogPost {
+  id               String    @id @default(cuid())
+  slug             String    @unique
+  title            String
+  /// <title> and search-result headline; the title is used when empty.
+  metaTitle        String    @default("")
+  /// Search-result snippet; the excerpt is used when empty.
+  metaDescription  String    @default("")
+  /// One or two sentences for cards and the article's standfirst.
+  excerpt          String    @default("")
+  /// Key takeaways, one per line: the direct answer, shown at the top.
+  summary          String    @default("")
+  /// The article, in the blog's Markdown dialect (lib/domain/markdown.ts).
+  body             String    @default("")
+  /// [{ question, answer }], rendered on the page and as FAQPage markup.
+  faqs             Json      @default("[]")
+  category         String    @default("Booking advice")
+  tags             String[]  @default([])
+  focusKeyword     String    @default("")
+  coverImageUrl    String    @default("")
+  coverImageFileId String    @default("")
+  coverImageAlt    String    @default("")
+  authorName       String    @default("GLAMNET Editorial Team")
+  ctaLabel         String    @default("")
+  ctaUrl           String    @default("")
+  /// "DRAFT" | "PUBLISHED".
+  status           String    @default("DRAFT")
+  publishedAt      DateTime?
+  /// Keep the post live but out of search results and the sitemap.
+  noindex          Boolean   @default(false)
+  createdBy        String    @default("")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([category])
+}

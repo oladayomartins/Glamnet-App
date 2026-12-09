@@ -12,6 +12,12 @@ import { PostcodeStart } from "./postcode-start";
  */
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Book a beauty appointment",
+  description: "Book hair, makeup, nails or massage with a verified GLAMNET vendor: enter your postcode, choose your services and pick a time from real availability.",
+  alternates: { canonical: "/book" },
+};
+
 /** Step 1 of the booking journey (spec §13): Select Beauty Hub. */
 export default async function BookPage() {
   const [hubs, { config, thresholdMinutes }] = await Promise.all([

@@ -33,8 +33,9 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const rates = await currentFeeRates();
   return {
-    title: "Become a vendor",
+    title: "Become a vendor — list your beauty business free",
     description: `Claim a free storefront on the UK's marketplace for the Black and Asian beauty community. ${percent(rates.repeatCommissionBps)} commission on clients from your own link, a calendar that cannot double-book, and payment released by your client's PIN.`,
+    alternates: { canonical: "/become-a-vendor" },
   };
 }
 

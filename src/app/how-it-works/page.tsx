@@ -4,6 +4,7 @@ import { MagnifyingGlass, CalendarCheck, House, Star } from "@phosphor-icons/rea
 import { getPricingContext } from "@/lib/server/emergency-config";
 import { Card } from "@/components/ui";
 import { describeSurcharge } from "@/lib/format";
+import { JsonLd, absoluteUrl, breadcrumbLd } from "@/components/json-ld";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,22 @@ export default async function HowItWorksPage() {
         <h1 className="max-w-2xl font-display text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">
           How GLAMNET works
         </h1>
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "HowTo",
+            name: "How to book a beauty appointment on GLAMNET",
+            description: "Four steps from searching for a service to a verified vendor doing it, with payment held until you're happy.",
+            url: absoluteUrl("/how-it-works"),
+            step: STEPS.map((step, index) => ({
+              "@type": "HowToStep",
+              position: index + 1,
+              name: step.title,
+              text: step.body,
+            })),
+          }}
+        />
+        <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "How it works", path: "/how-it-works" }])} />
         <p className="mt-3 max-w-xl text-base text-ink-muted">
           Four steps from &ldquo;I need my hair done&rdquo; to a verified
           vendor doing it — at their studio or at your door.

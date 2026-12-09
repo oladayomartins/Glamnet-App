@@ -21,6 +21,7 @@ export const PUBLIC_NAV = [
   { href: "/salons", label: "Salons" },
   { href: "/search", label: "Find a service" },
   { href: "/how-it-works", label: "How it works" },
+  { href: "/blog", label: "Guides" },
   { href: "/become-a-vendor", label: "Become a vendor" },
 ];
 
