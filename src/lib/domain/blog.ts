@@ -264,3 +264,13 @@ export function seoScore(checks: SeoCheck[]): number {
   const passed = checks.reduce((sum, check) => sum + (check.ok ? check.weight : 0), 0);
   return total === 0 ? 0 : Math.round((passed / total) * 100);
 }
+
+/**
+ * Covers shipped with the app, under public/images/blog. They are ours, like
+ * the media library, so they may be rendered and stored as a post's cover.
+ */
+const BUNDLED_COVER = /^\/images\/blog\/[a-z0-9-]+\.(?:jpg|webp|png)$/;
+
+export function isBundledCover(url: string): boolean {
+  return BUNDLED_COVER.test(url);
+}

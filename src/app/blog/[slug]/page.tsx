@@ -3,10 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Lightbulb } from "@phosphor-icons/react/dist/ssr";
 import { BlogCard, formatPostDate } from "@/components/blog-card";
-import { GlamImage } from "@/components/glam-image";
+import { BlogCover } from "@/components/blog-cover";
 import { JsonLd, absoluteUrl, breadcrumbLd, faqLd, organizationId } from "@/components/json-ld";
 import { Markdown } from "@/components/markdown";
-import { analyseBody, takeawayLines } from "@/lib/domain/blog";
+import { analyseBody, isBundledCover, takeawayLines } from "@/lib/domain/blog";
 import { slugify } from "@/lib/domain/markdown";
 import { isTrustedImageUrl } from "@/lib/imagekit";
 import { getPublishedPost, relatedPosts } from "@/lib/server/blog";
@@ -65,7 +65,12 @@ export default async function BlogPostPage({ params }: { params: Params }) {
   const updated = post.updatedAt.getTime() - post.publishedAt.getTime() > 24 * 60 * 60 * 1000;
   const ctaHref = post.ctaUrl || "/salons";
   const ctaLabel = post.ctaLabel || "Find a vendor near you";
-  const image = post.coverImageUrl && isTrustedImageUrl(post.coverImageUrl) ? post.coverImageUrl : absoluteUrl(`/blog/${post.slug}/opengraph-image`);
+  const image =
+    post.coverImageUrl && isTrustedImageUrl(post.coverImageUrl)
+      ? post.coverImageUrl
+      : post.coverImageUrl && isBundledCover(post.coverImageUrl)
+        ? absoluteUrl(post.coverImageUrl)
+        : absoluteUrl(`/blog/${post.slug}/opengraph-image`);
 
   const articleLd = {
     "@context": "https://schema.org",
@@ -142,7 +147,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
           </header>
 
           {post.coverImageUrl ? (
-            <GlamImage
+            <BlogCover
               src={post.coverImageUrl}
               alt={post.coverImageAlt || post.title}
               width={1200}
