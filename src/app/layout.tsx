@@ -5,9 +5,9 @@ import {
   JetBrains_Mono,
 } from "next/font/google";
 import Link from "next/link";
+import { Suspense } from "react";
 import "./globals.css";
 import { GlamNetLogo } from "@/components/brand";
-import { getSessionUser } from "@/lib/auth/session";
 import { SiteFooter } from "@/components/site-footer";
 import { InstallBanner } from "@/components/pwa/install-banner";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
@@ -22,11 +22,16 @@ import {
 } from "@/lib/site";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { MobileMenu } from "@/components/mobile-menu";
-import { UserMenu } from "@/components/user-menu";
 import { OfflineNotice } from "@/components/offline-notice";
-import { Analytics, GoogleTag } from "@/components/analytics";
 import { JsonLd, siteLd } from "@/components/json-ld";
+import {
+  HeaderAccount,
+  HeaderAccountFallback,
+  HeaderMobileMenu,
+  HeaderMobileMenuFallback,
+  PUBLIC_NAV,
+  SiteTracking,
+} from "@/components/header-account";
 
 /**
  * The brand families, paired with the token layer in globals.css.
@@ -119,37 +124,22 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-/** Public navigation. Role-specific links are added from the session below. */
-const NAV = [
-  { href: "/salons", label: "Salons" },
-  { href: "/search", label: "Find a service" },
-  { href: "/how-it-works", label: "How it works" },
-  { href: "/blog", label: "Guides" },
-  { href: "/become-a-vendor", label: "Become a vendor" },
-];
-
 /**
- * The root layout must stay free of data access.
+ * The root layout must stay free of data access — and must not wait for any.
  *
  * It wraps every route, including the statically prerendered 404 — so a
  * database read here forces that page to reach the database at build time,
  * and the whole build fails wherever one is not available. The emergency
  * threshold is stated with its live value on the screens where it actually
  * matters (the home page and checkout), which load it themselves.
+ *
+ * The viewer's own session is the one thing the chrome needs, and it is read
+ * only inside <Suspense> boundaries (see header-account.tsx). Awaiting it up
+ * here held back the whole document — header, page and the loading spinner
+ * alike — behind a round trip to Supabase on every visit.
  */
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  // The only data this layout reads is the viewer's own session, which is
-  // request-scoped and cannot be prerendered — so it does not reintroduce the
-  // build-time database dependency that the 404 page was tripping over.
-  const user = await getSessionUser();
+export default function RootLayout({ children }: LayoutProps<"/">) {
   const gaId = gaMeasurementId();
-
-  const roleLinks = [
-    ...(user?.role === "PROVIDER"
-      ? [{ href: "/account", label: "My work" }]
-      : []),
-    ...(user?.role === "ADMIN" ? [{ href: "/admin", label: "Admin" }] : []),
-  ];
 
   return (
     <html
@@ -168,13 +158,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <JsonLd data={siteLd()} />
         <ThemeProvider>
           {/* First in the tree so gtag is configured before any page's own
-              tracking effects run. Admins are staff: their clicks around the
-              console would only skew the numbers, so they are never tracked. */}
-          <GoogleTag measurementId={user?.role === "ADMIN" ? null : gaId} />
-          <Analytics
-            measurementId={user?.role === "ADMIN" ? null : gaId}
-            user={user ? { id: user.appUserId, role: user.role } : null}
-          />
+              tracking effects run. */}
+          <Suspense fallback={null}>
+            <SiteTracking />
+          </Suspense>
           <OfflineNotice />
           <ServiceWorkerRegister />
 
@@ -190,7 +177,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <nav className="flex items-center gap-1" aria-label="Main">
                 {/* The full link row from large screens; below that the links
                     live in the menu sheet so the header never wraps. */}
-                {[...NAV, ...roleLinks].map((item) => (
+                {PUBLIC_NAV.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
@@ -200,30 +187,16 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                   </Link>
                 ))}
 
-                {user ? (
-                  <UserMenu name={user.name} email={user.email} avatarUrl={user.avatarUrl} role={user.role} />
-                ) : (
-                  <>
-                    {/* Sign up is the quiet option, Sign in the button. */}
-                    <Link
-                      href="/sign-up"
-                      className="tap-44 hidden rounded-glam-sm px-3 py-1.5 text-sm font-semibold text-ink transition hover:text-accent-700 sm:inline-flex"
-                    >
-                      Sign up
-                    </Link>
-                    <Link
-                      href="/sign-in"
-                      className="tap-44 ml-1 inline-flex min-h-10 items-center rounded-full bg-metal px-4 text-sm font-bold text-metal-ink shadow-card transition hover:brightness-105"
-                    >
-                      Sign in
-                    </Link>
-                  </>
-                )}
+                <Suspense fallback={<HeaderAccountFallback />}>
+                  <HeaderAccount />
+                </Suspense>
 
                 <span className="hidden lg:inline-flex">
                   <ThemeToggle />
                 </span>
-                <MobileMenu links={[...NAV, ...roleLinks, { href: "/support", label: "Help & support" }]} signedIn={Boolean(user)} />
+                <Suspense fallback={<HeaderMobileMenuFallback />}>
+                  <HeaderMobileMenu />
+                </Suspense>
               </nav>
             </div>
           </header>

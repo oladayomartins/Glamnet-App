@@ -57,6 +57,11 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  experimental: {
+    // Client components import icons from the package root; without this the
+    // bundler can pull the whole icon set into the page's JavaScript.
+    optimizePackageImports: ["@phosphor-icons/react"],
+  },
   images: {
     remotePatterns: hostname
       ? [{ protocol: "https", hostname, pathname: "/**" }]

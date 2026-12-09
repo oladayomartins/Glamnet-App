@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 import { prisma } from "./prisma";
 import {
@@ -23,7 +24,9 @@ export async function getMarketingData() {
   const dayStart = startOfLocalDay(now);
   const dayEnd = addDays(dayStart, 1);
 
-  const [providers, services, hubs] = await Promise.all([
+  // The admin-managed lists are independent of the vendor queries, so they
+  // are asked for in the same round rather than after it.
+  const [providers, services, hubs, managed, configuredCities, hiddenCities] = await Promise.all([
     prisma.provider.findMany({
       where: { ...LISTED_VENDOR, isAcceptingWork: true },
       // Admin-featured vendors lead the rail.
@@ -108,6 +111,9 @@ export async function getMarketingData() {
         },
       },
     }),
+    listCategories(),
+    listCities(),
+    hiddenCityNames(),
   ]);
 
   // One tile per category, priced from the cheapest real service in it, so the
@@ -150,7 +156,6 @@ export async function getMarketingData() {
 
   // Only categories an admin has left visible, in the admin's order, with the
   // admin's tile photo when one is set.
-  const managed = await listCategories();
   const categories = managed
     .filter((category) => categoryMap.has(category.name))
     .map((category) => {
@@ -183,14 +188,14 @@ export async function getMarketingData() {
   // Every launch city is listed from day one; the counts grow as vendors there
   // go live, and a city off the list joins once it has a live vendor.
   const cities = cityTiles(
-    await listCities(),
+    configuredCities,
     hubs.map((hub) => ({
       city: hub.city,
       hubId: hub.id,
       sector: hub.sector,
       providerCount: hub._count.providers,
     })),
-    await hiddenCityNames(),
+    hiddenCities,
   );
 
   const ratings = providers.map((p) => p.rating);
@@ -260,3 +265,18 @@ export async function getMarketingData() {
     },
   };
 }
+
+/**
+ * {@link getMarketingData} shared across visitors for a minute.
+ *
+ * The home page is the busiest page on the site and the same for everyone,
+ * but this is its heaviest read — every listed vendor with their services and
+ * today's calendar. Without a cache, every single visit ran it afresh. A
+ * minute is short enough that a vendor going live, or switching off, shows up
+ * almost at once; a stale copy is served while a fresh one is fetched, so no
+ * visitor waits for the refresh.
+ */
+export const getCachedMarketingData = unstable_cache(getMarketingData, ["marketing-data"], {
+  revalidate: 60,
+  tags: ["marketing"],
+});

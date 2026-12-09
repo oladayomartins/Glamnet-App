@@ -50,15 +50,18 @@ export default async function ProviderPage({
   const viewer = await requireVendorPage(id, `/provider/${id}`);
   // Payouts whose PIN was never given release 24h after the appointment
   // (policy §4.3); do it now rather than wait for the nightly job.
-  if (viewer.providerId === id) await releaseDuePayoutsQuietly({ providerId: id });
-  const [rates, scheduledFees] = await Promise.all([currentFeeRates(), getScheduledFeeChange()]);
-
-  const [provider, today] = await Promise.all([
+  // Today's figures are read after that, so they include anything it released;
+  // everything else is asked for at the same time.
+  const [rates, scheduledFees, provider, today] = await Promise.all([
+    currentFeeRates(),
+    getScheduledFeeChange(),
     prisma.provider.findUnique({
       where: { id },
       include: { hub: { select: { name: true, sector: true } } },
     }),
-    getProviderToday(id),
+    (viewer.providerId === id ? releaseDuePayoutsQuietly({ providerId: id }) : Promise.resolve(0)).then(() =>
+      getProviderToday(id),
+    ),
   ]);
 
   if (!provider || !today) notFound();

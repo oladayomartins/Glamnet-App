@@ -530,6 +530,21 @@ model Booking {
   /// What the vendor receives at escrow release, tip included.
   providerPayoutMinor     Int     @default(0)
 
+  // --- Tip after the job ----------------------------------------------------
+  /// A tip the customer adds with their review, once the job is done. Paid
+  /// as its own card payment (Stripe Checkout), separate from the booking's
+  /// hold, and transferred to the vendor in full. Not part of tipMinor or
+  /// providerPayoutMinor, so refunds and disputes on the booking's charge
+  /// never reach it.
+  reviewTipMinor           Int       @default(0)
+  /// The amount on the open tip checkout, until Stripe says it's paid.
+  reviewTipPendingMinor    Int       @default(0)
+  reviewTipCheckoutId      String    @default("")
+  reviewTipPaymentIntentId String    @default("")
+  /// Empty while the tip waits for the vendor to be able to receive payouts.
+  reviewTipTransferId      String    @default("")
+  reviewTipPaidAt          DateTime?
+
   // --- Escrow (Directory §D, Flow 2) ---------------------------------------
   /// "NOT_STARTED" | "PENDING_AUTHORISATION" | "CARD_SAVED" | "AUTHORISED" |
   /// "AUTHORISATION_FAILED" | "ESCROW_RELEASED" | "VOIDED" | "REFUNDED" |

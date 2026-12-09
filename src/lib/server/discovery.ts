@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 import { prisma } from "./prisma";
 import {
@@ -187,3 +188,9 @@ export async function discoveryVendors(): Promise<
   ]);
   return { new: fresh, topRated: top, trending: busy };
 }
+
+/** {@link discoveryVendors} shared across home-page visits for a minute. */
+export const cachedDiscoveryVendors = unstable_cache(discoveryVendors, ["discovery-vendors"], {
+  revalidate: 60,
+  tags: ["marketing"],
+});
