@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { inSequence } from "./in-sequence";
 import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 import { prisma } from "./prisma";
 import {
@@ -177,14 +178,18 @@ export async function busyVendors(limit = 8): Promise<DiscoveryVendor[]> {
     .map((provider) => shape(provider, provider._count.bookings));
 }
 
-/** Everything the homepage needs, in one round of queries. */
+/**
+ * Everything the homepage needs. The rows are read one after another rather
+ * than together: this runs inside a cache rebuilt in the background, where
+ * parallel queries could take the whole connection pool (see inSequence).
+ */
 export async function discoveryVendors(): Promise<
   Partial<Record<DiscoveryRowKey, DiscoveryVendor[]>>
 > {
-  const [fresh, top, busy] = await Promise.all([
-    newVendors(),
-    topRatedVendors(),
-    busyVendors(),
+  const [fresh, top, busy] = await inSequence([
+    () => newVendors(),
+    () => topRatedVendors(),
+    () => busyVendors(),
   ]);
   return { new: fresh, topRated: top, trending: busy };
 }

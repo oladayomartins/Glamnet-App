@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { inSequence } from "./in-sequence";
 import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 import { prisma } from "./prisma";
 import {
@@ -24,10 +25,11 @@ export async function getMarketingData() {
   const dayStart = startOfLocalDay(now);
   const dayEnd = addDays(dayStart, 1);
 
-  // The admin-managed lists are independent of the vendor queries, so they
-  // are asked for in the same round rather than after it.
-  const [providers, services, hubs, managed, configuredCities, hiddenCities] = await Promise.all([
-    prisma.provider.findMany({
+  // One query at a time, not all at once: this runs inside a cache that is
+  // rebuilt in the background, and six parallel queries on top of the page's
+  // own could take the whole connection pool (see inSequence).
+  const [providers, services, hubs, managed, configuredCities, hiddenCities] = await inSequence([
+    () => prisma.provider.findMany({
       where: { ...LISTED_VENDOR, isAcceptingWork: true },
       // Admin-featured vendors lead the rail.
       orderBy: [{ isFeatured: "desc" }, { rating: "desc" }, { completedBookings: "desc" }],
@@ -82,7 +84,7 @@ export async function getMarketingData() {
         _count: { select: { bookings: { where: { rating: { not: null } } } } },
       },
     }),
-    prisma.service.findMany({
+    () => prisma.service.findMany({
       where: { isActive: true },
       select: {
         id: true,
@@ -94,7 +96,7 @@ export async function getMarketingData() {
         imageUrl: true,
       },
     }),
-    prisma.hub.findMany({
+    () => prisma.hub.findMany({
       select: {
         id: true,
         name: true,
@@ -111,9 +113,9 @@ export async function getMarketingData() {
         },
       },
     }),
-    listCategories(),
-    listCities(),
-    hiddenCityNames(),
+    () => listCategories(),
+    () => listCities(),
+    () => hiddenCityNames(),
   ]);
 
   // One tile per category, priced from the cheapest real service in it, so the
