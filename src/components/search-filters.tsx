@@ -24,6 +24,8 @@ export interface SearchFilterValues {
    * they picked somewhere else.
    */
   at: string;
+  /** The `sort` parameter, carried the same way as `at`. */
+  sort: string;
 }
 
 const PRICE_OPTIONS = [
@@ -98,6 +100,7 @@ export function SearchFilters({
     if (next.minRating) params.set("minRating", next.minRating);
     if (next.availableToday) params.set("availableToday", "1");
     if (next.tags.length > 0) params.set("tags", next.tags.join(","));
+    if (next.sort) params.set("sort", next.sort);
     router.push(`/search?${params.toString()}`);
   };
 

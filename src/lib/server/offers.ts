@@ -26,10 +26,14 @@ const HORIZON_DAYS = 7;
 export interface Offer {
   providerId: string;
   providerName: string;
+  /** Storefront handle, so a result can open the vendor's own page. */
+  slug: string | null;
   avatarUrl: string;
   rating: number;
   reviewCount: number;
   completedBookings: number;
+  /** Bookable services on the vendor's menu, the matched one included. */
+  serviceCount: number;
   hubId: string;
   city: string;
   sector: string;
@@ -134,6 +138,7 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
       select: {
         id: true,
         name: true,
+        slug: true,
         rating: true,
         completedBookings: true,
         avatarUrl: true,
@@ -240,10 +245,12 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
     offers.push({
       providerId: provider.id,
       providerName: provider.name,
+      slug: provider.slug,
       avatarUrl: provider.avatarUrl,
       rating: provider.rating,
       reviewCount: provider._count.bookings,
       completedBookings: provider.completedBookings,
+      serviceCount: offered.length,
       hubId: provider.hub.id,
       city: provider.hub.city,
       sector: provider.hub.sector,

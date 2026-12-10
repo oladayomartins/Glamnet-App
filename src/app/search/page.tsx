@@ -13,6 +13,8 @@ import { OfferList, type OfferRow } from "@/components/offer-list";
 import { SearchFilters } from "@/components/search-filters";
 import { TrackEvent } from "@/components/analytics";
 import { serviceItem } from "@/lib/analytics";
+import { listCategories } from "@/lib/server/categories";
+import { SORT_OPTIONS, parseSort, sortOffers } from "@/lib/domain/search-sort";
 
 export const dynamic = "force-dynamic";
 
@@ -53,10 +55,9 @@ const SPONSORED_SEARCH_SLOTS = 3;
  * engine the booking uses, so a row inside the emergency window shows its
  * surcharge here rather than surprising the customer at checkout.
  *
- * Choosing a row still opens the builder rather than assigning that vendor.
- * Search feeds the broadcast; it does not replace it — the customer gets the
- * top-five broadcast, not a direct assignment to whoever they tapped, which is
- * what the matching engine guarantees and what the profile page says too.
+ * Each result is also a listing, as on any marketplace: the vendor's photo and
+ * name open their storefront (portfolio, reviews, full menu), and the time and
+ * price on the right book that exact slot in one tap.
  */
 export default async function SearchPage({
   searchParams,
@@ -70,6 +71,7 @@ export default async function SearchPage({
     date?: string;
     at?: string;
     tags?: string;
+    sort?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -83,8 +85,9 @@ export default async function SearchPage({
   // Repeated as one comma-separated parameter so a filtered search stays a
   // link someone can send.
   const tags = (params.tags ?? "").split(",").filter(Boolean);
+  const sort = parseSort(params.sort);
 
-  const [offers, areas, promoted, unverifiedAll] = await Promise.all([
+  const [offers, areas, promoted, unverifiedAll, categories] = await Promise.all([
     searchOffers({
       query: q,
       location,
@@ -98,6 +101,7 @@ export default async function SearchPage({
     searchableAreas(),
     promotedProviderIds("SEARCH_TOP"),
     searchUnverifiedVendors({ query: q, location, amenities: tags }),
+    listCategories(),
   ]);
   // Prices are the vendor's "from" price, so the price cap still applies.
   // Times aren't known here — they're picked on the vendor's own page.
@@ -113,14 +117,21 @@ export default async function SearchPage({
       SPONSORED_SEARCH_SLOTS,
     ),
   );
+  // Sponsored placements stay on top whatever the sort; the customer's
+  // chosen order applies to everyone else.
   const ordered = [
     ...offers.filter((offer) => sponsoredIds.has(offer.providerId)),
-    ...offers.filter((offer) => !sponsoredIds.has(offer.providerId)),
+    ...sortOffers(
+      offers.filter((offer) => !sponsoredIds.has(offer.providerId)),
+      sort,
+    ),
   ];
 
   const rows: OfferRow[] = ordered.map((offer) => ({
     providerId: offer.providerId,
     providerName: offer.providerName,
+    slug: offer.slug,
+    serviceCount: offer.serviceCount,
     avatarUrl: offer.avatarUrl,
     rating: offer.rating,
     reviewCount: offer.reviewCount,
@@ -147,6 +158,28 @@ export default async function SearchPage({
   // One key per distinct result set, so refreshing the same search is not a
   // second search.
   const searchKey = JSON.stringify([q, location, maxPrice, minRating, availableToday, date, at]);
+
+  // Every link on the page that changes one thing keeps the rest of the search.
+  const searchHref = (change: Record<string, string>) => {
+    const next = new URLSearchParams();
+    const current: Record<string, string> = {
+      q,
+      location,
+      date,
+      at,
+      maxPrice,
+      minRating,
+      availableToday: availableToday ? "1" : "",
+      tags: tags.join(","),
+      sort: sort === "soonest" ? "" : sort,
+      ...change,
+    };
+    for (const [key, value] of Object.entries(current)) if (value) next.set(key, value);
+    const query = next.toString();
+    return query ? `/search?${query}` : "/search";
+  };
+  const activeCategory = categories.find((category) => category.name.toLowerCase() === q.trim().toLowerCase());
+  const sortLabel = SORT_OPTIONS.find((option) => option.value === sort)?.label.toLowerCase() ?? "soonest";
 
   return (
     <div data-page-width="wide">
@@ -180,22 +213,75 @@ export default async function SearchPage({
       ) : null}
       <div className="mb-4">
         <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">
-          {q ? `“${q}”` : "All vendors"}
-          {location ? ` in ${location}` : ""}
+          {q ? `“${q}”` : "Beauty vendors"}
+          {location ? ` in ${location}` : " near you"}
         </h1>
         <p className="mt-1 text-[15px] text-ink-muted" data-numeric>
-          {rows.length} {rows.length === 1 ? "provider" : "providers"} can take
-          this work, soonest first
+          {rows.length} verified {rows.length === 1 ? "vendor" : "vendors"}
+          {q ? " offering this" : " taking bookings"}
+          {rows.length > 1 ? ` · sorted by ${sortLabel}` : ""}
           {sponsoredIds.size > 0 ? " · Sponsored vendors pay to be shown at the top" : ""}
         </p>
       </div>
 
+      {/* Browse by category, as on any marketplace: the way in for a
+          customer who knows the kind of work but not the word for it. */}
+      {categories.length > 0 ? (
+        <nav aria-label="Categories" className="-mx-4 mb-3 overflow-x-auto px-4">
+          <ul className="flex w-max gap-2">
+            <li>
+              <Link
+                href={searchHref({ q: "" })}
+                aria-current={!q ? "page" : undefined}
+                className={categoryChipClass(!q)}
+              >
+                All
+              </Link>
+            </li>
+            {categories.map((category) => {
+              const on = activeCategory?.slug === category.slug;
+              return (
+                <li key={category.slug}>
+                  <Link
+                    href={searchHref({ q: category.name })}
+                    aria-current={on ? "page" : undefined}
+                    className={categoryChipClass(on)}
+                  >
+                    {category.emoji ? <span aria-hidden>{category.emoji}</span> : null}
+                    {category.name}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      ) : null}
+
       <SearchFilters
         cities={cities}
-        initial={{ q, location, when: date, at, tags, maxPrice, minRating, availableToday }}
+        initial={{ q, location, when: date, at, tags, maxPrice, minRating, availableToday, sort: sort === "soonest" ? "" : sort }}
       />
 
       <div className="pt-5">
+        {rows.length > 1 ? (
+          <nav aria-label="Sort results" className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-ink-muted">Sort by</span>
+            {SORT_OPTIONS.map((option) => (
+              <Link
+                key={option.value}
+                href={searchHref({ sort: option.value === "soonest" ? "" : option.value })}
+                aria-current={sort === option.value ? "true" : undefined}
+                className={`inline-flex min-h-9 items-center rounded-full px-3 font-medium transition duration-[180ms] ease-glam ${
+                  sort === option.value
+                    ? "bg-ink text-canvas"
+                    : "text-ink-muted ring-1 ring-line hover:text-ink"
+                }`}
+              >
+                {option.label}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         {rows.length === 0 && unverified.length > 0 ? (
           <p className="text-[15px] text-ink-muted">
             No verified vendor matches{q ? ` “${q}”` : ""}
@@ -243,6 +329,12 @@ export default async function SearchPage({
       </div>
     </div>
   );
+}
+
+function categoryChipClass(on: boolean) {
+  return `inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition duration-[180ms] ease-glam ${
+    on ? "border-accent-500 bg-accent-100/40 text-ink" : "border-line bg-surface text-ink-muted hover:border-accent-500/60 hover:text-ink"
+  }`;
 }
 
 /**
