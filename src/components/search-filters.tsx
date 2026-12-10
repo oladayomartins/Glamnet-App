@@ -3,10 +3,11 @@
 import { useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { FunnelSimple, X } from "@phosphor-icons/react";
+import { Crosshair, FunnelSimple, X } from "@phosphor-icons/react";
 import { Button } from "@/components/ui";
 import { whenOptions } from "@/lib/domain/when-options";
 import { VENDOR_AMENITIES } from "@/lib/domain/vendor-tags";
+import { RADIUS_OPTIONS, SORT_OPTIONS } from "@/lib/domain/search-sort";
 
 export interface SearchFilterValues {
   q: string;
@@ -24,8 +25,10 @@ export interface SearchFilterValues {
    * they picked somewhere else.
    */
   at: string;
-  /** The `sort` parameter, carried the same way as `at`. */
+  /** The `sort` parameter; "" is the default, best match. */
   sort: string;
+  /** The `radius` parameter in miles; "" for any distance. */
+  radius: string;
 }
 
 const PRICE_OPTIONS = [
@@ -55,13 +58,18 @@ const RATING_OPTIONS = [
 export function SearchFilters({
   cities,
   initial,
+  hasPlace,
 }: {
   cities: string[];
   initial: SearchFilterValues;
+  /** Whether the search is by postcode, so distance means something. */
+  hasPlace: boolean;
 }) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState("");
 
   // The URL is the source of truth: a back navigation, or a link carrying
   // different parameters, has to win over whatever is sitting in the inputs.
@@ -80,6 +88,7 @@ export function SearchFilters({
     initial.maxPrice,
     initial.minRating,
     initial.availableToday ? "1" : "",
+    initial.radius,
     ...initial.tags,
   ].filter(Boolean).length;
 
@@ -101,6 +110,8 @@ export function SearchFilters({
     if (next.availableToday) params.set("availableToday", "1");
     if (next.tags.length > 0) params.set("tags", next.tags.join(","));
     if (next.sort) params.set("sort", next.sort);
+    // A radius only means something around a postcode.
+    if (next.radius && next.location) params.set("radius", next.radius);
     router.push(`/search?${params.toString()}`);
   };
 
@@ -122,6 +133,43 @@ export function SearchFilters({
     ...(values.location && !isCity ? [{ value: values.location, label: `Near ${values.location.toUpperCase()}` }] : []),
     ...cities.map((city) => ({ value: city, label: city })),
   ];
+
+  // "Near me": the browser's location, turned into the nearest postcode by
+  // the same lookup the booking form uses. The coordinates are not stored;
+  // only the postcode goes into the URL, and results then come nearest first.
+  const nearMe = () => {
+    setLocateError("");
+    if (!navigator.geolocation) {
+      setLocateError("This browser can't share your location. Pick an area instead.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        try {
+          const response = await fetch(`/api/geo/reverse?lat=${coords.latitude}&lng=${coords.longitude}`);
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error?.message);
+          const place: { postcode: string | null; outcode: string } = payload.place;
+          apply({ ...values, location: place.postcode ?? place.outcode, radius: "", sort: values.sort || "distance" });
+        } catch (cause) {
+          setLocateError(cause instanceof Error && cause.message ? cause.message : "We couldn't find where you are.");
+        } finally {
+          setLocating(false);
+        }
+      },
+      () => {
+        setLocating(false);
+        setLocateError("Location is switched off. Pick an area instead.");
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
+    );
+  };
+
+  const sortOptions = SORT_OPTIONS.filter((option) => hasPlace || !option.needsPlace).map((option) => ({
+    value: option.value === "relevance" ? "" : option.value,
+    label: `Sort: ${option.label}`,
+  }));
 
   const controls = (
     <>
@@ -156,8 +204,37 @@ export function SearchFilters({
       <Select
         label="Where"
         value={values.location}
-        onChange={(location) => apply({ ...values, location })}
+        // A new area starts with no radius: "within 1 mile" of somewhere else
+        // is a different question.
+        onChange={(location) => apply({ ...values, location, radius: "" })}
         options={whereOptions}
+      />
+
+      <button
+        type="button"
+        onClick={nearMe}
+        disabled={locating}
+        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm font-medium text-ink transition duration-[180ms] ease-glam hover:border-accent-500/60 disabled:opacity-60"
+      >
+        <Crosshair size={15} weight="light" aria-hidden />
+        {locating ? "Finding you…" : "Near me"}
+      </button>
+
+      {/* Only offered once there is a postcode to measure from. */}
+      {hasPlace ? (
+        <Select
+          label="Distance"
+          value={values.radius}
+          onChange={(radius) => apply({ ...values, radius })}
+          options={[...RADIUS_OPTIONS]}
+        />
+      ) : null}
+
+      <Select
+        label="Sort by"
+        value={values.sort}
+        onChange={(sort) => apply({ ...values, sort })}
+        options={sortOptions}
       />
 
       <Select
@@ -221,6 +298,12 @@ export function SearchFilters({
     <div className="sticky top-[61px] z-10 -mx-4 border-b border-line bg-canvas/92 px-4 py-3 backdrop-blur">
       {/* Wide: the controls are the bar. */}
       <div className="hidden flex-wrap items-center gap-2 sm:flex">{controls}</div>
+
+      {locateError ? (
+        <p role="alert" className="mt-2 text-sm text-emergency-ink">
+          {locateError}
+        </p>
+      ) : null}
 
       {/* Narrow: one button, with what is applied counted on it. */}
       <div className="flex items-center gap-2 sm:hidden">

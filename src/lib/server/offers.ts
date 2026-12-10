@@ -16,7 +16,7 @@ import type { BasketLine } from "@/lib/domain/types";
 import { CALENDAR_HOLDING_STATUSES } from "./schedules";
 import { getActiveEmergencyConfig } from "./emergency-config";
 import { lookupPlace } from "./geo";
-import { BROADCAST_RADIUS_KM, boundingBox, distanceKm, outwardCode } from "@/lib/domain/postcode";
+import { BROADCAST_RADIUS_KM, boundingBox, distanceKm, byDistance, milesToKm, outwardCode, type LatLng } from "@/lib/domain/postcode";
 import { matchServices } from "@/lib/domain/service-search";
 import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 
@@ -34,6 +34,13 @@ export interface Offer {
   completedBookings: number;
   /** Bookable services on the vendor's menu, the matched one included. */
   serviceCount: number;
+  /**
+   * How far the vendor is from the place searched, in km, or null when the
+   * search wasn't by postcode (a town name has no single point to measure from).
+   */
+  distanceKm: number | null;
+  /** How well the matched service answers the query; 0 with no query. */
+  relevance: number;
   hubId: string;
   city: string;
   sector: string;
@@ -88,6 +95,33 @@ export interface OfferQuery {
    * so a stale link cannot silently return nothing.
    */
   amenities?: string[];
+  /**
+   * Only vendors within this many miles of the searched postcode. Ignored
+   * without a postcode, and capped at the broadcast radius, which is already
+   * the furthest a postcode search reaches.
+   */
+  radiusMiles?: number;
+}
+
+/** The reach of a search, in km: the customer's radius, never past the broadcast's. */
+function reachKm(radiusMiles: number | undefined): number {
+  return radiusMiles && radiusMiles > 0 ? Math.min(milesToKm(radiusMiles), BROADCAST_RADIUS_KM) : BROADCAST_RADIUS_KM;
+}
+
+/** The vendor's own point if they set one, else their hub's. */
+function vendorPoint(provider: {
+  latitude: number | null;
+  longitude: number | null;
+  hub: { latitude: number | null; longitude: number | null };
+}): LatLng | null {
+  const lat = provider.latitude ?? provider.hub.latitude;
+  const lng = provider.longitude ?? provider.hub.longitude;
+  return lat !== null && lng !== null ? { lat, lng } : null;
+}
+
+function distanceFrom(place: Place | null, provider: Parameters<typeof vendorPoint>[0]): number | null {
+  const point = place ? vendorPoint(provider) : null;
+  return place && point ? distanceKm(place, point) : null;
 }
 
 /**
@@ -123,13 +157,14 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
     : parseDay(filters.date);
   const wanted = requestedAt ?? requestedDay;
   const floor = wanted && wanted > now ? wanted : now;
+  const reach = reachKm(filters.radiusMiles);
 
   const [providers, config] = await Promise.all([
     prisma.provider.findMany({
       where: {
         approvalStatus: "APPROVED",
         isAcceptingWork: true,
-        ...locationWhere(location, place),
+        ...locationWhere(location, place, reach),
         ...(filters.minRating ? { rating: { gte: filters.minRating } } : {}),
         ...(wantedAmenities.length > 0
           ? { amenities: { hasEvery: wantedAmenities } }
@@ -183,7 +218,7 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
   const offers: Offer[] = [];
 
   for (const provider of providers) {
-    if (!withinReach(place, provider)) continue;
+    if (!withinReach(place, provider, reach)) continue;
     const offered = provider.services
       .map((link) => link.service)
       .filter((service) => service.isActive && service.kind !== "ADDON");
@@ -191,8 +226,9 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
     // What the customer asked for, or — with no query — the cheapest thing
     // this vendor does, so a bare search still shows a real offer rather
     // than an arbitrary one.
-    const service = bestService(query, offered, provider.name);
-    if (!service) continue;
+    const match = bestMatch(query, offered, provider.name);
+    if (!match) continue;
+    const service = match.service;
 
     const schedule: ProviderSchedule = {
       providerId: provider.id,
@@ -251,6 +287,8 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
       reviewCount: provider._count.bookings,
       completedBookings: provider.completedBookings,
       serviceCount: offered.length,
+      distanceKm: distanceFrom(place, provider),
+      relevance: match.score,
       hubId: provider.hub.id,
       city: provider.hub.city,
       sector: provider.hub.sector,
@@ -287,9 +325,9 @@ type Place = NonNullable<Awaited<ReturnType<typeof lookupPlace>>>;
  * Where a search looks. A postcode (or outward code) searches by distance,
  * anywhere in the UK; anything else is matched as a town name.
  */
-function locationWhere(location: string, place: Place | null) {
+function locationWhere(location: string, place: Place | null, radiusKm = BROADCAST_RADIUS_KM) {
   if (place) {
-    const box = boundingBox(place, BROADCAST_RADIUS_KM);
+    const box = boundingBox(place, radiusKm);
     return {
       OR: [
         { latitude: { gte: box.minLat, lte: box.maxLat }, longitude: { gte: box.minLng, lte: box.maxLng } },
@@ -317,13 +355,11 @@ function locationWhere(location: string, place: Place | null) {
 function withinReach(
   place: Place | null,
   provider: { latitude: number | null; longitude: number | null; hub: { sector: string; latitude: number | null; longitude: number | null } },
+  radiusKm = BROADCAST_RADIUS_KM,
 ): boolean {
   if (!place) return true;
-  const lat = provider.latitude ?? provider.hub.latitude;
-  const lng = provider.longitude ?? provider.hub.longitude;
-  return lat !== null && lng !== null
-    ? distanceKm(place, { lat, lng }) <= BROADCAST_RADIUS_KM
-    : provider.hub.sector === place.outcode;
+  const point = vendorPoint(provider);
+  return point ? distanceKm(place, point) <= radiusKm : provider.hub.sector === place.outcode;
 }
 
 interface SearchableService {
@@ -345,15 +381,28 @@ interface SearchableService {
  * tie; with no query, the cheapest thing they do.
  */
 export function bestService<T extends SearchableService>(query: string, offered: T[], providerName: string): T | null {
+  return bestMatch(query, offered, providerName)?.service ?? null;
+}
+
+/**
+ * bestService, with how strongly it matched: the search scorer's score, 1 for
+ * a literal match of the phrase, 0.5 when only the vendor's name matched, and
+ * 0 with no query. "Best match" ordering sorts on it.
+ */
+export function bestMatch<T extends SearchableService>(
+  query: string,
+  offered: T[],
+  providerName: string,
+): { service: T; score: number } | null {
   if (offered.length === 0) return null;
   const cheapest = (list: T[]) => list.reduce((best, next) => (next.priceMinor < best.priceMinor ? next : best));
   const needle = query.trim().toLowerCase();
-  if (!needle) return cheapest(offered);
+  if (!needle) return { service: cheapest(offered), score: 0 };
 
   const scored = matchServices(needle, offered, offered.length);
   if (scored.length > 0) {
     const top = scored[0].score;
-    return cheapest(scored.filter((match) => match.score === top).map((match) => match.service));
+    return { service: cheapest(scored.filter((match) => match.score === top).map((match) => match.service)), score: top };
   }
   const literal = offered.filter(
     (service) =>
@@ -361,8 +410,8 @@ export function bestService<T extends SearchableService>(query: string, offered:
       service.description.toLowerCase().includes(needle) ||
       service.category.toLowerCase().includes(needle),
   );
-  if (literal.length > 0) return cheapest(literal);
-  return providerName.toLowerCase().includes(needle) ? cheapest(offered) : null;
+  if (literal.length > 0) return { service: cheapest(literal), score: 1 };
+  return providerName.toLowerCase().includes(needle) ? { service: cheapest(offered), score: 0.5 } : null;
 }
 
 /** A listed vendor who isn't verified yet, matched to a search. */
@@ -375,6 +424,8 @@ export interface UnverifiedMatch {
   sector: string;
   serviceName: string;
   fromMinor: number;
+  /** As Offer.distanceKm. */
+  distanceKm: number | null;
 }
 
 /**
@@ -386,11 +437,12 @@ export interface UnverifiedMatch {
  * shown with their "Not verified" badge — so a search in their area for
  * what they do still finds them.
  */
-export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" | "location" | "amenities">): Promise<UnverifiedMatch[]> {
+export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" | "location" | "amenities" | "radiusMiles">): Promise<UnverifiedMatch[]> {
   const query = filters.query?.trim() ?? "";
   const location = filters.location?.trim() ?? "";
   const place = location && outwardCode(location) ? await lookupPlace(location) : null;
   const wantedAmenities = normaliseAmenities(filters.amenities ?? []);
+  const reach = reachKm(filters.radiusMiles);
 
   const providers = await prisma.provider.findMany({
     where: {
@@ -398,7 +450,7 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
       approvalStatus: "PENDING",
       isAcceptingWork: true,
       slug: { not: null },
-      ...locationWhere(location, place),
+      ...locationWhere(location, place, reach),
       ...(wantedAmenities.length > 0 ? { amenities: { hasEvery: wantedAmenities } } : {}),
     },
     select: {
@@ -424,7 +476,7 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
 
   const matches: UnverifiedMatch[] = [];
   for (const provider of providers) {
-    if (!withinReach(place, provider)) continue;
+    if (!withinReach(place, provider, reach)) continue;
     // The vendor's own price where they set one: they're booked directly.
     const offered = provider.services
       .filter((link) => link.service.isActive && link.service.kind !== "ADDON")
@@ -440,9 +492,13 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
       sector: provider.workspaceSector || provider.hub.sector,
       serviceName: service.name,
       fromMinor: service.priceMinor,
+      distanceKm: distanceFrom(place, provider),
     });
   }
-  return matches.sort((a, b) => a.fromMinor - b.fromMinor).slice(0, 12);
+  // Nearest first when the search had a point to measure from, else cheapest.
+  return matches
+    .sort((a, b) => byDistance(a.distanceKm, b.distanceKm) || a.fromMinor - b.fromMinor)
+    .slice(0, 12);
 }
 
 /**

@@ -14,7 +14,8 @@ import { SearchFilters } from "@/components/search-filters";
 import { TrackEvent } from "@/components/analytics";
 import { serviceItem } from "@/lib/analytics";
 import { listCategories } from "@/lib/server/categories";
-import { SORT_OPTIONS, parseSort, sortOffers } from "@/lib/domain/search-sort";
+import { DEFAULT_SORT, SORT_OPTIONS, formatDistanceAway, parseRadius, parseSort, sortOffers } from "@/lib/domain/search-sort";
+import { outwardCode } from "@/lib/domain/postcode";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,7 @@ export default async function SearchPage({
     at?: string;
     tags?: string;
     sort?: string;
+    radius?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -85,7 +87,12 @@ export default async function SearchPage({
   // Repeated as one comma-separated parameter so a filtered search stays a
   // link someone can send.
   const tags = (params.tags ?? "").split(",").filter(Boolean);
-  const sort = parseSort(params.sort);
+  // Distance needs a point to measure from, which only a postcode gives —
+  // a town name covers too much ground to say how far anyone is.
+  const hasPlace = Boolean(location && outwardCode(location));
+  const radiusMiles = hasPlace ? parseRadius(params.radius) : undefined;
+  const requestedSort = parseSort(params.sort);
+  const sort = requestedSort === "distance" && !hasPlace ? "soonest" : requestedSort;
 
   const [offers, areas, promoted, unverifiedAll, categories] = await Promise.all([
     searchOffers({
@@ -97,10 +104,11 @@ export default async function SearchPage({
       date: date || undefined,
       at: at || undefined,
       amenities: tags,
+      radiusMiles,
     }),
     searchableAreas(),
     promotedProviderIds("SEARCH_TOP"),
-    searchUnverifiedVendors({ query: q, location, amenities: tags }),
+    searchUnverifiedVendors({ query: q, location, amenities: tags, radiusMiles }),
     listCategories(),
   ]);
   // Prices are the vendor's "from" price, so the price cap still applies.
@@ -132,6 +140,7 @@ export default async function SearchPage({
     providerName: offer.providerName,
     slug: offer.slug,
     serviceCount: offer.serviceCount,
+    distanceLabel: offer.distanceKm === null ? null : formatDistanceAway(offer.distanceKm),
     avatarUrl: offer.avatarUrl,
     rating: offer.rating,
     reviewCount: offer.reviewCount,
@@ -157,7 +166,7 @@ export default async function SearchPage({
 
   // One key per distinct result set, so refreshing the same search is not a
   // second search.
-  const searchKey = JSON.stringify([q, location, maxPrice, minRating, availableToday, date, at]);
+  const searchKey = JSON.stringify([q, location, maxPrice, minRating, availableToday, date, at, radiusMiles]);
 
   // Every link on the page that changes one thing keeps the rest of the search.
   const searchHref = (change: Record<string, string>) => {
@@ -171,7 +180,8 @@ export default async function SearchPage({
       minRating,
       availableToday: availableToday ? "1" : "",
       tags: tags.join(","),
-      sort: sort === "soonest" ? "" : sort,
+      radius: radiusMiles ? String(radiusMiles) : "",
+      sort: requestedSort === DEFAULT_SORT ? "" : requestedSort,
       ...change,
     };
     for (const [key, value] of Object.entries(current)) if (value) next.set(key, value);
@@ -179,7 +189,7 @@ export default async function SearchPage({
     return query ? `/search?${query}` : "/search";
   };
   const activeCategory = categories.find((category) => category.name.toLowerCase() === q.trim().toLowerCase());
-  const sortLabel = SORT_OPTIONS.find((option) => option.value === sort)?.label.toLowerCase() ?? "soonest";
+  const sortLabel = SORT_OPTIONS.find((option) => option.value === sort)?.label.toLowerCase() ?? "best match";
 
   return (
     <div data-page-width="wide">
@@ -259,29 +269,22 @@ export default async function SearchPage({
 
       <SearchFilters
         cities={cities}
-        initial={{ q, location, when: date, at, tags, maxPrice, minRating, availableToday, sort: sort === "soonest" ? "" : sort }}
+        hasPlace={hasPlace}
+        initial={{
+          q,
+          location,
+          when: date,
+          at,
+          tags,
+          maxPrice,
+          minRating,
+          availableToday,
+          radius: radiusMiles ? String(radiusMiles) : "",
+          sort: sort === DEFAULT_SORT ? "" : sort,
+        }}
       />
 
       <div className="pt-5">
-        {rows.length > 1 ? (
-          <nav aria-label="Sort results" className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-ink-muted">Sort by</span>
-            {SORT_OPTIONS.map((option) => (
-              <Link
-                key={option.value}
-                href={searchHref({ sort: option.value === "soonest" ? "" : option.value })}
-                aria-current={sort === option.value ? "true" : undefined}
-                className={`inline-flex min-h-9 items-center rounded-full px-3 font-medium transition duration-[180ms] ease-glam ${
-                  sort === option.value
-                    ? "bg-ink text-canvas"
-                    : "text-ink-muted ring-1 ring-line hover:text-ink"
-                }`}
-              >
-                {option.label}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
         {rows.length === 0 && unverified.length > 0 ? (
           <p className="text-[15px] text-ink-muted">
             No verified vendor matches{q ? ` “${q}”` : ""}
@@ -292,7 +295,14 @@ export default async function SearchPage({
             icon={<MapPinArea size={24} weight="light" />}
             title={location ? "Nobody covers that yet" : "Nobody offers that yet"}
             action={
-              nearest ? (
+              radiusMiles ? (
+                <Link
+                  href={searchHref({ radius: "" })}
+                  className="inline-flex min-h-11 items-center rounded-full bg-metal px-6 text-sm font-bold text-metal-ink active:scale-[0.98]"
+                >
+                  Search further away
+                </Link>
+              ) : nearest ? (
                 <Link
                   // Keep what they searched for: the area changes, the service doesn't.
                   href={`/search?${new URLSearchParams({ ...(q ? { q } : {}), location: nearest.city }).toString()}`}
@@ -318,7 +328,7 @@ export default async function SearchPage({
             }
           >
             No vetted provider matches{q ? ` “${q}”` : ""}
-            {location ? ` in ${location}` : ""} with these filters.
+            {location ? ` ${radiusMiles ? `within ${radiusMiles} ${radiusMiles === 1 ? "mile" : "miles"} of` : "in"} ${location}` : ""} with these filters.
             {nearest ? ` ${nearest.city} is the nearest sector we cover.` : ""}
           </EmptyState>
         ) : (
@@ -379,6 +389,9 @@ function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {
                 </span>
                 <span className="block truncate text-sm text-ink">{vendor.serviceName}</span>
                 <span className="block truncate text-xs text-ink-muted">
+                  {vendor.distanceKm !== null ? (
+                    <span data-numeric>{formatDistanceAway(vendor.distanceKm)} · </span>
+                  ) : null}
                   {vendor.city} · {vendor.sector} · from <span data-numeric>{formatMoney(vendor.fromMinor)}</span>
                 </span>
               </span>

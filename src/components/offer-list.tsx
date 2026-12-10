@@ -14,6 +14,8 @@ export interface OfferRow {
   slug?: string | null;
   /** Bookable services on the vendor's menu, the shown one included. */
   serviceCount?: number;
+  /** "1.5 mi away", or null when the search had no postcode to measure from. */
+  distanceLabel?: string | null;
   avatarUrl: string;
   rating: number;
   reviewCount: number;
@@ -117,6 +119,11 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
                 <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
                   <span className="flex items-center gap-1">
                     <MapPin size={11} weight="light" aria-hidden />
+                    {offer.distanceLabel ? (
+                      <span data-numeric className="font-semibold text-ink">
+                        {offer.distanceLabel} ·
+                      </span>
+                    ) : null}
                     {offer.city} · {offer.sector}
                   </span>
                   <span aria-hidden>·</span>
