@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { uk, ukAt } from "@/lib/domain/__tests__/uk-clock";
-import { bestService, compareOffers, earliestStart } from "@/lib/server/offers";
+import { bestService, compareOffers, earliestStart, otherServices } from "@/lib/server/offers";
 import type { ProviderSchedule, WorkingWindow } from "@/lib/domain/availability";
 
 const local = uk;
@@ -121,5 +121,28 @@ describe("bestService", () => {
 
   it("offers the cheapest service for an empty query", () => {
     expect(bestService("", menu, "Ada")?.id).toBe("gt");
+  });
+});
+
+describe("otherServices", () => {
+  const menu = [
+    { id: "kb", name: "Knotless Braids", description: "", category: "Afro & Textured", priceMinor: 12_000, durationMinutes: 300 },
+    { id: "fb", name: "Fulani / Tribal Braids", description: "", category: "Afro & Textured", priceMinor: 9_000, durationMinutes: 240 },
+    { id: "gm", name: "Gel Manicure", description: "", category: "Manicures & Pedicures", priceMinor: 3_000, durationMinutes: 60 },
+    { id: "gt", name: "Gele Tie", description: "", category: "MUA Glam & Asian Bridal", priceMinor: 2_500, durationMinutes: 30 },
+  ];
+
+  it("leaves out the service already shown and lists the cheapest first", () => {
+    expect(otherServices("", menu, "gt").map((s) => s.id)).toEqual(["gm", "fb", "kb"]);
+  });
+
+  it("puts what also answers the search first", () => {
+    expect(otherServices("braids", menu, "fb").map((s) => s.id)).toEqual(["kb", "gt", "gm"]);
+  });
+
+  it("stops at the limit and carries the menu price", () => {
+    const [first, ...rest] = otherServices("", menu, "kb", 2);
+    expect(rest).toHaveLength(1);
+    expect(first).toEqual({ id: "gt", name: "Gele Tie", fromMinor: 2_500, durationMinutes: 30 });
   });
 });

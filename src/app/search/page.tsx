@@ -10,6 +10,7 @@ import { promotedProviderIds } from "@/lib/server/promotions";
 import { rotate } from "@/lib/domain/promotions";
 import { EmptyState } from "@/components/ui";
 import { OfferList, type OfferRow } from "@/components/offer-list";
+import { MenuPreview } from "@/components/menu-preview";
 import { SearchFilters } from "@/components/search-filters";
 import { TrackEvent } from "@/components/analytics";
 import { serviceItem } from "@/lib/analytics";
@@ -140,6 +141,7 @@ export default async function SearchPage({
     providerName: offer.providerName,
     slug: offer.slug,
     serviceCount: offer.serviceCount,
+    otherServices: offer.otherServices,
     distanceLabel: offer.distanceKm === null ? null : formatDistanceAway(offer.distanceKm),
     avatarUrl: offer.avatarUrl,
     rating: offer.rating,
@@ -364,11 +366,11 @@ function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {
       </p>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {vendors.map((vendor) => (
-          <li key={vendor.providerId}>
-            <Link
-              href={`/pro/${vendor.slug}?via=directory`}
-              className="flex items-center gap-3 rounded-glam border border-line bg-surface p-3 transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-accent-500/60 hover:shadow-card"
-            >
+          <li
+            key={vendor.providerId}
+            className="rounded-glam border border-line bg-surface p-3 transition duration-[180ms] ease-glam hover:border-accent-500/60 hover:shadow-card"
+          >
+            <Link href={`/pro/${vendor.slug}?via=directory`} className="flex items-center gap-3">
               {vendor.avatarUrl ? (
                 <GlamImage
                   src={vendor.avatarUrl}
@@ -396,6 +398,15 @@ function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {
                 </span>
               </span>
             </Link>
+            {vendor.otherServices.length > 0 ? (
+              <div className="mt-3 border-t border-line pt-3">
+                <MenuPreview
+                  slug={vendor.slug}
+                  services={vendor.otherServices}
+                  moreCount={Math.max(0, vendor.serviceCount - 1 - vendor.otherServices.length)}
+                />
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>
