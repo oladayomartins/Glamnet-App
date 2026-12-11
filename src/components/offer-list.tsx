@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Lightning, MapPin, Star } from "@phosphor-icons/react";
 import { GlamImage } from "@/components/glam-image";
@@ -9,6 +10,12 @@ import { formatCustomerDayTime, formatDuration, formatMoney } from "@/lib/format
 export interface OfferRow {
   providerId: string;
   providerName: string;
+  /** Storefront handle; null hides the profile link. */
+  slug?: string | null;
+  /** Bookable services on the vendor's menu, the shown one included. */
+  serviceCount?: number;
+  /** "1.5 mi away", or null when the search had no postcode to measure from. */
+  distanceLabel?: string | null;
   avatarUrl: string;
   rating: number;
   reviewCount: number;
@@ -31,10 +38,10 @@ export interface OfferRow {
 /**
  * The results list (§C-02), as a set of offers to choose between.
  *
- * Modelled on picking a ride rather than browsing a directory: each row is one
- * person, one real start time and the price that time actually costs, and the
- * list is sorted by who can come soonest. Choosing is one tap, and the choice
- * stays visible in a bar at the bottom until it is confirmed.
+ * Each row is a marketplace listing with a bookable slot attached: the vendor
+ * side opens their storefront to look around first, and the slot side picks
+ * that person, that real start time and the price it actually costs. The
+ * choice stays visible in a bar at the bottom until it is confirmed.
  *
  * The prices are not estimates. Each came from the same pricing engine the
  * booking uses, at that row's own start time, so a row inside the emergency
@@ -69,87 +76,107 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
         {offers.map((offer) => {
           const isSelected = offer.providerId === selectedId;
           const isEmergency = offer.bookingType === "EMERGENCY";
+          const profileHref = offer.slug ? `/pro/${offer.slug}?via=directory` : null;
+          const moreServices = Math.max(0, (offer.serviceCount ?? 1) - 1);
+
+          const details = (
+            <>
+              <GlamImage
+                src={offer.avatarUrl}
+                alt=""
+                width={128}
+                height={128}
+                className="h-14 w-14 shrink-0 rounded-glam-sm object-cover sm:h-16 sm:w-16"
+              />
+
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-[15px] font-bold text-ink group-hover:underline">
+                    {offer.providerName}
+                  </span>
+                  {offer.sponsored ? (
+                    <span className="rounded-full bg-sunken px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted ring-1 ring-line">
+                      Sponsored
+                    </span>
+                  ) : null}
+                  {/* No rating until someone has given one. "4.9 (0)" is a
+                      default dressed up as a score, and a customer who
+                      notices stops believing the real ones too. */}
+                  {offer.reviewCount === 0 ? (
+                    <span className="rounded-full bg-accent-100 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-accent-700">
+                      New
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-1 text-xs text-ink-muted" data-numeric>
+                      <Star size={11} weight="fill" className="text-accent-500" aria-hidden />
+                      {offer.rating.toFixed(1)} ({offer.reviewCount})
+                    </span>
+                  )}
+                </span>
+
+                <span className="mt-0.5 block truncate text-sm text-ink">{offer.serviceName}</span>
+
+                <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
+                  <span className="flex items-center gap-1">
+                    <MapPin size={11} weight="light" aria-hidden />
+                    {offer.distanceLabel ? (
+                      <span data-numeric className="font-semibold text-ink">
+                        {offer.distanceLabel} ·
+                      </span>
+                    ) : null}
+                    {offer.city} · {offer.sector}
+                  </span>
+                  <span aria-hidden>·</span>
+                  <span data-numeric>{formatDuration(offer.durationMinutes)} +15m</span>
+                </span>
+
+                {/* The way into the vendor's own page — portfolio, reviews and
+                    the rest of their menu — which is what a marketplace result
+                    is for before anyone commits to a slot. */}
+                {profileHref ? (
+                  <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-accent-700">
+                    View profile
+                    {moreServices > 0 ? ` · ${moreServices} more ${moreServices === 1 ? "service" : "services"}` : ""}
+                    <ArrowRight size={11} weight="bold" aria-hidden />
+                  </span>
+                ) : null}
+              </span>
+            </>
+          );
 
           return (
             <li key={offer.providerId}>
-              <button
-                type="button"
-                onClick={() => setSelectedId(isSelected ? null : offer.providerId)}
-                aria-pressed={isSelected}
-                // Phones: photo and details side by side, time and price on
-                // their own row underneath, so neither is squeezed.
-                className={`grid w-full grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-glam border p-3 text-left transition duration-[180ms] ease-glam sm:flex sm:gap-4 sm:p-4 ${
+              <div
+                // Phones: photo and details side by side, the bookable slot
+                // on its own row underneath, so neither is squeezed.
+                className={`flex flex-col gap-2 rounded-glam border p-3 transition duration-[180ms] ease-glam sm:flex-row sm:items-center sm:gap-4 sm:p-4 ${
                   isSelected
                     ? "border-accent-500 bg-accent-100/30 ring-1 ring-accent-500"
                     : "border-line bg-surface hover:border-accent-500/60"
                 }`}
               >
-                <GlamImage
-                  src={offer.avatarUrl}
-                  alt=""
-                  width={128}
-                  height={128}
-                  className="h-14 w-14 shrink-0 rounded-glam-sm object-cover sm:h-16 sm:w-16"
-                />
+                {profileHref ? (
+                  <Link href={profileHref} className="group flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+                    {details}
+                  </Link>
+                ) : (
+                  <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">{details}</div>
+                )}
 
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="text-[15px] font-bold text-ink">
-                      {offer.providerName}
-                    </span>
-                    {offer.sponsored ? (
-                      <span className="rounded-full bg-sunken px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted ring-1 ring-line">
-                        Sponsored
-                      </span>
-                    ) : null}
-                    {/* No rating until someone has given one. "4.9 (0)" is a
-                        default dressed up as a score, and a customer who
-                        notices stops believing the real ones too. */}
-                    {offer.reviewCount === 0 ? (
-                      <span className="rounded-full bg-accent-100 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-accent-700">
-                        New
-                      </span>
-                    ) : (
-                      <span
-                        className="flex items-center gap-1 text-xs text-ink-muted"
-                        data-numeric
-                      >
-                        <Star
-                          size={11}
-                          weight="fill"
-                          className="text-accent-500"
-                          aria-hidden
-                        />
-                        {offer.rating.toFixed(1)} ({offer.reviewCount})
-                      </span>
-                    )}
-                  </span>
-
-                  <span className="mt-0.5 block truncate text-sm text-ink">
-                    {offer.serviceName}
-                  </span>
-
-                  <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
-                    <span className="flex items-center gap-1">
-                      <MapPin size={11} weight="light" aria-hidden />
-                      {offer.city} · {offer.sector}
-                    </span>
-                    <span aria-hidden>·</span>
-                    <span data-numeric>
-                      {formatDuration(offer.durationMinutes)} +15m
-                    </span>
-                  </span>
-                </span>
-
-                <span className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line pt-2 sm:block sm:shrink-0 sm:border-0 sm:pt-0 sm:text-right">
-                  {/* The soonest this person can actually come, which is what
-                      the list is sorted by and the reason to pick one row
-                      over another. */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(isSelected ? null : offer.providerId)}
+                  aria-pressed={isSelected}
+                  aria-label={`Book ${offer.providerName}, ${offer.serviceName}, ${formatCustomerDayTime(offer.startAt)}, ${formatMoney(offer.totalMinor)}`}
+                  className={`flex flex-wrap items-baseline justify-between gap-x-3 rounded-glam-sm border-t border-line pt-2 text-left sm:block sm:shrink-0 sm:border sm:px-4 sm:py-2.5 sm:text-right ${
+                    isSelected ? "sm:border-accent-500" : "sm:border-line hover:sm:border-accent-500/60"
+                  }`}
+                >
+                  {/* The soonest this person can actually come, and the real
+                      price of that slot. */}
                   <span
                     data-numeric
-                    className={`block text-xs font-semibold ${
-                      isEmergency ? "text-emergency-ink" : "text-normal-ink"
-                    }`}
+                    className={`block text-xs font-semibold ${isEmergency ? "text-emergency-ink" : "text-normal-ink"}`}
                   >
                     {isEmergency ? (
                       <span className="inline-flex items-center gap-1">
@@ -160,27 +187,21 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
                       formatCustomerDayTime(offer.startAt)
                     )}
                   </span>
-                  <span
-                    data-numeric
-                    className="block text-lg font-bold text-ink sm:mt-1"
-                  >
+                  <span data-numeric className="block text-lg font-bold text-ink sm:mt-1">
                     {formatMoney(offer.totalMinor)}
                   </span>
                   {offer.emergencySurchargeMinor > 0 ? (
-                    <span
-                      data-numeric
-                      className="block text-[11px] font-semibold text-emergency-ink"
-                    >
-                      incl. {formatMoney(offer.emergencySurchargeMinor)}{" "}
-                      emergency rate
+                    <span data-numeric className="block text-[11px] font-semibold text-emergency-ink">
+                      incl. {formatMoney(offer.emergencySurchargeMinor)} emergency rate
                     </span>
                   ) : (
-                    <span className="block text-[11px] text-ink-muted">
-                      all in
-                    </span>
+                    <span className="block text-[11px] text-ink-muted">all in</span>
                   )}
-                </span>
-              </button>
+                  <span className="mt-0 block text-xs font-bold text-ink sm:mt-1.5">
+                    {isSelected ? "Selected" : "Book this time"}
+                  </span>
+                </button>
+              </div>
             </li>
           );
         })}

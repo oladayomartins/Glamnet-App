@@ -13,6 +13,9 @@ import { OfferList, type OfferRow } from "@/components/offer-list";
 import { SearchFilters } from "@/components/search-filters";
 import { TrackEvent } from "@/components/analytics";
 import { serviceItem } from "@/lib/analytics";
+import { listCategories } from "@/lib/server/categories";
+import { DEFAULT_SORT, SORT_OPTIONS, formatDistanceAway, parseRadius, parseSort, sortOffers } from "@/lib/domain/search-sort";
+import { outwardCode } from "@/lib/domain/postcode";
 
 export const dynamic = "force-dynamic";
 
@@ -53,10 +56,9 @@ const SPONSORED_SEARCH_SLOTS = 3;
  * engine the booking uses, so a row inside the emergency window shows its
  * surcharge here rather than surprising the customer at checkout.
  *
- * Choosing a row still opens the builder rather than assigning that vendor.
- * Search feeds the broadcast; it does not replace it — the customer gets the
- * top-five broadcast, not a direct assignment to whoever they tapped, which is
- * what the matching engine guarantees and what the profile page says too.
+ * Each result is also a listing, as on any marketplace: the vendor's photo and
+ * name open their storefront (portfolio, reviews, full menu), and the time and
+ * price on the right book that exact slot in one tap.
  */
 export default async function SearchPage({
   searchParams,
@@ -70,6 +72,8 @@ export default async function SearchPage({
     date?: string;
     at?: string;
     tags?: string;
+    sort?: string;
+    radius?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -83,8 +87,14 @@ export default async function SearchPage({
   // Repeated as one comma-separated parameter so a filtered search stays a
   // link someone can send.
   const tags = (params.tags ?? "").split(",").filter(Boolean);
+  // Distance needs a point to measure from, which only a postcode gives —
+  // a town name covers too much ground to say how far anyone is.
+  const hasPlace = Boolean(location && outwardCode(location));
+  const radiusMiles = hasPlace ? parseRadius(params.radius) : undefined;
+  const requestedSort = parseSort(params.sort);
+  const sort = requestedSort === "distance" && !hasPlace ? "soonest" : requestedSort;
 
-  const [offers, areas, promoted, unverifiedAll] = await Promise.all([
+  const [offers, areas, promoted, unverifiedAll, categories] = await Promise.all([
     searchOffers({
       query: q,
       location,
@@ -94,10 +104,12 @@ export default async function SearchPage({
       date: date || undefined,
       at: at || undefined,
       amenities: tags,
+      radiusMiles,
     }),
     searchableAreas(),
     promotedProviderIds("SEARCH_TOP"),
-    searchUnverifiedVendors({ query: q, location, amenities: tags }),
+    searchUnverifiedVendors({ query: q, location, amenities: tags, radiusMiles }),
+    listCategories(),
   ]);
   // Prices are the vendor's "from" price, so the price cap still applies.
   // Times aren't known here — they're picked on the vendor's own page.
@@ -113,14 +125,22 @@ export default async function SearchPage({
       SPONSORED_SEARCH_SLOTS,
     ),
   );
+  // Sponsored placements stay on top whatever the sort; the customer's
+  // chosen order applies to everyone else.
   const ordered = [
     ...offers.filter((offer) => sponsoredIds.has(offer.providerId)),
-    ...offers.filter((offer) => !sponsoredIds.has(offer.providerId)),
+    ...sortOffers(
+      offers.filter((offer) => !sponsoredIds.has(offer.providerId)),
+      sort,
+    ),
   ];
 
   const rows: OfferRow[] = ordered.map((offer) => ({
     providerId: offer.providerId,
     providerName: offer.providerName,
+    slug: offer.slug,
+    serviceCount: offer.serviceCount,
+    distanceLabel: offer.distanceKm === null ? null : formatDistanceAway(offer.distanceKm),
     avatarUrl: offer.avatarUrl,
     rating: offer.rating,
     reviewCount: offer.reviewCount,
@@ -146,7 +166,30 @@ export default async function SearchPage({
 
   // One key per distinct result set, so refreshing the same search is not a
   // second search.
-  const searchKey = JSON.stringify([q, location, maxPrice, minRating, availableToday, date, at]);
+  const searchKey = JSON.stringify([q, location, maxPrice, minRating, availableToday, date, at, radiusMiles]);
+
+  // Every link on the page that changes one thing keeps the rest of the search.
+  const searchHref = (change: Record<string, string>) => {
+    const next = new URLSearchParams();
+    const current: Record<string, string> = {
+      q,
+      location,
+      date,
+      at,
+      maxPrice,
+      minRating,
+      availableToday: availableToday ? "1" : "",
+      tags: tags.join(","),
+      radius: radiusMiles ? String(radiusMiles) : "",
+      sort: requestedSort === DEFAULT_SORT ? "" : requestedSort,
+      ...change,
+    };
+    for (const [key, value] of Object.entries(current)) if (value) next.set(key, value);
+    const query = next.toString();
+    return query ? `/search?${query}` : "/search";
+  };
+  const activeCategory = categories.find((category) => category.name.toLowerCase() === q.trim().toLowerCase());
+  const sortLabel = SORT_OPTIONS.find((option) => option.value === sort)?.label.toLowerCase() ?? "best match";
 
   return (
     <div data-page-width="wide">
@@ -180,19 +223,65 @@ export default async function SearchPage({
       ) : null}
       <div className="mb-4">
         <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">
-          {q ? `“${q}”` : "All vendors"}
-          {location ? ` in ${location}` : ""}
+          {q ? `“${q}”` : "Beauty vendors"}
+          {location ? ` in ${location}` : " near you"}
         </h1>
         <p className="mt-1 text-[15px] text-ink-muted" data-numeric>
-          {rows.length} {rows.length === 1 ? "provider" : "providers"} can take
-          this work, soonest first
+          {rows.length} verified {rows.length === 1 ? "vendor" : "vendors"}
+          {q ? " offering this" : " taking bookings"}
+          {rows.length > 1 ? ` · sorted by ${sortLabel}` : ""}
           {sponsoredIds.size > 0 ? " · Sponsored vendors pay to be shown at the top" : ""}
         </p>
       </div>
 
+      {/* Browse by category, as on any marketplace: the way in for a
+          customer who knows the kind of work but not the word for it. */}
+      {categories.length > 0 ? (
+        <nav aria-label="Categories" className="-mx-4 mb-3 overflow-x-auto px-4">
+          <ul className="flex w-max gap-2">
+            <li>
+              <Link
+                href={searchHref({ q: "" })}
+                aria-current={!q ? "page" : undefined}
+                className={categoryChipClass(!q)}
+              >
+                All
+              </Link>
+            </li>
+            {categories.map((category) => {
+              const on = activeCategory?.slug === category.slug;
+              return (
+                <li key={category.slug}>
+                  <Link
+                    href={searchHref({ q: category.name })}
+                    aria-current={on ? "page" : undefined}
+                    className={categoryChipClass(on)}
+                  >
+                    {category.emoji ? <span aria-hidden>{category.emoji}</span> : null}
+                    {category.name}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      ) : null}
+
       <SearchFilters
         cities={cities}
-        initial={{ q, location, when: date, at, tags, maxPrice, minRating, availableToday }}
+        hasPlace={hasPlace}
+        initial={{
+          q,
+          location,
+          when: date,
+          at,
+          tags,
+          maxPrice,
+          minRating,
+          availableToday,
+          radius: radiusMiles ? String(radiusMiles) : "",
+          sort: sort === DEFAULT_SORT ? "" : sort,
+        }}
       />
 
       <div className="pt-5">
@@ -206,7 +295,14 @@ export default async function SearchPage({
             icon={<MapPinArea size={24} weight="light" />}
             title={location ? "Nobody covers that yet" : "Nobody offers that yet"}
             action={
-              nearest ? (
+              radiusMiles ? (
+                <Link
+                  href={searchHref({ radius: "" })}
+                  className="inline-flex min-h-11 items-center rounded-full bg-metal px-6 text-sm font-bold text-metal-ink active:scale-[0.98]"
+                >
+                  Search further away
+                </Link>
+              ) : nearest ? (
                 <Link
                   // Keep what they searched for: the area changes, the service doesn't.
                   href={`/search?${new URLSearchParams({ ...(q ? { q } : {}), location: nearest.city }).toString()}`}
@@ -232,7 +328,7 @@ export default async function SearchPage({
             }
           >
             No vetted provider matches{q ? ` “${q}”` : ""}
-            {location ? ` in ${location}` : ""} with these filters.
+            {location ? ` ${radiusMiles ? `within ${radiusMiles} ${radiusMiles === 1 ? "mile" : "miles"} of` : "in"} ${location}` : ""} with these filters.
             {nearest ? ` ${nearest.city} is the nearest sector we cover.` : ""}
           </EmptyState>
         ) : (
@@ -243,6 +339,12 @@ export default async function SearchPage({
       </div>
     </div>
   );
+}
+
+function categoryChipClass(on: boolean) {
+  return `inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition duration-[180ms] ease-glam ${
+    on ? "border-accent-500 bg-accent-100/40 text-ink" : "border-line bg-surface text-ink-muted hover:border-accent-500/60 hover:text-ink"
+  }`;
 }
 
 /**
@@ -287,6 +389,9 @@ function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {
                 </span>
                 <span className="block truncate text-sm text-ink">{vendor.serviceName}</span>
                 <span className="block truncate text-xs text-ink-muted">
+                  {vendor.distanceKm !== null ? (
+                    <span data-numeric>{formatDistanceAway(vendor.distanceKm)} · </span>
+                  ) : null}
                   {vendor.city} · {vendor.sector} · from <span data-numeric>{formatMoney(vendor.fromMinor)}</span>
                 </span>
               </span>
