@@ -85,6 +85,7 @@ export interface PaymentGateway {
     destinationAccountId: string;
     amountMinor: number;
   }): Promise<{ transferId: string }>;
+  /** Release an uncaptured hold. A hold that is already cancelled counts as released. */
   void(paymentIntentId: string): Promise<void>;
 
   /** The Stripe Customer a saved card belongs to, created on first use. */
@@ -426,10 +427,16 @@ class StripeGateway implements PaymentGateway {
   }
 
   async void(paymentIntentId: string) {
-    await this.call(
-      "POST",
-      `/payment_intents/${encodeURIComponent(paymentIntentId)}/cancel`,
-    );
+    const path = `/payment_intents/${encodeURIComponent(paymentIntentId)}`;
+    try {
+      await this.call("POST", `${path}/cancel`);
+    } catch (error) {
+      // Already cancelled (by Stripe when a hold lapses, or by an earlier
+      // attempt): the hold is gone, which is what was asked for. Anything
+      // else, a captured payment included, is still a failure.
+      const intent = await this.call<{ status: string }>("GET", path).catch(() => null);
+      if (intent?.status !== "canceled") throw error;
+    }
   }
 
   async ensureCustomer(input: { customerId: string; email: string; name: string; existingId: string }) {
