@@ -10,7 +10,8 @@ import {
 } from "@/lib/domain/classification";
 import { priceBooking, type PriceBreakdown } from "@/lib/domain/pricing";
 import { addMinutes, reservationWindow } from "@/lib/domain/availability";
-import { selectBroadcastTargets } from "@/lib/domain/matching";
+import { findEligibleProviders, selectBroadcastTargets } from "@/lib/domain/matching";
+import { onVendorMenu } from "@/lib/domain/vendor-menu";
 import { TRANSITION_BUFFER_MINUTES } from "@/lib/domain/constants";
 import type { BasketLine, BookingType } from "@/lib/domain/types";
 import { applyBps } from "@/lib/domain/pricing";
@@ -124,6 +125,12 @@ export interface QuoteRequest {
   hubId: string;
   serviceIds: string[];
   appointmentStartAt: Date;
+  /**
+   * The vendor chosen on a search offer. The quote is then priced on their
+   * own menu and they are the only eligible vendor; without it, an open
+   * broadcast at catalogue prices.
+   */
+  providerId?: string;
 }
 
 export interface Quote {
@@ -167,12 +174,24 @@ export async function quoteBooking(
   const hub = await prisma.hub.findUnique({ where: { id: request.hubId } });
   if (!hub) throw new BookingError("Unknown Beauty Hub.", "UNKNOWN_HUB", 404);
 
-  const services = await prisma.service.findMany({
+  const catalogue = await prisma.service.findMany({
     where: { id: { in: request.serviceIds }, isActive: true },
   });
-  if (services.length !== new Set(request.serviceIds).size) {
+  if (catalogue.length !== new Set(request.serviceIds).size) {
     throw new BookingError("One or more services are unavailable.", "UNKNOWN_SERVICE");
   }
+
+  // Booked with a chosen vendor: their own price and duration, as on their
+  // search card and storefront. A vendor who doesn't do every service in
+  // the basket has no menu to price it from, so nobody is eligible.
+  const links = request.providerId
+    ? await prisma.providerService.findMany({
+        where: { providerId: request.providerId, serviceId: { in: request.serviceIds } },
+        select: { serviceId: true, priceMinor: true, durationMinutes: true },
+      })
+    : [];
+  const linkFor = new Map(links.map((link) => [link.serviceId, link]));
+  const services = catalogue.map((service) => onVendorMenu(service, linkFor.get(service.id)));
 
   if (request.appointmentStartAt.getTime() <= now.getTime()) {
     throw new BookingError(
@@ -209,14 +228,19 @@ export async function quoteBooking(
   );
 
   const candidates = await loadCandidates(hub, window.startAt, window.endAt);
-  const eligible = selectBroadcastTargets(candidates, {
+  const match = {
     sector: hub.sector,
     requiredServiceIds: basket
       .filter((line) => line.kind === "SERVICE")
       .map((line) => line.id),
     appointmentStartAt: request.appointmentStartAt,
     serviceDurationMinutes: serviceDuration,
-  });
+  };
+  const eligible = request.providerId
+    ? linkFor.size === catalogue.length
+      ? findEligibleProviders(candidates, match).filter((vendor) => vendor.providerId === request.providerId)
+      : []
+    : selectBroadcastTargets(candidates, match);
 
   return {
     bookingType,
@@ -311,6 +335,7 @@ export async function createBooking(
       referenceImageFileId: request.referenceImageFileId ?? "",
       customerId: request.customerId,
       hubId: request.hubId,
+      requestedProviderId: request.providerId ?? null,
       items: {
         create: quote.basket.map((line) => ({
           serviceId: line.id,

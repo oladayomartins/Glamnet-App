@@ -18,6 +18,8 @@ export const quoteSchema = z.object({
   hubId: z.string().min(1),
   serviceIds: z.array(z.string().min(1)).min(1, "Select at least one service."),
   appointmentStartAt: isoDateTime,
+  /** The vendor chosen on a search offer; the server prices their own menu. */
+  providerId: z.string().min(1).optional(),
 });
 
 export const createBookingSchema = quoteSchema.extend({

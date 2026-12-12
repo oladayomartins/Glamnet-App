@@ -34,7 +34,11 @@ export default async function ConfirmPage({
   const [{ hubId }, query] = await Promise.all([params, searchParams]);
 
   const viewer = await requireUser(
-    `/book/${hubId}/confirm?service=${query.service ?? ""}&at=${query.at ?? ""}`,
+    `/book/${hubId}/confirm?${new URLSearchParams({
+      service: query.service ?? "",
+      at: query.at ?? "",
+      ...(query.provider ? { provider: query.provider } : {}),
+    }).toString()}`,
   );
 
   const startAt = query.at ? new Date(query.at) : null;
@@ -69,10 +73,12 @@ export default async function ConfirmPage({
 
   let quote;
   try {
+    // Priced on the chosen vendor's own menu, as their search card was.
     quote = await quoteBooking({
       hubId,
       serviceIds: [service.id],
       appointmentStartAt: startAt,
+      providerId: provider ? query.provider : undefined,
     });
   } catch (error) {
     // A quote that will not build means the time is no longer bookable — which
@@ -115,9 +121,15 @@ export default async function ConfirmPage({
           Confirm your booking
         </h1>
         <p className="mt-1 text-[15px] text-ink-muted">
-          {quote.eligibleProviderIds.length}{" "}
-          {quote.eligibleProviderIds.length === 1 ? "vendor is" : "vendors are"}{" "}
-          free for this slot. The first to accept takes the job.
+          {provider ? (
+            <>{provider.name} is free for this slot, at their own price. The request goes to them alone.</>
+          ) : (
+            <>
+              {quote.eligibleProviderIds.length}{" "}
+              {quote.eligibleProviderIds.length === 1 ? "vendor is" : "vendors are"}{" "}
+              free for this slot. The first to accept takes the job.
+            </>
+          )}
         </p>
       </div>
 
@@ -125,6 +137,7 @@ export default async function ConfirmPage({
         hubId={hub.id}
         serviceId={service.id}
         serviceName={service.name}
+        providerId={provider ? query.provider! : null}
         providerName={provider?.name ?? null}
         sector={hub.sector}
         customerId={viewer.customerId}

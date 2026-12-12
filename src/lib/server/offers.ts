@@ -19,6 +19,8 @@ import { lookupPlace } from "./geo";
 import { BROADCAST_RADIUS_KM, boundingBox, distanceKm, byDistance, milesToKm, outwardCode, type LatLng } from "@/lib/domain/postcode";
 import { matchServices } from "@/lib/domain/service-search";
 import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
+import { onVendorMenu } from "@/lib/domain/vendor-menu";
+import { getFeeConfig } from "./fee-config";
 
 /** How far ahead an offer will look for a vendor's first free slot. */
 const HORIZON_DAYS = 7;
@@ -159,7 +161,7 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
   const floor = wanted && wanted > now ? wanted : now;
   const reach = reachKm(filters.radiusMiles);
 
-  const [providers, config] = await Promise.all([
+  const [providers, config, fees] = await Promise.all([
     prisma.provider.findMany({
       where: {
         approvalStatus: "APPROVED",
@@ -184,6 +186,8 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
         },
         services: {
           select: {
+            priceMinor: true,
+            durationMinutes: true,
             service: {
               select: {
                 id: true,
@@ -212,6 +216,7 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
       },
     }),
     getActiveEmergencyConfig(now),
+    getFeeConfig(),
   ]);
 
   const thresholdMinutes = resolveThresholdMinutes(config, now);
@@ -219,9 +224,13 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
 
   for (const provider of providers) {
     if (!withinReach(place, provider, reach)) continue;
+    // The vendor's own menu: their price and duration where they set one.
+    // Choosing this offer books them at exactly these terms (quoteBooking
+    // with providerId), so matching, the basket and the price filter all
+    // read the same figures as checkout.
     const offered = provider.services
-      .map((link) => link.service)
-      .filter((service) => service.isActive && service.kind !== "ADDON");
+      .filter((link) => link.service.isActive && link.service.kind !== "ADDON")
+      .map((link) => onVendorMenu(link.service, link));
 
     // What the customer asked for, or — with no query — the cheapest thing
     // this vendor does, so a bare search still shows a real offer rather
@@ -274,6 +283,7 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
         bookingType,
         travelFeeMinor: provider.hub.travelFeeMinor,
         emergencyConfig: config,
+        trustFeeMinor: fees.rates.trustFeeMinor,
       },
       now,
     );

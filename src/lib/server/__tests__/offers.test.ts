@@ -1,7 +1,25 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uk, ukAt } from "@/lib/domain/__tests__/uk-clock";
-import { bestService, compareOffers, earliestStart } from "@/lib/server/offers";
 import type { ProviderSchedule, WorkingWindow } from "@/lib/domain/availability";
+import type { MatchCandidate } from "@/lib/domain/matching";
+
+const db = vi.hoisted(() => ({
+  provider: { findMany: vi.fn() },
+  hub: { findUnique: vi.fn() },
+  service: { findMany: vi.fn() },
+  providerService: { findMany: vi.fn() },
+  platformFeeConfig: { findFirst: vi.fn() },
+  emergencyPricingConfig: { findFirst: vi.fn() },
+}));
+const loadCandidates = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/server/prisma", () => ({ prisma: db }));
+vi.mock("@/lib/server/schedules", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/schedules")>()),
+  loadCandidates,
+}));
+
+const { bestService, compareOffers, earliestStart, searchOffers } = await import("@/lib/server/offers");
+const { quoteBooking } = await import("@/lib/server/booking-service");
 
 const local = uk;
 
@@ -121,5 +139,109 @@ describe("bestService", () => {
 
   it("offers the cheapest service for an empty query", () => {
     expect(bestService("", menu, "Ada")?.id).toBe("gt");
+  });
+});
+
+describe("a vendor's own price, from search card to checkout", () => {
+  // Amara's link overrides the catalogue: £110 and 200 minutes for Knotless
+  // Braids, where the catalogue says £120 and 180 minutes.
+  const now = uk("2026-04-01T08:00");
+  const hub = { id: "hub-s11", city: "Sheffield", sector: "S11", name: "Sheffield", travelFeeMinor: 500, latitude: null, longitude: null };
+  const braids = {
+    id: "braids",
+    name: "Knotless Braids",
+    description: "Full head knotless braids",
+    category: "Afro & Textured",
+    kind: "SERVICE",
+    priceMinor: 12_000,
+    durationMinutes: 180,
+    isActive: true,
+  };
+  const amaraLink = { serviceId: "braids", priceMinor: 11_000, durationMinutes: 200 };
+  const candidate = (providerId: string, rating: number): MatchCandidate => ({
+    providerId,
+    sectors: ["S11"],
+    serviceIds: ["braids"],
+    rating,
+    completedBookings: 0,
+    schedule: schedule({ providerId }),
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
+    vi.clearAllMocks();
+    db.provider.findMany.mockResolvedValue([
+      {
+        id: "amara",
+        name: "Amara Okafor",
+        slug: "amara-braids",
+        rating: 4.9,
+        completedBookings: 214,
+        avatarUrl: "",
+        latitude: null,
+        longitude: null,
+        hub,
+        services: [{ priceMinor: amaraLink.priceMinor, durationMinutes: amaraLink.durationMinutes, service: braids }],
+        availability: ALL_WEEK,
+        timeOff: [],
+        bookings: [],
+        _count: { bookings: 0 },
+      },
+    ]);
+    db.hub.findUnique.mockResolvedValue(hub);
+    db.service.findMany.mockResolvedValue([braids]);
+    db.providerService.findMany.mockResolvedValue([amaraLink]);
+    db.platformFeeConfig.findFirst.mockResolvedValue(null);
+    db.emergencyPricingConfig.findFirst.mockResolvedValue(null);
+    // A better-rated vendor is free too: an open broadcast would reach them.
+    loadCandidates.mockResolvedValue([candidate("other", 5), candidate("amara", 4.9)]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("prices the search card on the vendor's menu, and checkout charges the same", async () => {
+    const [offer] = await searchOffers({ query: "knotless braids", at: uk("2026-04-02T10:00").toISOString() });
+    expect(offer.durationMinutes).toBe(200);
+    expect(offer.reservedMinutes).toBe(215);
+
+    const quote = await quoteBooking(
+      { hubId: offer.hubId, serviceIds: [offer.serviceId], appointmentStartAt: offer.startAt, providerId: offer.providerId },
+      now,
+    );
+
+    expect(quote.basket[0].priceMinor).toBe(11_000);
+    expect(quote.serviceDurationMinutes).toBe(200);
+    expect(quote.price.totalMinor).toBe(offer.totalMinor);
+    expect(quote.bookingType).toBe(offer.bookingType);
+    // Booked at Amara's price, so only Amara may take it.
+    expect(quote.eligibleProviderIds).toEqual(["amara"]);
+  });
+
+  it("filters on the vendor's price, not the catalogue's", async () => {
+    // £110 plus fees fits under £120; the £120 catalogue price plus fees does not.
+    const at = uk("2026-04-02T10:00").toISOString();
+    expect(await searchOffers({ query: "braids", at, maxPriceMinor: 12_000 })).toHaveLength(1);
+  });
+
+  it("keeps an open broadcast at catalogue prices", async () => {
+    const quote = await quoteBooking(
+      { hubId: hub.id, serviceIds: ["braids"], appointmentStartAt: uk("2026-04-02T10:00") },
+      now,
+    );
+    expect(quote.basket[0].priceMinor).toBe(12_000);
+    expect(db.providerService.findMany).not.toHaveBeenCalled();
+    expect(quote.eligibleProviderIds).toEqual(["other", "amara"]);
+  });
+
+  it("finds nobody when the chosen vendor doesn't do the service", async () => {
+    db.providerService.findMany.mockResolvedValue([]);
+    const quote = await quoteBooking(
+      { hubId: hub.id, serviceIds: ["braids"], appointmentStartAt: uk("2026-04-02T10:00"), providerId: "amara" },
+      now,
+    );
+    expect(quote.eligibleProviderIds).toEqual([]);
   });
 });

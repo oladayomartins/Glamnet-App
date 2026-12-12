@@ -56,6 +56,7 @@ export function ConfirmBooking({
   hubId,
   serviceId,
   serviceName,
+  providerId,
   providerName,
   sector,
   customerId,
@@ -67,6 +68,8 @@ export function ConfirmBooking({
   hubId: string;
   serviceId: string;
   serviceName: string;
+  /** The vendor the offer was for; the booking is priced on, and sent to, them. */
+  providerId: string | null;
   providerName: string | null;
   sector: string;
   customerId: string | null;
@@ -119,6 +122,7 @@ export function ConfirmBooking({
           hubId,
           serviceIds: [serviceId],
           appointmentStartAt: quote.appointmentStartAt,
+          ...(providerId ? { providerId } : {}),
           customerId,
           addressLine,
           notes,

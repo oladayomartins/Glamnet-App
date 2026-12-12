@@ -296,9 +296,10 @@ model StorefrontDailyStat {
 model ProviderService {
   providerId      String
   serviceId       String
-  /// The vendor's own price in pence; null uses the catalogue price. Only the
-  /// storefront (direct) booking uses it — a broadcast is priced before any
-  /// vendor is chosen, so it can only use the catalogue.
+  /// The vendor's own price in pence; null uses the catalogue price. Used by
+  /// the storefront, and by a broadcast booking made for this vendor from a
+  /// search offer (Booking.requestedProviderId). An open broadcast, priced
+  /// before any vendor is chosen, uses the catalogue.
   priceMinor      Int?
   /// The vendor's own duration; null uses the catalogue duration.
   durationMinutes Int?
@@ -606,6 +607,11 @@ model Booking {
   /// Set when a provider accepts the broadcast.
   providerId String?
   provider   Provider? @relation(fields: [providerId], references: [id])
+  /// The vendor a search offer was booked with. The booking is priced on
+  /// their own menu (ProviderService price and duration) and goes to them
+  /// alone, so no other vendor can accept it at that price. Null: an open
+  /// broadcast at catalogue prices.
+  requestedProviderId String?
 
   items            BookingItem[]
   broadcasts       BookingBroadcast[]

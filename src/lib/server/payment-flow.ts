@@ -4,7 +4,7 @@ import { paymentGateway, PaymentError } from "./payments";
 import { BookingError, servedCustomer, settlementFields } from "./booking-service";
 import { loadCandidates } from "./schedules";
 import { deliverBookingNotice, deliverBroadcastEmails, formatAppointment } from "./notifications";
-import { selectBroadcastTargets } from "@/lib/domain/matching";
+import { findEligibleProviders, selectBroadcastTargets } from "@/lib/domain/matching";
 import { addMinutes } from "@/lib/domain/availability";
 import { BROADCAST_ACCEPTANCE_WINDOW_MINUTES } from "@/lib/domain/constants";
 import { decideCommission, type BookingSource } from "@/lib/domain/settlement";
@@ -264,12 +264,18 @@ export async function dispatchBroadcast(bookingId: string, now = new Date()) {
   if (!booking || booking.status !== "REQUESTED") return;
 
   const candidates = await loadCandidates(booking.hub, booking.appointmentStartAt, booking.reservedUntilAt);
-  const eligible = selectBroadcastTargets(candidates, {
+  const match = {
     sector: booking.hub.sector,
     requiredServiceIds: booking.items.filter((item) => item.kind === "SERVICE").map((item) => item.serviceId),
     appointmentStartAt: booking.appointmentStartAt,
     serviceDurationMinutes: booking.serviceDurationMinutes,
-  }).map((match) => match.providerId);
+  };
+  // Booked with a chosen vendor, at their own price: only they are asked.
+  const eligible = (
+    booking.requestedProviderId
+      ? findEligibleProviders(candidates, match).filter((vendor) => vendor.providerId === booking.requestedProviderId)
+      : selectBroadcastTargets(candidates, match)
+  ).map((vendor) => vendor.providerId);
 
   if (eligible.length === 0) {
     await endUnpaidBooking(booking, "EXPIRED", "Nobody was free by the time the card was in place.", {
