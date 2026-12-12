@@ -83,9 +83,9 @@ export default async function StorefrontPage({
   searchParams,
 }: {
   params: Params;
-  searchParams: Promise<{ via?: string; book?: string; day?: string; where?: string }>;
+  searchParams: Promise<{ via?: string; book?: string; day?: string; where?: string; time?: string }>;
 }) {
-  const [{ slug }, { via, book, day, where }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { via, book, day, where, time }] = await Promise.all([params, searchParams]);
   // A basket carried through sign-in (see StorefrontBooking's `resume`).
   // Unknown ids are dropped against the menu there; the day must look like one.
   const resume = book
@@ -93,6 +93,9 @@ export default async function StorefrontPage({
         serviceIds: book.split(",").filter(Boolean).slice(0, 20),
         date: day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null,
         location: where ?? null,
+        // A time picked on the search results; only ever a suggestion — the
+        // sheet selects it only if it is among the slots still free.
+        time: time && !Number.isNaN(Date.parse(time)) ? new Date(time).toISOString() : null,
       }
     : null;
   const store = await getStorefront(slug);
