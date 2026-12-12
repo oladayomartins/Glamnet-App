@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { uk, ukAt } from "@/lib/domain/__tests__/uk-clock";
-import { bestService, compareOffers, earliestStart, otherServices } from "@/lib/server/offers";
+import { bestService, checkoutFees, compareOffers, earliestStart, menuFor, otherServices } from "@/lib/server/offers";
+import { DEFAULT_FEE_RATES } from "@/lib/domain/fee-rates";
 import type { ProviderSchedule, WorkingWindow } from "@/lib/domain/availability";
 
 const local = uk;
@@ -144,5 +145,46 @@ describe("otherServices", () => {
     const [first, ...rest] = otherServices("", menu, "kb", 2);
     expect(rest).toHaveLength(1);
     expect(first).toEqual({ id: "gt", name: "Gele Tie", fromMinor: 2_500, durationMinutes: 30 });
+  });
+});
+
+describe("menuFor", () => {
+  const service = { id: "kb", priceMinor: 12_000, durationMinutes: 200, isActive: true, kind: "SERVICE" };
+  const links = [
+    { priceMinor: 11_000, durationMinutes: 180, service },
+    { priceMinor: null, durationMinutes: null, service: { ...service, id: "fb", priceMinor: 9_000 } },
+    { priceMinor: 500, durationMinutes: 10, service: { ...service, id: "add", kind: "ADDON" } },
+    { priceMinor: 500, durationMinutes: 10, service: { ...service, id: "off", isActive: false } },
+  ];
+
+  it("uses the vendor's own price and duration for a direct booking", () => {
+    expect(menuFor(links, "DIRECT").map((s) => [s.id, s.priceMinor, s.durationMinutes])).toEqual([
+      ["kb", 11_000, 180],
+      ["fb", 9_000, 200],
+    ]);
+  });
+
+  it("uses the catalogue for a broadcast, which prices before any vendor is chosen", () => {
+    expect(menuFor(links, "BROADCAST").map((s) => [s.id, s.priceMinor, s.durationMinutes])).toEqual([
+      ["kb", 12_000, 200],
+      ["fb", 9_000, 200],
+    ]);
+  });
+});
+
+describe("checkoutFees", () => {
+  it("matches the storefront: no travel fee at the vendor's own place", () => {
+    expect(checkoutFees("DIRECT", "VENDOR_PREMISES", 500, DEFAULT_FEE_RATES)).toEqual({
+      travelFeeMinor: 0,
+      trustFeeMinor: DEFAULT_FEE_RATES.trustFeeMinor,
+    });
+    expect(checkoutFees("DIRECT", "CUSTOMER_ADDRESS", 500, DEFAULT_FEE_RATES).travelFeeMinor).toBe(500);
+  });
+
+  it("matches the broadcast checkout otherwise", () => {
+    expect(checkoutFees("BROADCAST", "VENDOR_PREMISES", 500, DEFAULT_FEE_RATES)).toEqual({
+      travelFeeMinor: 500,
+      trustFeeMinor: DEFAULT_FEE_RATES.trustFeeMinor,
+    });
   });
 });

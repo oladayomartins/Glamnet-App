@@ -102,7 +102,7 @@ export function StorefrontBooking({
    * empty menu. The time isn't carried: it may have gone meanwhile, so the
    * picker reopens on their day for them to pick it again.
    */
-  resume?: { serviceIds: string[]; date: string | null; location: string | null } | null;
+  resume?: { serviceIds: string[]; date: string | null; location: string | null; time?: string | null } | null;
   /** The centre of the vendor's area (public, approximate). */
   vendorArea?: { lat: number; lng: number } | null;
   slug: string;
@@ -134,6 +134,9 @@ export function StorefrontBooking({
   const [date, setDate] = useState<string | null>(resuming ? (resume?.date ?? null) : null);
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [startAt, setStartAt] = useState<string | null>(null);
+  // A time chosen on the search results, picked for the customer once the
+  // day's slots arrive — if it is still free. Used once, then forgotten.
+  const wantedTime = useRef<number | null>(resuming && resume?.time ? Date.parse(resume.time) : null);
   const [location, setLocation] = useState<"VENDOR_PREMISES" | "CUSTOMER_ADDRESS">(
     resuming && resume?.location === "CUSTOMER_ADDRESS" && travelsToClients
       ? "CUSTOMER_ADDRESS"
@@ -235,7 +238,7 @@ export function StorefrontBooking({
     if (!resuming) return;
     sheet.current?.showModal();
     const url = new URL(window.location.href);
-    for (const key of ["book", "day", "where"]) url.searchParams.delete(key);
+    for (const key of ["book", "day", "where", "time"]) url.searchParams.delete(key);
     window.history.replaceState(window.history.state, "", url);
     // Only on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -295,6 +298,13 @@ export function StorefrontBooking({
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error?.message ?? "Could not load times.");
         setSlots(payload.slots);
+        if (wantedTime.current !== null) {
+          const wanted = (payload.slots as Slot[]).find(
+            (slot) => slot.available && Date.parse(slot.startAt) === wantedTime.current,
+          );
+          if (wanted) setStartAt(wanted.startAt);
+          wantedTime.current = null;
+        }
       } catch (cause) {
         if (!controller.signal.aborted) {
           setSlots([]);

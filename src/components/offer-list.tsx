@@ -7,6 +7,7 @@ import { ArrowRight, Lightning, MapPin, Star } from "@phosphor-icons/react";
 import { GlamImage } from "@/components/glam-image";
 import { MenuPreview, type MenuPreviewItem } from "@/components/menu-preview";
 import { formatCustomerDayTime, formatDuration, formatMoney } from "@/lib/format";
+import { ukDateString } from "@/lib/domain/uk-time";
 
 export interface OfferRow {
   providerId: string;
@@ -34,6 +35,9 @@ export interface OfferRow {
   bookingType: string;
   totalMinor: number;
   emergencySurchargeMinor: number;
+  /** See Offer.bookingRoute: DIRECT books this vendor on their own page. */
+  bookingRoute?: "DIRECT" | "BROADCAST";
+  serviceLocation?: "VENDOR_PREMISES" | "CUSTOMER_ADDRESS";
   /** A paid top-of-search placement: shown first and labelled as such. */
   sponsored?: boolean;
 }
@@ -62,9 +66,23 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
   const confirm = () => {
     if (!selected) return;
     setGoing(true);
-    // Straight to the confirm step, carrying the three things already chosen.
-    // They are claims, not decisions: that page re-verifies the slot and
-    // re-prices it server-side before anything is authorised.
+    // This vendor, this slot: their own booking sheet, opened on the day with
+    // this time picked, at the same price shown here. The time is a claim,
+    // not a decision — that sheet only offers slots that are still free, and
+    // the server re-prices the booking before anything is authorised.
+    if (selected.bookingRoute === "DIRECT" && selected.slug) {
+      const direct = new URLSearchParams({
+        via: "directory",
+        book: selected.serviceId,
+        day: ukDateString(new Date(selected.startAt)),
+        where: selected.serviceLocation ?? "VENDOR_PREMISES",
+        time: selected.startAt,
+      });
+      router.push(`/pro/${selected.slug}?${direct.toString()}`);
+      return;
+    }
+    // A vendor with no storefront yet: the broadcast checkout, carrying the
+    // three things already chosen, re-verified and re-priced there.
     const query = new URLSearchParams({
       service: selected.serviceId,
       at: selected.startAt,
