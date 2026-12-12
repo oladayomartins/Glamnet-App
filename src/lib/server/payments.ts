@@ -60,6 +60,11 @@ export interface PaymentGateway {
     description: string;
     /** 0 for the first hold on a booking; each retry needs a fresh key. */
     attempt?: number;
+    /**
+     * Klarna alone, for a booking too far off for a card hold: the customer
+     * chose Klarna, so no card form is offered and nothing falls back to one.
+     */
+    klarnaOnly?: boolean;
   }): Promise<Authorisation>;
   authorisationState(paymentIntentId: string): Promise<AuthorisationState>;
   /**
@@ -352,21 +357,23 @@ class StripeGateway implements PaymentGateway {
     customerEmail: string;
     description: string;
     attempt?: number;
+    klarnaOnly?: boolean;
   }): Promise<Authorisation> {
-    const intent = await this.postWithCheckoutMethods<{ id: string; client_secret: string; status: string }>(
-      "/payment_intents",
-      {
-        amount: input.amountMinor,
-        currency: "gbp",
-        capture_method: "manual",
-        receipt_email: input.customerEmail,
-        description: input.description,
-        // Groups the charge and its later transfer in the Stripe dashboard.
-        transfer_group: `booking_${input.bookingId}`,
-        metadata: { bookingId: input.bookingId },
-      },
-      input.attempt ? `hold-${input.bookingId}-${input.attempt}` : `hold-${input.bookingId}`,
-    );
+    const params = {
+      amount: input.amountMinor,
+      currency: "gbp",
+      capture_method: "manual",
+      receipt_email: input.customerEmail,
+      description: input.description,
+      // Groups the charge and its later transfer in the Stripe dashboard.
+      transfer_group: `booking_${input.bookingId}`,
+      metadata: { bookingId: input.bookingId },
+    };
+    const key = input.attempt ? `hold-${input.bookingId}-${input.attempt}` : `hold-${input.bookingId}`;
+    type Intent = { id: string; client_secret: string; status: string };
+    const intent = input.klarnaOnly
+      ? await this.call<Intent>("POST", "/payment_intents", { ...params, payment_method_types: ["klarna"] }, `${key}-klarna`)
+      : await this.postWithCheckoutMethods<Intent>("/payment_intents", params, key);
     return {
       paymentIntentId: intent.id,
       clientSecret: intent.client_secret,

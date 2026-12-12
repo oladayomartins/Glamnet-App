@@ -66,4 +66,13 @@ describe("checkout payment method types", () => {
     await expect((await gateway()).authorise(HOLD)).rejects.toThrow("Amount must be");
     expect(sent).toHaveLength(1);
   });
+
+  it("holds with Klarna alone when the customer chose it, without a card fallback", async () => {
+    const sent = stubIntents([OK]);
+    await (await gateway()).authorise({ ...HOLD, klarnaOnly: true });
+    expect(sent[0].body).toContain("payment_method_types[0]=klarna");
+    expect(sent[0].body).not.toContain("=card");
+    expect(sent[0].body).toContain("capture_method=manual");
+    expect(sent[0].key).toBe("hold-b1-klarna");
+  });
 });

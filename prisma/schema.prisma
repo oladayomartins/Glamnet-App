@@ -565,6 +565,10 @@ model Booking {
   /// How many holds have been attempted; keys each one's idempotency.
   holdAttempts          Int       @default(0)
   holdAuthorisedAt      DateTime?
+  /// What the hold is on: "card" (Stripe drops it after about seven days) or
+  /// "klarna" (held at checkout, valid for 28 days, so a booking too far off
+  /// for a card hold can still be paid with Klarna — see KLARNA_LEAD_DAYS).
+  holdMethod            String    @default("card")
   /// Why the last hold failed, in the card issuer's words, for the customer.
   paymentFailureReason  String    @default("")
   /// One-time 4-digit code shown only to the customer. Never returned to the
