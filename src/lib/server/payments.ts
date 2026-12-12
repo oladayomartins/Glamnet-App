@@ -60,6 +60,11 @@ export interface PaymentGateway {
     description: string;
     /** 0 for the first hold on a booking; each retry needs a fresh key. */
     attempt?: number;
+    /**
+     * Klarna alone, for a booking too far off for a card hold: the customer
+     * chose Klarna, so no card form is offered and nothing falls back to one.
+     */
+    klarnaOnly?: boolean;
   }): Promise<Authorisation>;
   authorisationState(paymentIntentId: string): Promise<AuthorisationState>;
   /**
@@ -221,6 +226,29 @@ function encodeForm(params: Record<string, unknown>, prefix = ""): string[] {
  */
 const CARD_ONLY = ["card"];
 
+/**
+ * What a customer paying on the spot is offered: cards plus Klarna by
+ * default, overridable with STRIPE_PAYMENT_METHOD_TYPES (comma-separated,
+ * e.g. "card" to switch Klarna off). Each type is still named outright, for
+ * the reason above. Klarna supports GBP and manual capture, so it works for
+ * the booking hold too; the Payment Element hides it when the amount or the
+ * customer's country does not qualify. Saving a card for a later hold stays
+ * card-only: that is charged off-session, which Klarna does not do.
+ */
+function checkoutMethodTypes(): string[] {
+  const configured = (process.env.STRIPE_PAYMENT_METHOD_TYPES ?? "")
+    .split(",")
+    .map((type) => type.trim().toLowerCase())
+    .filter(Boolean);
+  const types = configured.length > 0 ? configured : ["card", "klarna"];
+  return types.includes("card") ? types : ["card", ...types];
+}
+
+/** Stripe refusing a payment method type the account has not switched on. */
+function isPaymentMethodTypeRefusal(error: unknown) {
+  return error instanceof PaymentError && /payment method type/i.test(error.message);
+}
+
 class StripeGateway implements PaymentGateway {
   readonly mode = "stripe" as const;
 
@@ -256,6 +284,27 @@ class StripeGateway implements PaymentGateway {
       throw new PaymentError(payload.error?.message ?? `Stripe returned ${response.status}.`);
     }
     return payload;
+  }
+
+  /**
+   * POST with the checkout method types, falling back to cards alone when
+   * Stripe refuses one (e.g. Klarna not activated on this account), so a
+   * dashboard setting can never stop customers paying by card. The fallback
+   * uses its own idempotency key: Stripe replays the refusal for the first.
+   */
+  private async postWithCheckoutMethods<T>(
+    path: string,
+    params: Record<string, unknown>,
+    idempotencyKey: string,
+  ): Promise<T> {
+    const types = checkoutMethodTypes();
+    try {
+      return await this.call<T>("POST", path, { ...params, payment_method_types: types }, idempotencyKey);
+    } catch (error) {
+      if (types.length === 1 || !isPaymentMethodTypeRefusal(error)) throw error;
+      console.warn(`[payments] ${types.join(",")} refused, falling back to card only:`, (error as Error).message);
+      return this.call<T>("POST", path, { ...params, payment_method_types: CARD_ONLY }, `${idempotencyKey}-card`);
+    }
   }
 
   async createConnectedAccount(input: { email: string; providerId: string }) {
@@ -308,23 +357,23 @@ class StripeGateway implements PaymentGateway {
     customerEmail: string;
     description: string;
     attempt?: number;
+    klarnaOnly?: boolean;
   }): Promise<Authorisation> {
-    const intent = await this.call<{ id: string; client_secret: string; status: string }>(
-      "POST",
-      "/payment_intents",
-      {
-        amount: input.amountMinor,
-        currency: "gbp",
-        capture_method: "manual",
-        payment_method_types: CARD_ONLY,
-        receipt_email: input.customerEmail,
-        description: input.description,
-        // Groups the charge and its later transfer in the Stripe dashboard.
-        transfer_group: `booking_${input.bookingId}`,
-        metadata: { bookingId: input.bookingId },
-      },
-      input.attempt ? `hold-${input.bookingId}-${input.attempt}` : `hold-${input.bookingId}`,
-    );
+    const params = {
+      amount: input.amountMinor,
+      currency: "gbp",
+      capture_method: "manual",
+      receipt_email: input.customerEmail,
+      description: input.description,
+      // Groups the charge and its later transfer in the Stripe dashboard.
+      transfer_group: `booking_${input.bookingId}`,
+      metadata: { bookingId: input.bookingId },
+    };
+    const key = input.attempt ? `hold-${input.bookingId}-${input.attempt}` : `hold-${input.bookingId}`;
+    type Intent = { id: string; client_secret: string; status: string };
+    const intent = input.klarnaOnly
+      ? await this.call<Intent>("POST", "/payment_intents", { ...params, payment_method_types: ["klarna"] }, `${key}-klarna`)
+      : await this.postWithCheckoutMethods<Intent>("/payment_intents", params, key);
     return {
       paymentIntentId: intent.id,
       clientSecret: intent.client_secret,
@@ -544,12 +593,10 @@ class StripeGateway implements PaymentGateway {
   }
 
   async createCheckout(input: CheckoutRequest) {
-    const session = await this.call<{ id: string; url: string }>(
-      "POST",
+    const session = await this.postWithCheckoutMethods<{ id: string; url: string }>(
       "/checkout/sessions",
       {
         mode: "payment",
-        payment_method_types: CARD_ONLY,
         customer_email: input.customerEmail,
         client_reference_id: input.reference,
         line_items: [
@@ -586,15 +633,13 @@ class StripeGateway implements PaymentGateway {
   }
 
   async createPayment(input: PaymentRequest) {
-    const intent = await this.call<{ id: string; client_secret: string }>(
-      "POST",
+    const intent = await this.postWithCheckoutMethods<{ id: string; client_secret: string }>(
       "/payment_intents",
       {
         amount: input.amountMinor,
         currency: "gbp",
         description: input.description,
         receipt_email: input.receiptEmail || undefined,
-        payment_method_types: CARD_ONLY,
         metadata: input.metadata,
       },
       `payment-${input.reference}`,

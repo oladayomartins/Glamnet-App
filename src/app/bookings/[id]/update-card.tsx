@@ -24,7 +24,7 @@ export function UpdateCard({
   unfinished: boolean;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState<{ clientSecret: string; mode: "payment" | "setup" } | null>(null);
+  const [step, setStep] = useState<{ clientSecret: string; mode: "payment" | "setup"; klarnaAvailable: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,7 +36,11 @@ export function UpdateCard({
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error?.message ?? "Could not start the card step.");
       if (payload.payment?.kind === "card") {
-        setStep({ clientSecret: payload.payment.clientSecret, mode: payload.payment.mode });
+        setStep({
+          clientSecret: payload.payment.clientSecret,
+          mode: payload.payment.mode,
+          klarnaAvailable: Boolean(payload.payment.klarnaAvailable),
+        });
       } else {
         router.refresh();
       }
@@ -65,6 +69,7 @@ export function UpdateCard({
           clientSecret={step.clientSecret}
           amountMinor={amountMinor}
           mode={step.mode}
+          klarnaAvailable={step.klarnaAvailable}
           onAuthorised={() => {
             setStep(null);
             router.refresh();

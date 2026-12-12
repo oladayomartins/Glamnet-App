@@ -1,4 +1,4 @@
-import { HOLD_LEAD_DAYS } from "./payment-rules";
+import { holdCoverDays } from "./payment-rules";
 
 /**
  * The rules for moving a booking to a new time. Pure, so the booking page,
@@ -30,6 +30,8 @@ export interface ReschedulableBooking {
   providerId: string | null;
   appointmentStartAt: Date;
   holdAuthorisedAt: Date | null;
+  /** "card" or "klarna"; a Klarna hold stretches further. Card if left out. */
+  holdMethod?: string;
   rescheduleCount: number;
 }
 
@@ -49,15 +51,16 @@ export function rescheduleBlocker(booking: ReschedulableBooking): string | null 
 }
 
 /**
- * The latest start a held card can cover. Stripe drops an uncaptured hold
- * after about seven days, and a hold is placed five days out; a new time
- * past that would leave the appointment unpaid. Null when there is no live
- * hold (a saved card is held later, whenever the date is).
+ * The latest start a hold can cover. Stripe drops an uncaptured card hold
+ * after about seven days (a Klarna one after 28), and each keeps a margin for
+ * the job to finish; a new time past that would leave the appointment unpaid.
+ * Null when there is no live hold (a saved card is held later, whenever the
+ * date is).
  */
 export function latestStartForHold(booking: ReschedulableBooking): Date | null {
   if (booking.paymentStatus !== "AUTHORISED") return null;
   const heldAt = booking.holdAuthorisedAt ?? booking.appointmentStartAt;
-  return new Date(heldAt.getTime() + HOLD_LEAD_DAYS * DAY_MS);
+  return new Date(heldAt.getTime() + holdCoverDays(booking.holdMethod ?? "card") * DAY_MS);
 }
 
 /** Why `startAt` can't be the new time (beyond the vendor's diary), or null. */

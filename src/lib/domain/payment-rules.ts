@@ -27,6 +27,34 @@ export function needsSavedCard(appointmentStartAt: Date, now = new Date()): bool
   return appointmentStartAt.getTime() - now.getTime() > HOLD_LEAD_DAYS * DAY_MS;
 }
 
+/**
+ * How far ahead a Klarna hold can be placed at checkout.
+ *
+ * Stripe lets a Klarna authorisation stand for 28 days. Holding no more than
+ * 25 days out leaves three days for the appointment to run late and the PIN
+ * to be entered before it lapses — a day more slack than a card hold gets.
+ */
+export const KLARNA_LEAD_DAYS = 25;
+
+export type HoldMethod = "card" | "klarna";
+
+/**
+ * Whether a booking too far off for a card hold can be held with Klarna now,
+ * instead of saving a card. Bookings this close are held at checkout anyway,
+ * where Klarna is already offered next to cards.
+ */
+export function klarnaHoldAvailable(appointmentStartAt: Date, now = new Date()): boolean {
+  return (
+    needsSavedCard(appointmentStartAt, now) &&
+    appointmentStartAt.getTime() - now.getTime() <= KLARNA_LEAD_DAYS * DAY_MS
+  );
+}
+
+/** How many days after it is placed a hold still covers the appointment. */
+export function holdCoverDays(method: string): number {
+  return method === "klarna" ? KLARNA_LEAD_DAYS : HOLD_LEAD_DAYS;
+}
+
 /** Whether a saved card is now due its hold. */
 export function holdIsDue(appointmentStartAt: Date, now = new Date()): boolean {
   return !needsSavedCard(appointmentStartAt, now);

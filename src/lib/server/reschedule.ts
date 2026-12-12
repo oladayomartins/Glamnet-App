@@ -43,6 +43,7 @@ const SELECT = {
   serviceDurationMinutes: true,
   reservedDurationMinutes: true,
   holdAuthorisedAt: true,
+  holdMethod: true,
   rescheduleCount: true,
   rescheduleStartAt: true,
   rescheduleBy: true,
