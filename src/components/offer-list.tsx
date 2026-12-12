@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Lightning, MapPin, Star } from "@phosphor-icons/react";
 import { GlamImage } from "@/components/glam-image";
+import { MenuPreview, type MenuPreviewItem } from "@/components/menu-preview";
 import { formatCustomerDayTime, formatDuration, formatMoney } from "@/lib/format";
 
 export interface OfferRow {
@@ -14,6 +15,8 @@ export interface OfferRow {
   slug?: string | null;
   /** Bookable services on the vendor's menu, the shown one included. */
   serviceCount?: number;
+  /** A few more services from their menu, listed under the details. */
+  otherServices?: MenuPreviewItem[];
   /** "1.5 mi away", or null when the search had no postcode to measure from. */
   distanceLabel?: string | null;
   avatarUrl: string;
@@ -77,7 +80,9 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
           const isSelected = offer.providerId === selectedId;
           const isEmergency = offer.bookingType === "EMERGENCY";
           const profileHref = offer.slug ? `/pro/${offer.slug}?via=directory` : null;
-          const moreServices = Math.max(0, (offer.serviceCount ?? 1) - 1);
+          const others = offer.otherServices ?? [];
+          // Beyond the matched service and the ones listed on the card.
+          const notListed = Math.max(0, (offer.serviceCount ?? 1) - 1 - others.length);
 
           const details = (
             <>
@@ -136,7 +141,6 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
                 {profileHref ? (
                   <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-accent-700">
                     View profile
-                    {moreServices > 0 ? ` · ${moreServices} more ${moreServices === 1 ? "service" : "services"}` : ""}
                     <ArrowRight size={11} weight="bold" aria-hidden />
                   </span>
                 ) : null}
@@ -149,12 +153,13 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
               <div
                 // Phones: photo and details side by side, the bookable slot
                 // on its own row underneath, so neither is squeezed.
-                className={`flex flex-col gap-2 rounded-glam border p-3 transition duration-[180ms] ease-glam sm:flex-row sm:items-center sm:gap-4 sm:p-4 ${
+                className={`rounded-glam border p-3 transition duration-[180ms] ease-glam sm:p-4 ${
                   isSelected
                     ? "border-accent-500 bg-accent-100/30 ring-1 ring-accent-500"
                     : "border-line bg-surface hover:border-accent-500/60"
                 }`}
               >
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
                 {profileHref ? (
                   <Link href={profileHref} className="group flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
                     {details}
@@ -201,6 +206,15 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
                     {isSelected ? "Selected" : "Book this time"}
                   </span>
                 </button>
+              </div>
+
+                {/* The rest of what they do, under the offer rather than
+                    inside its link, so each service is its own way in. */}
+                {others.length > 0 ? (
+                  <div className="mt-3 border-t border-line pt-3">
+                    <MenuPreview slug={offer.slug ?? null} services={others} moreCount={notListed} />
+                  </div>
+                ) : null}
               </div>
             </li>
           );

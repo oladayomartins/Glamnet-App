@@ -34,6 +34,8 @@ export interface Offer {
   completedBookings: number;
   /** Bookable services on the vendor's menu, the matched one included. */
   serviceCount: number;
+  /** A few more things on their menu, best match first; see otherServices(). */
+  otherServices: MenuPreview[];
   /**
    * How far the vendor is from the place searched, in km, or null when the
    * search wasn't by postcode (a town name has no single point to measure from).
@@ -101,6 +103,43 @@ export interface OfferQuery {
    * the furthest a postcode search reaches.
    */
   radiusMiles?: number;
+}
+
+/** One more service from a vendor's menu, shown on their result card. */
+export interface MenuPreview {
+  id: string;
+  name: string;
+  /** The vendor's menu price, before any short-notice rate. */
+  fromMinor: number;
+  durationMinutes: number;
+}
+
+/** How many extra services a result card lists before "+N more". */
+const MENU_PREVIEW = 3;
+
+/**
+ * The rest of a vendor's menu for their result card: what also answers the
+ * search first, then the cheapest, so a customer can see the range of what
+ * they do without opening the profile.
+ */
+export function otherServices<T extends SearchableService & { durationMinutes: number }>(
+  query: string,
+  offered: T[],
+  shownId: string,
+  limit = MENU_PREVIEW,
+): MenuPreview[] {
+  const rest = offered.filter((service) => service.id !== shownId);
+  const matched = query.trim() ? matchServices(query.trim().toLowerCase(), rest, rest.length) : [];
+  const score = new Map<string, number>(matched.map((match) => [match.service.id, match.score]));
+  return [...rest]
+    .sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0) || a.priceMinor - b.priceMinor)
+    .slice(0, limit)
+    .map((service) => ({
+      id: service.id,
+      name: service.name,
+      fromMinor: service.priceMinor,
+      durationMinutes: service.durationMinutes,
+    }));
 }
 
 /** The reach of a search, in km: the customer's radius, never past the broadcast's. */
@@ -184,6 +223,7 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
         },
         services: {
           select: {
+            priceMinor: true,
             service: {
               select: {
                 id: true,
@@ -287,6 +327,14 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
       reviewCount: provider._count.bookings,
       completedBookings: provider.completedBookings,
       serviceCount: offered.length,
+      // Priced as the vendor's own menu shows them, which is where these lead.
+      otherServices: otherServices(
+        query,
+        provider.services
+          .filter((link) => link.service.isActive && link.service.kind !== "ADDON")
+          .map((link) => ({ ...link.service, priceMinor: link.priceMinor ?? link.service.priceMinor })),
+        service.id,
+      ),
       distanceKm: distanceFrom(place, provider),
       relevance: match.score,
       hubId: provider.hub.id,
@@ -426,6 +474,9 @@ export interface UnverifiedMatch {
   fromMinor: number;
   /** As Offer.distanceKm. */
   distanceKm: number | null;
+  /** As Offer.serviceCount and Offer.otherServices. */
+  serviceCount: number;
+  otherServices: MenuPreview[];
 }
 
 /**
@@ -466,7 +517,16 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
         select: {
           priceMinor: true,
           service: {
-            select: { id: true, name: true, description: true, category: true, kind: true, priceMinor: true, isActive: true },
+            select: {
+              id: true,
+              name: true,
+              description: true,
+              category: true,
+              kind: true,
+              priceMinor: true,
+              durationMinutes: true,
+              isActive: true,
+            },
           },
         },
       },
@@ -493,6 +553,8 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
       serviceName: service.name,
       fromMinor: service.priceMinor,
       distanceKm: distanceFrom(place, provider),
+      serviceCount: offered.length,
+      otherServices: otherServices(query, offered, service.id),
     });
   }
   // Nearest first when the search had a point to measure from, else cheapest.
