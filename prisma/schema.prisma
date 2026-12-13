@@ -400,6 +400,8 @@ model PlatformFeeConfig {
   repeatCommissionBps    Int
   /// Card processing fee taken from the vendor's payout under Rule A.
   cardFeeBps             Int
+  /// Fixed part of that card fee, per booking. Pence (25 = 25p).
+  cardFeeFixedMinor      Int      @default(0)
   /// The client's booking ("trust") fee on marketplace and emergency
   /// bookings, and on bookings through a vendor's own link. Pence.
   trustFeeMinor          Int

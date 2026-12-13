@@ -239,7 +239,7 @@ export function noShowAllowedFrom(
 /**
  * The vendor's share of a fee, split the same way as a completed booking:
  * commission on the service part, travel passed on, and the 2% payment
- * processing allocation on the whole fee.
+ * processing allocation (and any fixed part) on the whole fee.
  */
 export function vendorShareOfFeeMinor(input: {
   feeMinor: number;
@@ -249,10 +249,14 @@ export function vendorShareOfFeeMinor(input: {
   firstDiscoveryBooking: boolean;
   /** The card fee in the booking's rates (default 2%). */
   cardFeeBps?: number;
+  /** Its fixed part, per charge. Pence (default none). */
+  cardFeeFixedMinor?: number;
 }): number {
   const travel = Math.min(input.travelInFeeMinor, input.feeMinor);
   const commission = applyBps(input.feeMinor - travel, input.commissionBps);
-  const processing = applyBps(input.feeMinor, input.cardFeeBps ?? DEFAULT_FEE_RATES.cardFeeBps);
+  const processing =
+    applyBps(input.feeMinor, input.cardFeeBps ?? DEFAULT_FEE_RATES.cardFeeBps) +
+    Math.max(0, input.cardFeeFixedMinor ?? 0);
   return Math.max(0, input.feeMinor - commission - processing);
 }
 

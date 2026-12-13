@@ -213,6 +213,7 @@ export const feeConfigSchema = z.object({
   discoveryCommissionBps: z.number().int().min(0).max(10_000),
   repeatCommissionBps: z.number().int().min(0).max(10_000),
   cardFeeBps: z.number().int().min(0).max(1_000),
+  cardFeeFixedMinor: z.number().int().min(0).max(500).default(0),
   trustFeeMinor: z.number().int().min(0).max(5_000),
   directTrustFeeMinor: z.number().int().min(0).max(5_000),
   lateCancellationFeeBps: z.number().int().min(0).max(10_000),

@@ -18,7 +18,7 @@ import {
 import { getPricingContext } from "@/lib/server/emergency-config";
 import { BrandImage } from "@/components/brand-image";
 import { formatMoney } from "@/lib/format";
-import { COMMISSION_CHANGE_NOTICE_DAYS, percent } from "@/lib/domain/fee-rates";
+import { cardFeeLabel, COMMISSION_CHANGE_NOTICE_DAYS, percent } from "@/lib/domain/fee-rates";
 import { currentFeeRates } from "@/lib/server/fee-config";
 import { DISPUTE_WINDOW_HOURS, REQUIRED_COMPLETION_PHOTOS } from "@/lib/domain/completion";
 import {
@@ -79,7 +79,7 @@ export default async function BecomeVendorPage() {
   // Rates are an admin setting: the page states whatever is in force.
   const commissionPct = percent(rates.discoveryCommissionBps);
   const repeatPct = percent(rates.repeatCommissionBps);
-  const cardFeePct = percent(rates.cardFeeBps);
+  const cardFeePct = cardFeeLabel(rates);
   const trustFee = rates.trustFeeMinor;
 
   return (
