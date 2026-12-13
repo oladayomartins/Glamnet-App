@@ -22,6 +22,7 @@ const custom: FeeRates = {
   discoveryCommissionBps: 2_000,
   repeatCommissionBps: 500,
   cardFeeBps: 300,
+  cardFeeFixedMinor: 0,
   trustFeeMinor: 99,
   directTrustFeeMinor: 25,
   lateCancellationFeeBps: 2_500,

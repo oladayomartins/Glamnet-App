@@ -22,6 +22,8 @@ export interface FeeRates {
   repeatCommissionBps: number;
   /** Payment processing allocation taken from the vendor's payout on every booking. Basis points. */
   cardFeeBps: number;
+  /** The fixed part of that allocation, once per booking. Pence. */
+  cardFeeFixedMinor: number;
   /** Client booking fee on marketplace and emergency bookings. Pence. */
   trustFeeMinor: number;
   /** Client booking fee on a booking through the vendor's own link. Pence. */
@@ -38,6 +40,9 @@ export const DEFAULT_FEE_RATES: FeeRates = {
   discoveryCommissionBps: 0,
   repeatCommissionBps: 0,
   cardFeeBps: 200,
+  // Zero here, so bookings made before it was introduced (which carry no rate
+  // row) keep the rates they were made under. The 25p is published as a rate.
+  cardFeeFixedMinor: 0,
   trustFeeMinor: 50,
   directTrustFeeMinor: 0,
   lateCancellationFeeBps: 5_000,
@@ -65,6 +70,7 @@ export const FEE_RATE_LIMITS: Record<keyof FeeRates, { max: number; unit: "bps" 
   discoveryCommissionBps: { max: MAX_DISCOVERY_COMMISSION_BPS, unit: "bps" },
   repeatCommissionBps: { max: MAX_DISCOVERY_COMMISSION_BPS, unit: "bps" },
   cardFeeBps: { max: 1_000, unit: "bps" },
+  cardFeeFixedMinor: { max: 500, unit: "pence" },
   trustFeeMinor: { max: 5_000, unit: "pence" },
   directTrustFeeMinor: { max: 5_000, unit: "pence" },
   lateCancellationFeeBps: { max: MAX_FORFEIT_BPS, unit: "bps" },
@@ -79,6 +85,7 @@ export const FEE_RATE_LABELS: Record<keyof FeeRates, string> = {
   discoveryCommissionBps: "New-client commission",
   repeatCommissionBps: "Own-link and repeat commission",
   cardFeeBps: "Payment processing allocation",
+  cardFeeFixedMinor: "Payment processing allocation, per booking",
   trustFeeMinor: "Customer booking fee",
   directTrustFeeMinor: "Own-link booking fee",
   lateCancellationFeeBps: "Late cancellation fee",
@@ -128,8 +135,17 @@ export function costsVendorsMore(before: FeeRates, after: FeeRates): boolean {
   return (
     after.discoveryCommissionBps > before.discoveryCommissionBps ||
     after.repeatCommissionBps > before.repeatCommissionBps ||
-    after.cardFeeBps > before.cardFeeBps
+    after.cardFeeBps > before.cardFeeBps ||
+    after.cardFeeFixedMinor > before.cardFeeFixedMinor
   );
+}
+
+/** The card fee as vendors read it: "2%", or "2% + 25p" with a fixed part. */
+export function cardFeeLabel(rates: Pick<FeeRates, "cardFeeBps" | "cardFeeFixedMinor">): string {
+  const fixed = rates.cardFeeFixedMinor;
+  if (fixed <= 0) return percent(rates.cardFeeBps);
+  const amount = fixed < 100 ? `${fixed}p` : `£${(fixed / 100).toFixed(2)}`;
+  return rates.cardFeeBps > 0 ? `${percent(rates.cardFeeBps)} + ${amount}` : amount;
 }
 
 /** The earliest a change that costs vendors more may take effect. */

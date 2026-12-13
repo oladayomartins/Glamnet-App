@@ -9,7 +9,7 @@ describe("decideCommission (dual-commission protocol)", () => {
   it("Rule A: a direct link is never commissioned", () => {
     expect(
       decideCommission({ source: "DIRECT_LINK", hasPriorBooking: false }),
-    ).toEqual({ rule: "A", firstDiscoveryBooking: false, commissionBps: 0, cardFeeBps: 200 });
+    ).toEqual({ rule: "A", firstDiscoveryBooking: false, commissionBps: 0, cardFeeBps: 200, cardFeeFixedMinor: 0 });
   });
 
   it("Rule B: a new client from the marketplace is a first discovery booking", () => {
@@ -19,6 +19,7 @@ describe("decideCommission (dual-commission protocol)", () => {
         firstDiscoveryBooking: true,
         commissionBps: 0,
         cardFeeBps: 200,
+        cardFeeFixedMinor: 0,
       });
     }
   });

@@ -17,9 +17,10 @@ import { DEFAULT_FEE_RATES, type FeeRates } from "./fee-rates";
  *   a client and a vendor can be Rule B — every later booking defaults to
  *   Rule A, whatever route it came by.
  *
- *   Under both rules the flat 2% payment processing allocation is taken from
- *   what the vendor is paid (the charge less the customer booking fee): on a
- *   £100 service the vendor receives £98. Travel and tips are passed on, less
+ *   Under both rules the payment processing allocation (2%, plus a fixed
+ *   amount per booking when one is set) is taken from what the vendor is paid
+ *   (the charge less the customer booking fee): at 2% + 25p, on a £100
+ *   service the vendor receives £97.75. Travel and tips are passed on, less
  *   that same 2%.
  *
  * All money is integer pence, and every function here is pure so the split is
@@ -62,6 +63,8 @@ export interface CommissionDecision {
   commissionBps: number;
   /** Payment processing allocation taken from the vendor (default 2%). */
   cardFeeBps?: number;
+  /** Its fixed part, once per booking. Pence (default none). */
+  cardFeeFixedMinor?: number;
 }
 
 /**
@@ -85,12 +88,14 @@ export function decideCommission(
         firstDiscoveryBooking: true,
         commissionBps: rates.discoveryCommissionBps,
         cardFeeBps: rates.cardFeeBps,
+        cardFeeFixedMinor: rates.cardFeeFixedMinor,
       }
     : {
         rule: "A",
         firstDiscoveryBooking: false,
         commissionBps: rates.repeatCommissionBps,
         cardFeeBps: rates.cardFeeBps,
+        cardFeeFixedMinor: rates.cardFeeFixedMinor,
       };
 }
 
@@ -136,11 +141,14 @@ export function settle(input: SettlementInput): Settlement {
     input.commissionableMinor,
     input.commission.commissionBps,
   );
-  // The 2% allocation is on the vendor's side of the charge — the booking fee
-  // is the platform's and is never passed to them.
-  const processingFeeMinor = applyBps(
-    Math.max(0, fullChargeMinor - input.trustFeeMinor),
-    input.commission.cardFeeBps ?? CARD_PROCESSING_FEE_BPS,
+  // The allocation (2% + any fixed part) is on the vendor's side of the
+  // charge — the booking fee is the platform's and is never passed to them.
+  // The fixed part is once per booking, and never more than the vendor's side.
+  const vendorSideMinor = Math.max(0, fullChargeMinor - input.trustFeeMinor);
+  const processingFeeMinor = Math.min(
+    vendorSideMinor,
+    applyBps(vendorSideMinor, input.commission.cardFeeBps ?? CARD_PROCESSING_FEE_BPS) +
+      Math.max(0, input.commission.cardFeeFixedMinor ?? 0),
   );
 
   const providerPayoutMinor = Math.max(

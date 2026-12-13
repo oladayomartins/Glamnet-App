@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { currentFeeRates, describeChanges, getScheduledFeeChange } from "@/lib/server/fee-config";
-import { percent } from "@/lib/domain/fee-rates";
+import { cardFeeLabel, percent } from "@/lib/domain/fee-rates";
 import { releaseDuePayoutsQuietly } from "@/lib/server/escrow";
 import { Card } from "@/components/ui";
 import { notFound } from "next/navigation";
@@ -149,7 +149,7 @@ export default async function ProviderPage({
             origin={siteUrl().replace(/^https?:\/\//, "")}
             slug={provider.slug}
             commissionPct={percent(rates.repeatCommissionBps)}
-            cardFeePct={percent(rates.cardFeeBps)}
+            cardFeePct={cardFeeLabel(rates)}
           />
         ) : null}
         {provider.slug ? (
