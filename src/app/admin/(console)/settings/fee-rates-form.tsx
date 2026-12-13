@@ -54,6 +54,12 @@ const GROUPS: { title: string; fields: Field[] }[] = [
         unit: "%",
       },
       {
+        key: "cardFeeFixedMinor",
+        label: "Payment processing — fixed per booking",
+        hint: "Added to the percentage once per booking, e.g. £0.25 for 2% + 25p. Taken from the vendor's payout; raising it needs 30 days' written notice to vendors.",
+        unit: "£",
+      },
+      {
         key: "trustFeeMinor",
         label: "Client booking fee — marketplace",
         hint: "Added to the client's bill on marketplace and emergency bookings. Kept by GLAMNET.",

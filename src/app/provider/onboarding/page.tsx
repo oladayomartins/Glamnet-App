@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { currentFeeRates } from "@/lib/server/fee-config";
-import { percent } from "@/lib/domain/fee-rates";
+import { cardFeeLabel, percent } from "@/lib/domain/fee-rates";
 import { prisma } from "@/lib/server/prisma";
 import { requireRole } from "@/lib/auth/session";
 import { onboardingGaps, vendorSetup } from "@/lib/server/provider-portal";
@@ -63,7 +63,7 @@ export default async function OnboardingPage({
       payoutsNotice={payouts ?? null}
       siteOrigin={siteUrl().replace(/^https?:\/\//, "")}
       commissionPct={percent(feeRates.repeatCommissionBps)}
-      cardFeePct={percent(feeRates.cardFeeBps)}
+      cardFeePct={cardFeeLabel(feeRates)}
       testPayments={paymentGateway().mode === "simulated"}
       uploadsEnabled={isImageKitConfigured()}
       approved={user.providerVerified}

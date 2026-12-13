@@ -263,7 +263,10 @@ async function collectFee(booking: FullBooking, feeMinor: number, travelInFee: n
       travelInFeeMinor: travelInFee,
       commissionBps: booking.commissionBps,
       firstDiscoveryBooking: booking.firstDiscoveryBooking,
-      cardFeeBps: (await ratesForBooking(booking.feeConfigId)).cardFeeBps,
+      ...(await ratesForBooking(booking.feeConfigId).then((rates) => ({
+        cardFeeBps: rates.cardFeeBps,
+        cardFeeFixedMinor: rates.cardFeeFixedMinor,
+      }))),
     });
     // A vendor who isn't verified, or hasn't finished payout set-up, still
     // earns their share; it is kept back and paid out automatically once
