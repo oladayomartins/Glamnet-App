@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { after } from "next/server";
 import { PrismaClient } from "@prisma/client";
+import { withReadRetry } from "./db-retry";
 
 /**
  * A single Prisma client per process. Next.js hot-reloads modules in
  * development, so the client is cached on `globalThis` to avoid exhausting
  * connections across reloads.
  *
- * Extended with one behaviour: every Notification row written anywhere is
+ * Extended with two behaviours. A read that fails only for want of a
+ * connection is retried once (db-retry.ts). And every Notification row written anywhere is
  * also sent as a Web Push to its recipient's devices (see push.ts). The push
  * is scheduled with `after`, so it runs once the response is sent — after
  * any surrounding transaction has committed. The push step re-reads the rows
@@ -53,6 +55,16 @@ function createClient() {
           const result = await query({ ...args, data: rows });
           schedulePush(rows.map((row) => row.id));
           return result;
+        },
+      },
+    },
+  }).$extends({
+    // A read that couldn't get a connection (database briefly unreachable,
+    // or pool full) is tried once more before it fails the page. See db-retry.ts.
+    query: {
+      $allModels: {
+        async $allOperations({ model, operation, args, query }) {
+          return withReadRetry(operation, () => query(args), { label: `${model}.${operation}` });
         },
       },
     },
