@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const rates = await currentFeeRates();
   return {
     title: "Become a vendor — list your beauty business free",
-    description: `Claim a free storefront on the UK's marketplace for the Black and Asian beauty community. ${percent(rates.repeatCommissionBps)} commission on clients from your own link, a calendar that cannot double-book, and payment released by your client's PIN.`,
+    description: `Claim a free storefront on the UK's marketplace for Black and Asian beauty and celebrations. ${percent(rates.repeatCommissionBps)} commission on clients from your own link, a calendar that cannot double-book, and payment released by your client's PIN.`,
     alternates: { canonical: "/become-a-vendor" },
   };
 }
@@ -98,7 +98,7 @@ export default async function BecomeVendorPage() {
             Get booked by clients who value what you do.
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-base text-ink-muted sm:text-lg">
-            GLAMNET is the UK&rsquo;s marketplace for the Black and Asian beauty community. Give
+            GLAMNET is the UK&rsquo;s marketplace for Black and Asian beauty and celebrations. Give
             your home salon, private room or chair a storefront of its own — your looks, your
             menu, your prices and a calendar clients can book straight into.
           </p>
@@ -401,9 +401,10 @@ export default async function BecomeVendorPage() {
               : ". During our introductory launch there is 0% commission on every booking, including new clients who find you through GLAMNET."}
           </Faq>
           <Faq q="Who are the clients on GLAMNET?">
-            The Black and Asian beauty community near you, anywhere in the UK, looking for a
-            specific craft — protective styling, Asian bridal and gele, BIAB, sports massage — who
-            want to see your work and your prices before they book.
+            The Black and Asian community near you, anywhere in the UK, looking for a specific
+            craft — protective styling, fades, Asian bridal and gele, BIAB, sports massage, or a
+            photographer for the day — who want to see your work and your prices before they
+            book.
           </Faq>
           <Faq q="What kinds of services can I list?">
             Anything across our hubs:{" "}

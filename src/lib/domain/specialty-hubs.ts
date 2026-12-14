@@ -41,6 +41,12 @@ export const SPECIALTY_HUBS: readonly SpecialtyHub[] = [
     emoji: "💆‍♀️",
     blurb: "Deep tissue, sports and therapeutic massage",
   },
+  {
+    slug: "events-photography-decor",
+    name: "Event Photography & Decor",
+    emoji: "🎉",
+    blurb: "Event photography, decor and styling",
+  },
 ];
 
 export const MUA_BRIDAL_HUB = "MUA Glam & Asian Bridal";

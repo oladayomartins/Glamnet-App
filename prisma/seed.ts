@@ -68,6 +68,7 @@ async function main() {
   const MUA = "MUA Glam & Asian Bridal";
   const NAILS = "Manicures & Pedicures";
   const MASSAGE = "Massage & Wellness";
+  const EVENTS = "Event Photography & Decor";
   const catalogue = [
     { key: "braids", name: "Knotless Braids", priceMinor: 12_000, durationMinutes: 180, kind: "SERVICE", category: AFRO, description: "Full head knotless braids, medium size." },
     { key: "twists", name: "Passion Twists", priceMinor: 9_500, durationMinutes: 150, kind: "SERVICE", category: AFRO, description: "Protective twists, bum length." },
@@ -83,6 +84,11 @@ async function main() {
     { key: "sports", name: "Sports Massage", priceMinor: 5_500, durationMinutes: 45, kind: "SERVICE", category: MASSAGE, description: "Targeted sports and recovery massage." },
     { key: "lashes", name: "Cluster Lashes", priceMinor: 2_000, durationMinutes: 20, kind: "ADDON", category: MUA, description: "Hand-placed cluster lashes." },
     { key: "treatment", name: "Deep Conditioning Treatment", priceMinor: 1_500, durationMinutes: 20, kind: "ADDON", category: AFRO, description: "Steam-activated bond treatment." },
+    { key: "eventphoto", name: "Event Photography — Half Day", priceMinor: 35_000, durationMinutes: 240, kind: "SERVICE", category: EVENTS, description: "Up to four hours of coverage, with edited images delivered after." },
+    { key: "eventphotofull", name: "Event Photography — Full Day", priceMinor: 60_000, durationMinutes: 480, kind: "SERVICE", category: EVENTS, description: "Up to eight hours of coverage, with edited images delivered after." },
+    { key: "eventhour", name: "Extra Hour of Coverage", priceMinor: 7_500, durationMinutes: 60, kind: "ADDON", category: EVENTS, description: "One more hour on the day, added to a photography booking." },
+    { key: "eventdecor", name: "Event Decor & Styling", priceMinor: 25_000, durationMinutes: 180, kind: "SERVICE", category: EVENTS, description: "Styling and dressing the space: tables, drapes and florals to a brief." },
+    { key: "balloonarch", name: "Balloon Arch & Backdrop", priceMinor: 18_000, durationMinutes: 120, kind: "SERVICE", category: EVENTS, description: "Built on site to your colours, for a birthday, naming or engagement." },
   ] as const;
 
   const services: Record<string, string> = {};

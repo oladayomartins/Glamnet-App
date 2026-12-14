@@ -9,12 +9,13 @@ import { normaliseSector } from "../postcode";
 import { isValidSlug, slugify } from "../storefront";
 
 describe("specialty hubs", () => {
-  it("has the four hubs the marketplace serves", () => {
+  it("has the five hubs the marketplace serves", () => {
     expect(SPECIALTY_HUBS.map((hub) => hub.slug)).toEqual([
       "afro-textured",
       "mua-bridal",
       "nails",
       "massage-wellness",
+      "events-photography-decor",
     ]);
   });
 });
