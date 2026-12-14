@@ -157,6 +157,8 @@ export default async function SearchPage({
     bookingType: offer.bookingType,
     totalMinor: offer.totalMinor,
     emergencySurchargeMinor: offer.emergencySurchargeMinor,
+    bookingRoute: offer.bookingRoute,
+    serviceLocation: offer.serviceLocation,
     sponsored: sponsoredIds.has(offer.providerId),
   }));
 
