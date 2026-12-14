@@ -34,9 +34,20 @@ export function isProductionSite(): boolean {
 }
 
 export const SITE_NAME = "GLAMNET";
-export const SITE_TAGLINE = "The UK's marketplace for the Black and Asian beauty community";
+export const SITE_TAGLINE =
+  "The UK's marketplace for Black and Asian beauty and celebrations";
+/**
+ * The meta description, and the one Google actually shows.
+ *
+ * Kept under 160 characters because that is where a search result is cut: the
+ * previous one ran to 266 and lost its last hundred, promises included. It
+ * also stops short of repeating the tagline, since the title carries that
+ * already — so between them a result names the community, the services and
+ * the thing no salon directory can say, which is that the vendor can come to
+ * you.
+ */
 export const SITE_DESCRIPTION =
-  "The UK's marketplace for the Black and Asian beauty community. Find and book verified vendors who specialise in your hair, skin and culture — braids, twists, Asian bridal, gele, nails and massage. Real availability, one honest price, and paid only when you're happy.";
+  "Book verified independent vendors for braids, fades, Asian bridal, gele, BIAB, massage, event photography and decor — at their salon, studio or your door.";
 
 /**
  * The GA4 measurement ID for this deployment, or null when analytics is off.

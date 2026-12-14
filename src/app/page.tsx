@@ -48,6 +48,7 @@ import type { ProviderCardData } from "@/components/provider-card";
 import { BlogCard } from "@/components/blog-card";
 import { JsonLd, faqLd } from "@/components/json-ld";
 import { listPostCards } from "@/lib/server/blog";
+import { SITE_TAGLINE } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -126,7 +127,7 @@ function homeFaqs(cities: string[]): { question: string; answer: string }[] {
     {
       question: "What is GLAMNET?",
       answer:
-        "GLAMNET is the UK's marketplace for the Black and Asian beauty community. You can find and book independent vendors who specialise in Afro and textured hair, braids, silk presses, wig installs, Asian bridal makeup, gele, nails and massage — at their home salon, private room or chair, or at your door.",
+        "GLAMNET is the UK's marketplace for Black and Asian beauty and celebrations. You can find and book verified independent vendors who specialise in Afro and textured hair, braids, twists, fades, silk presses, wig installs, Asian bridal makeup, gele, BIAB and nails, massage, and event photography and decor — at their home salon, private room or chair, or at your door.",
     },
     {
       question: "How do I find a Black hairdresser or braider near me?",
@@ -370,28 +371,33 @@ export default async function MarketingPage() {
                 aria-hidden
                 className="breathe h-2 w-2 rounded-full bg-normal"
               />
-              The UK&rsquo;s marketplace for the Black and Asian beauty community
+              {SITE_TAGLINE}
             </p>
 
             {/* 800, which is heavier than Instrument Sans could go at all —
                 the reason the display family exists. */}
             <h1 className="mt-4 font-display text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-ink sm:text-[3.4rem] lg:text-[3.75rem]">
-              Beauty vendors who know your hair, your skin, your culture
+              Beauty and celebrations, from vendors who know your culture
             </h1>
 
             {/* Two lengths. On a phone the full paragraph pushes the search
                 bar off the first screen, so phones get the specialisms only;
-                the promises it drops are on the page further down. */}
+                the promises it drops are on the page further down.
+                Neither length ends on the old "real availability, one honest
+                price, paid only when you're happy" any more: the figures
+                directly beneath say verified, PIN and same-day, so the
+                sentence was repeating the row it sits on top of. Dropping it
+                is what makes room for photography and decor without the hero
+                growing. */}
             <p className="mt-5 max-w-lg text-base text-ink-muted sm:hidden">
-              Braids, Asian bridal, gele, nails and massage from verified vendors
-              who specialise in Black and Asian beauty.
+              Braids, fades, Asian bridal, gele, BIAB, massage, event
+              photography and decor, from verified independent vendors.
             </p>
             <p className="mt-5 hidden max-w-lg text-base text-ink-muted sm:block">
-              Braids, twists, Asian bridal, gele, BIAB and massage from
-              verified independent vendors who specialise in Black and Asian
-              beauty — at their home salon, studio or chair, or at your door.
-              Real availability, one honest price, paid only when you&rsquo;re
-              happy.
+              Braids, twists, fades, Asian bridal, gele, BIAB, massage, plus
+              event photography and decor from verified independent vendors who
+              specialise in Black and Asian beauty and celebrations — at their
+              home salon, studio or chair, or at your door.
             </p>
           </div>
 
