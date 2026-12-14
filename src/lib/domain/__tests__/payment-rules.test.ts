@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   chargeMinorOf,
   disputeStageOf,
+  holdCoverDays,
   holdIsDue,
+  klarnaHoldAvailable,
   needsSavedCard,
   planDisputeRuling,
 } from "../payment-rules";
@@ -21,6 +23,15 @@ describe("when a card is held", () => {
     expect(needsSavedCard(inDays(40), now)).toBe(true);
     expect(holdIsDue(inDays(40), now)).toBe(false);
     expect(holdIsDue(inDays(4.9), now)).toBe(true);
+  });
+
+  it("offers a Klarna hold now for bookings past five days and within 25", () => {
+    expect(klarnaHoldAvailable(inDays(4), now)).toBe(false); // held at checkout already
+    expect(klarnaHoldAvailable(inDays(5.01), now)).toBe(true);
+    expect(klarnaHoldAvailable(inDays(25), now)).toBe(true);
+    expect(klarnaHoldAvailable(inDays(25.01), now)).toBe(false); // past Klarna's 28 days less margin
+    expect(holdCoverDays("klarna")).toBe(25);
+    expect(holdCoverDays("card")).toBe(5);
   });
 
   it("holds the invoice plus tip less promo", () => {

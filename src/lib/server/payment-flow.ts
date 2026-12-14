@@ -9,7 +9,14 @@ import { addMinutes } from "@/lib/domain/availability";
 import { BROADCAST_ACCEPTANCE_WINDOW_MINUTES } from "@/lib/domain/constants";
 import { decideCommission, type BookingSource } from "@/lib/domain/settlement";
 import { ratesForBooking } from "./fee-config";
-import { chargeMinorOf, HOLD_LEAD_DAYS, holdIsDue, needsSavedCard, UNSECURED_CANCEL_HOURS } from "@/lib/domain/payment-rules";
+import {
+  chargeMinorOf,
+  HOLD_LEAD_DAYS,
+  holdIsDue,
+  klarnaHoldAvailable,
+  needsSavedCard,
+  UNSECURED_CANCEL_HOURS,
+} from "@/lib/domain/payment-rules";
 import { formatMoney } from "@/lib/domain/pricing";
 
 /**
@@ -41,14 +48,34 @@ const LIVE_STATUSES = ["REQUESTED", "BROADCAST", "ACCEPTED", "CONFIRMED", "ADDRE
 
 export type PaymentStep =
   | { kind: "secured" }
-  | { kind: "card"; mode: "payment" | "setup"; clientSecret: string };
+  | {
+      kind: "card";
+      mode: "payment" | "setup";
+      clientSecret: string;
+      /** Which form this is: a card (held or saved) or a Klarna-only hold. */
+      method: "card" | "klarna";
+      /**
+       * The booking is too far off for a card hold but close enough for a
+       * Klarna one, so the customer may switch between the two.
+       */
+      klarnaAvailable: boolean;
+    };
+
+/** What the customer chose to pay with, when there is a choice. */
+export interface PaymentChoice {
+  method?: "card" | "klarna";
+}
 
 /**
  * Ask Stripe for what this booking's checkout needs: a hold or a saved card.
  * Returns the client secret for Stripe Elements, or "secured" when nothing is
  * left for the customer to do (the simulated gateway).
  */
-export async function startPayment(bookingId: string, now = new Date()): Promise<PaymentStep> {
+export async function startPayment(
+  bookingId: string,
+  now = new Date(),
+  choice: PaymentChoice = {},
+): Promise<PaymentStep> {
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
     include: { customer: true, provider: { select: { name: true } } },
@@ -59,8 +86,52 @@ export async function startPayment(bookingId: string, now = new Date()): Promise
   const gateway = paymentGateway();
   const attempt = booking.holdAttempts;
   const description = `GLAMNET — ${booking.provider?.name ?? "booking"}`;
+  const klarnaAvailable = klarnaHoldAvailable(booking.appointmentStartAt, now);
+  if (choice.method === "klarna" && !klarnaAvailable && needsSavedCard(booking.appointmentStartAt, now)) {
+    throw new BookingError(
+      "Klarna can only be used for appointments in the next 25 days. Please use a card.",
+      "INVALID_TRANSITION",
+      409,
+    );
+  }
+
+  // Switching between the card form and Klarna leaves the other one's
+  // unconfirmed hold behind; let it go rather than leave it open.
+  if (choice.method && booking.paymentIntentId && booking.paymentStatus === "PENDING_AUTHORISATION") {
+    await gateway.void(booking.paymentIntentId).catch((error) => {
+      console.error("[payments] could not release the unused hold", bookingId, error);
+    });
+  }
 
   try {
+    // A far-off booking paid with Klarna: hold it now, as Klarna's hold
+    // outlasts the wait, instead of saving a card to hold later.
+    if (choice.method === "klarna" && klarnaAvailable) {
+      const hold = await gateway.authorise({
+        bookingId,
+        amountMinor: chargeMinorOf(booking),
+        customerEmail: booking.customer.email,
+        description,
+        attempt,
+        klarnaOnly: true,
+      });
+      await prisma.booking.update({
+        where: { id: bookingId },
+        data: {
+          paymentIntentId: hold.paymentIntentId,
+          setupIntentId: "",
+          paymentStatus: "PENDING_AUTHORISATION",
+          holdMethod: "klarna",
+          holdAttempts: attempt + 1,
+        },
+      });
+      if (hold.state === "AUTHORISED") {
+        await securePayment(bookingId, { paymentStatus: "AUTHORISED" }, now);
+        return { kind: "secured" };
+      }
+      return { kind: "card", mode: "payment", method: "klarna", clientSecret: hold.clientSecret ?? "", klarnaAvailable };
+    }
+
     if (needsSavedCard(booking.appointmentStartAt, now)) {
       const stripeCustomerId = await gateway.ensureCustomer({
         customerId: booking.customerId,
@@ -78,6 +149,7 @@ export async function startPayment(bookingId: string, now = new Date()): Promise
           setupIntentId: saved.setupIntentId,
           paymentIntentId: "",
           paymentStatus: "PENDING_AUTHORISATION",
+          holdMethod: "card",
           holdAttempts: attempt + 1,
         },
       });
@@ -85,7 +157,7 @@ export async function startPayment(bookingId: string, now = new Date()): Promise
         await securePayment(bookingId, { paymentStatus: "CARD_SAVED", paymentMethodId: saved.paymentMethodId }, now);
         return { kind: "secured" };
       }
-      return { kind: "card", mode: "setup", clientSecret: saved.clientSecret ?? "" };
+      return { kind: "card", mode: "setup", method: "card", clientSecret: saved.clientSecret ?? "", klarnaAvailable };
     }
 
     const hold = await gateway.authorise({
@@ -101,6 +173,9 @@ export async function startPayment(bookingId: string, now = new Date()): Promise
         paymentIntentId: hold.paymentIntentId,
         setupIntentId: "",
         paymentStatus: "PENDING_AUTHORISATION",
+        // Klarna may still be picked in this form, but card is the shorter
+        // hold, so reschedules are judged on it.
+        holdMethod: "card",
         holdAttempts: attempt + 1,
       },
     });
@@ -108,7 +183,7 @@ export async function startPayment(bookingId: string, now = new Date()): Promise
       await securePayment(bookingId, { paymentStatus: "AUTHORISED" }, now);
       return { kind: "secured" };
     }
-    return { kind: "card", mode: "payment", clientSecret: hold.clientSecret ?? "" };
+    return { kind: "card", mode: "payment", method: "card", clientSecret: hold.clientSecret ?? "", klarnaAvailable: false };
   } catch (error) {
     if (error instanceof PaymentError) {
       throw new BookingError(`We couldn't start the card payment: ${error.message}`, "INVALID_TRANSITION", 502);
@@ -163,7 +238,12 @@ export async function confirmPayment(bookingId: string, customerId: string, now 
  * The customer puts in a card again: after a hold failed or lapsed, or to
  * finish a checkout they left. Starts a fresh hold (or saved card).
  */
-export async function retryPayment(bookingId: string, customerId: string, now = new Date()) {
+export async function retryPayment(
+  bookingId: string,
+  customerId: string,
+  now = new Date(),
+  choice: PaymentChoice = {},
+) {
   const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
   if (!booking || booking.customerId !== customerId) {
     throw new BookingError("Booking not found.", "NOT_FOUND", 404);
@@ -174,7 +254,7 @@ export async function retryPayment(bookingId: string, customerId: string, now = 
   if (booking.paymentStatus !== "AUTHORISATION_FAILED" && booking.paymentStatus !== "PENDING_AUTHORISATION") {
     throw new BookingError("Your card is already in place for this booking.", "INVALID_TRANSITION", 409);
   }
-  return startPayment(bookingId, now);
+  return startPayment(bookingId, now, choice);
 }
 
 /**
@@ -214,7 +294,12 @@ export async function securePayment(
           fromStatus: "ACCEPTED",
           toStatus: "CONFIRMED",
           actor: "SYSTEM",
-          note: update.paymentStatus === "CARD_SAVED" ? "Card saved; it will be held nearer the date." : "Card hold in place.",
+          note:
+            update.paymentStatus === "CARD_SAVED"
+              ? "Card saved; it will be held nearer the date."
+              : booking.holdMethod === "klarna"
+                ? "Klarna hold in place."
+                : "Card hold in place.",
         },
       });
       await tx.notification.createMany({
@@ -228,7 +313,9 @@ export async function securePayment(
             body:
               update.paymentStatus === "CARD_SAVED"
                 ? "Your card is saved. We'll hold the amount a few days before, and nothing is taken until your appointment is finished."
-                : "Your card hold is in place. Nothing is taken until your appointment is finished.",
+                : booking.holdMethod === "klarna"
+                  ? "Klarna has approved your payment. Nothing is taken until your appointment is finished."
+                  : "Your card hold is in place. Nothing is taken until your appointment is finished.",
           },
           {
             bookingId,
@@ -237,7 +324,7 @@ export async function securePayment(
             channel: "PUSH",
             bookingType: booking.bookingType,
             title: "New booking from your storefront",
-            body: "A client has booked you and their card is in place.",
+            body: "A client has booked you and their payment is in place.",
           },
         ],
       });

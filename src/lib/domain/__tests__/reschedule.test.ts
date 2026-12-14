@@ -52,4 +52,16 @@ describe("newTimeProblem", () => {
     expect(newTimeProblem(held, new Date("2026-10-13T15:00:00Z"), now)).toBeNull();
     expect(newTimeProblem(held, new Date("2026-10-15T10:00:00Z"), now)).toMatch(/hold/);
   });
+
+  it("lets a Klarna hold's booking move further, within Klarna's longer hold", () => {
+    const held = {
+      ...booking,
+      paymentStatus: "AUTHORISED",
+      holdMethod: "klarna",
+      holdAuthorisedAt: new Date("2026-10-09T09:00:00Z"),
+    };
+    expect(latestStartForHold(held)?.toISOString()).toBe("2026-11-03T09:00:00.000Z");
+    expect(newTimeProblem(held, new Date("2026-10-30T10:00:00Z"), now)).toBeNull();
+    expect(newTimeProblem(held, new Date("2026-11-04T10:00:00Z"), now)).toMatch(/28 days|hold/);
+  });
 });

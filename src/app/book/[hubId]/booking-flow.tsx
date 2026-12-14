@@ -157,6 +157,7 @@ export function BookingFlow({
     bookingType: string;
     clientSecret: string;
     mode: "payment" | "setup";
+    klarnaAvailable: boolean;
   } | null>(null);
   const [confirmation, setConfirmation] = useState<{
     id: string;
@@ -351,6 +352,7 @@ export function BookingFlow({
           bookingType: payload.booking.bookingType,
           clientSecret: payload.payment.clientSecret,
           mode: payload.payment.mode,
+          klarnaAvailable: Boolean(payload.payment.klarnaAvailable),
         });
       } else {
         trackBookingPlaced({
@@ -771,6 +773,7 @@ export function BookingFlow({
                     clientSecret={hold.clientSecret}
                     amountMinor={quote.price.totalMinor}
                     mode={hold.mode}
+                    klarnaAvailable={hold.klarnaAvailable}
                     onAuthorised={() => {
                       trackBookingPlaced({
                         bookingId: hold.id,

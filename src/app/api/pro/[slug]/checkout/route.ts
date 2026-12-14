@@ -46,6 +46,7 @@ export async function POST(
         paymentMode: paymentGateway().mode,
         clientSecret: payment.kind === "card" ? payment.clientSecret : null,
         cardMode: payment.kind === "card" ? payment.mode : null,
+        klarnaAvailable: payment.kind === "card" && payment.klarnaAvailable,
         authorised: payment.kind === "secured",
       },
       { status: 201 },

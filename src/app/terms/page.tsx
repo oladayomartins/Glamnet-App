@@ -6,7 +6,7 @@ import { currentFeeRates } from "@/lib/server/fee-config";
 import { AUTO_RELEASE_HOURS, DISPUTE_WINDOW_HOURS } from "@/lib/domain/completion";
 import { HOLD_LEAD_DAYS } from "@/lib/domain/payment-rules";
 import { FREE_CANCELLATION_HOURS, NO_SHOW_WAIT_MINUTES, noShowFeeWords } from "@/lib/domain/cancellation";
-import { COMMISSION_CHANGE_NOTICE_DAYS, MAX_DISCOVERY_COMMISSION_BPS } from "@/lib/domain/fee-rates";
+import { cardFeeLabel, COMMISSION_CHANGE_NOTICE_DAYS, MAX_DISCOVERY_COMMISSION_BPS } from "@/lib/domain/fee-rates";
 import { decideCommission, settle, trustFeeFor } from "@/lib/domain/settlement";
 
 export const metadata = {
@@ -207,7 +207,7 @@ export default async function TermsPage() {
                 {launch
                   ? <>During GLAMNET&rsquo;s introductory launch period, Vendors pay 0% marketplace commission on both direct link bookings and new marketplace clients.</>
                   : <>For a new Customer who finds a Vendor through the GLAMNET marketplace, we keep a {pct(rates.discoveryCommissionBps)} New Client Discovery Fee on the service value. Bookings through a Vendor&rsquo;s own link, and repeat Customers, carry {rates.repeatCommissionBps === 0 ? "no commission" : `${pct(rates.repeatCommissionBps)} commission`}.</>}{" "}
-                On every booking GLAMNET deducts a flat {pct(rates.cardFeeBps)} Payment Processing Allocation to cover
+                On every booking GLAMNET deducts a {cardFeeLabel(rates)} Payment Processing Allocation to cover
                 banking and gateway costs. On a {formatMoney(10_000)} service the Customer pays the listed{" "}
                 {formatMoney(10_000)}
                 {rates.trustFeeMinor > 0 ? ` (plus the ${formatMoney(rates.trustFeeMinor)} booking fee on a marketplace booking)` : ""}

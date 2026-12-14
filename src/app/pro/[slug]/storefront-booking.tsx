@@ -161,6 +161,7 @@ export function StorefrontBooking({
     bookingId: string;
     clientSecret: string;
     mode: "payment" | "setup";
+    klarnaAvailable: boolean;
     /** The exact request the booking was made from — see `hold` below. */
     for: object;
   } | null>(null);
@@ -418,6 +419,7 @@ export function StorefrontBooking({
           bookingId: payload.bookingId,
           clientSecret: payload.clientSecret,
           mode: payload.cardMode ?? "payment",
+          klarnaAvailable: Boolean(payload.klarnaAvailable),
           for: request,
         });
       }
@@ -909,6 +911,7 @@ export function StorefrontBooking({
                     clientSecret={hold.clientSecret}
                     amountMinor={quote.chargeMinor}
                     mode={hold.mode}
+                    klarnaAvailable={hold.klarnaAvailable}
                     onAuthorised={() => {
                       trackBookingPlaced({
                         bookingId: hold.bookingId,

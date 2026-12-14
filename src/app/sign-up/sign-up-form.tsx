@@ -109,7 +109,7 @@ export function SignUpForm({
       <div role="radiogroup" aria-label="I want to" className="mb-6 grid grid-cols-2 gap-2 rounded-full bg-sunken p-1 ring-1 ring-line">
         {(
           [
-            ["CUSTOMER", "Book beauty", <ShoppingBag key="c" size={16} aria-hidden />],
+            ["CUSTOMER", "I'm a customer", <ShoppingBag key="c" size={16} aria-hidden />],
             ["PROVIDER", "I'm a vendor", <Scissors key="p" size={16} aria-hidden />],
           ] as const
         ).map(([value, label, icon]) => (

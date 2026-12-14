@@ -36,17 +36,20 @@ export async function POST(
 /**
  * PUT /api/bookings/:id/payment — start again with a card: after a hold was
  * declined or lapsed, or to finish a checkout that was left. Returns what
- * Stripe Elements needs.
+ * Stripe Elements needs. A body of { method: "klarna" | "card" } switches a
+ * far-off booking between a Klarna hold now and a card saved for later.
  */
 export async function PUT(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const auth = await customerOf();
     if ("response" in auth) return auth.response;
     const { id } = await params;
-    return NextResponse.json({ payment: await retryPayment(id, auth.customerId) });
+    const body = (await request.json().catch(() => ({}))) as { method?: unknown };
+    const method = body.method === "klarna" || body.method === "card" ? body.method : undefined;
+    return NextResponse.json({ payment: await retryPayment(id, auth.customerId, new Date(), { method }) });
   } catch (error) {
     return errorResponse(error);
   }
