@@ -47,6 +47,36 @@ export const SPECIALTY_HUBS: readonly SpecialtyHub[] = [
     emoji: "🎉",
     blurb: "Event photography, decor and styling",
   },
+  {
+    slug: "lashes-brows",
+    name: "Lashes & Brows",
+    emoji: "👁️",
+    blurb: "Lash extensions, lifts, brow lamination and threading",
+  },
+  {
+    slug: "locs-loc-care",
+    name: "Locs & Loc Care",
+    emoji: "🌀",
+    blurb: "Starter locs, retwists, interlocking and loc styling",
+  },
+  {
+    slug: "waxing-threading",
+    name: "Waxing & Threading",
+    emoji: "🧵",
+    blurb: "Face and body waxing, threading and hair removal",
+  },
+  {
+    slug: "facials-skincare",
+    name: "Facials & Skincare",
+    emoji: "🧖",
+    blurb: "Deep cleanse facials, pigmentation care and skin treatments",
+  },
+  {
+    slug: "henna-mehndi",
+    name: "Henna & Mehndi",
+    emoji: "🤲",
+    blurb: "Bridal mehndi, party henna and guest designs",
+  },
 ];
 
 export const MUA_BRIDAL_HUB = "MUA Glam & Asian Bridal";
