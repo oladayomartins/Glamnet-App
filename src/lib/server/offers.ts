@@ -15,6 +15,9 @@ import { priceBooking } from "@/lib/domain/pricing";
 import type { BasketLine } from "@/lib/domain/types";
 import { CALENDAR_HOLDING_STATUSES } from "./schedules";
 import { getActiveEmergencyConfig } from "./emergency-config";
+import { getFeeConfig } from "./fee-config";
+import { trustFeeFor } from "@/lib/domain/settlement";
+import type { FeeRates } from "@/lib/domain/fee-rates";
 import { lookupPlace } from "./geo";
 import { BROADCAST_RADIUS_KM, boundingBox, distanceKm, byDistance, milesToKm, outwardCode, type LatLng } from "@/lib/domain/postcode";
 import { matchServices } from "@/lib/domain/service-search";
@@ -67,6 +70,16 @@ export interface Offer {
   /** The real total for that slot, surcharge included where one applies. */
   totalMinor: number;
   emergencySurchargeMinor: number;
+
+  /**
+   * How "Book this time" books it. DIRECT: with this vendor, on their own
+   * page, at their own price — the same checkout as their storefront.
+   * BROADCAST: a vendor with no storefront yet, booked through the broadcast
+   * checkout at the catalogue price, which is the only price it knows.
+   */
+  bookingRoute: "DIRECT" | "BROADCAST";
+  /** Where the appointment happens by default, which decides any travel fee. */
+  serviceLocation: "VENDOR_PREMISES" | "CUSTOMER_ADDRESS";
 }
 
 export interface OfferQuery {
@@ -142,6 +155,53 @@ export function otherServices<T extends SearchableService & { durationMinutes: n
     }));
 }
 
+interface MenuLink<S> {
+  priceMinor: number | null;
+  durationMinutes: number | null;
+  service: S;
+}
+
+/**
+ * A vendor's bookable services as the checkout for `route` sees them. A
+ * direct booking uses the vendor's own price and duration where they set
+ * them, as their storefront does; the broadcast uses the catalogue's.
+ */
+export function menuFor<S extends { priceMinor: number; durationMinutes: number; isActive: boolean; kind: string }>(
+  links: MenuLink<S>[],
+  route: "DIRECT" | "BROADCAST",
+): S[] {
+  return links
+    .filter((link) => link.service.isActive && link.service.kind !== "ADDON")
+    .map((link) =>
+      route === "DIRECT"
+        ? {
+            ...link.service,
+            priceMinor: link.priceMinor ?? link.service.priceMinor,
+            durationMinutes: link.durationMinutes ?? link.service.durationMinutes,
+          }
+        : link.service,
+    );
+}
+
+/**
+ * The travel and service fees the checkout for `route` would add: the
+ * storefront's for a direct booking (travel only when the vendor comes to the
+ * customer; the marketplace service fee), the broadcast's otherwise (its
+ * hub's travel fee and the standard service fee).
+ */
+export function checkoutFees(
+  route: "DIRECT" | "BROADCAST",
+  serviceLocation: "VENDOR_PREMISES" | "CUSTOMER_ADDRESS",
+  hubTravelFeeMinor: number,
+  rates: FeeRates,
+): { travelFeeMinor: number; trustFeeMinor: number } {
+  if (route === "BROADCAST") return { travelFeeMinor: hubTravelFeeMinor, trustFeeMinor: rates.trustFeeMinor };
+  return {
+    travelFeeMinor: serviceLocation === "CUSTOMER_ADDRESS" ? hubTravelFeeMinor : 0,
+    trustFeeMinor: trustFeeFor("MARKETPLACE", rates),
+  };
+}
+
 /** The reach of a search, in km: the customer's radius, never past the broadcast's. */
 function reachKm(radiusMiles: number | undefined): number {
   return radiusMiles && radiusMiles > 0 ? Math.min(milesToKm(radiusMiles), BROADCAST_RADIUS_KM) : BROADCAST_RADIUS_KM;
@@ -213,6 +273,8 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
         id: true,
         name: true,
         slug: true,
+        onboardedAt: true,
+        workspaceType: true,
         rating: true,
         completedBookings: true,
         avatarUrl: true,
@@ -224,6 +286,7 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
         services: {
           select: {
             priceMinor: true,
+            durationMinutes: true,
             service: {
               select: {
                 id: true,
@@ -253,15 +316,15 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
     }),
     getActiveEmergencyConfig(now),
   ]);
+  const fees = await getFeeConfig();
 
   const thresholdMinutes = resolveThresholdMinutes(config, now);
   const offers: Offer[] = [];
 
   for (const provider of providers) {
     if (!withinReach(place, provider, reach)) continue;
-    const offered = provider.services
-      .map((link) => link.service)
-      .filter((service) => service.isActive && service.kind !== "ADDON");
+    const route = provider.slug && provider.onboardedAt ? "DIRECT" : "BROADCAST";
+    const offered = menuFor(provider.services, route);
 
     // What the customer asked for, or — with no query — the cheapest thing
     // this vendor does, so a bare search still shows a real offer rather
@@ -306,13 +369,14 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
       },
     ];
 
-    // The same engine the booking uses, so the figure on the results page is
-    // the figure at checkout rather than an estimate that moves.
+    // The same engine and inputs as the checkout this offer leads to, so the
+    // figure on the results page is the figure at checkout.
+    const serviceLocation = provider.workspaceType === "MOBILE" ? "CUSTOMER_ADDRESS" : "VENDOR_PREMISES";
     const price = priceBooking(
       {
         basket,
         bookingType,
-        travelFeeMinor: provider.hub.travelFeeMinor,
+        ...checkoutFees(route, serviceLocation, provider.hub.travelFeeMinor, fees.rates),
         emergencyConfig: config,
       },
       now,
@@ -328,13 +392,7 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
       completedBookings: provider.completedBookings,
       serviceCount: offered.length,
       // Priced as the vendor's own menu shows them, which is where these lead.
-      otherServices: otherServices(
-        query,
-        provider.services
-          .filter((link) => link.service.isActive && link.service.kind !== "ADDON")
-          .map((link) => ({ ...link.service, priceMinor: link.priceMinor ?? link.service.priceMinor })),
-        service.id,
-      ),
+      otherServices: otherServices(query, menuFor(provider.services, "DIRECT"), service.id),
       distanceKm: distanceFrom(place, provider),
       relevance: match.score,
       hubId: provider.hub.id,
@@ -350,6 +408,8 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
       bookingType,
       totalMinor: price.totalMinor,
       emergencySurchargeMinor: price.emergencySurchargeMinor,
+      bookingRoute: route,
+      serviceLocation,
     });
   }
 
@@ -516,6 +576,7 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
       services: {
         select: {
           priceMinor: true,
+          durationMinutes: true,
           service: {
             select: {
               id: true,
@@ -538,9 +599,7 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
   for (const provider of providers) {
     if (!withinReach(place, provider, reach)) continue;
     // The vendor's own price where they set one: they're booked directly.
-    const offered = provider.services
-      .filter((link) => link.service.isActive && link.service.kind !== "ADDON")
-      .map((link) => ({ ...link.service, priceMinor: link.priceMinor ?? link.service.priceMinor }));
+    const offered = menuFor(provider.services, "DIRECT");
     const service = bestService(query, offered, provider.name);
     if (!service) continue;
     matches.push({
