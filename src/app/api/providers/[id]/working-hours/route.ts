@@ -5,6 +5,7 @@ import { errorResponse } from "@/lib/api/respond";
 import { requireApiRole } from "@/lib/auth/api-guard";
 import { requireOwnProvider } from "@/lib/auth/provider-guard";
 import { autoListIfReady } from "@/lib/server/provider-portal";
+import { windowsProblem } from "@/lib/domain/working-week";
 
 const windowSchema = z
   .object({
@@ -25,8 +26,9 @@ const schema = z.object({ windows: z.array(windowSchema).max(21) });
  * obvious meaning for the result and no way for a half-applied update to leave
  * a vendor bookable at a time they removed.
  *
- * Shrinking the week is allowed even when a booking already sits outside the
- * new hours. Working hours decide which slots are *offered*; a commitment
+ * The week must keep at least one shift, with no overlaps within a day
+ * (windowsProblem). Shrinking it is allowed even when a booking already sits
+ * outside the new hours. Working hours decide which slots are *offered*; a commitment
  * already accepted is held by its own reservation and is not up for
  * renegotiation by an edit here.
  */
@@ -43,6 +45,12 @@ export async function PUT(
     if (denied) return denied;
 
     const { windows } = schema.parse(await request.json());
+    // The same rules the editors check, so nothing else can save an empty
+    // week or overlapping shifts.
+    const problem = windowsProblem(windows);
+    if (problem) {
+      return NextResponse.json({ error: { code: "INVALID_HOURS", message: problem } }, { status: 422 });
+    }
 
     await prisma.$transaction([
       prisma.providerAvailability.deleteMany({ where: { providerId: id } }),

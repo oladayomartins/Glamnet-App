@@ -39,6 +39,7 @@ import {
   weekToWindows,
   type WorkingDay,
 } from "@/lib/domain/working-week";
+import { WorkingWeekEditor } from "@/components/working-week-editor";
 import { aboutPrompts } from "@/lib/domain/about-sections";
 import { WelcomeIntro } from "./welcome";
 import { BioLink } from "@/components/bio-link";
@@ -868,78 +869,12 @@ export function OnboardingWizard(props: {
               <div className="max-w-xl space-y-3">
                 {/* Pre-ticked Monday to Saturday: an ordinary week is one tap,
                     and anyone else changes the days that differ. */}
-                <ul className="divide-y divide-line rounded-glam border border-line bg-surface">
-                  {week.map((day) => (
-                    <li
-                      key={day.dayOfWeek}
-                      className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3"
-                    >
-                      <Toggle
-                        checked={day.working}
-                        onChange={(working) =>
-                          setWeek((current) =>
-                            current.map((entry) =>
-                              entry.dayOfWeek === day.dayOfWeek ? { ...entry, working } : entry,
-                            ),
-                          )
-                        }
-                        label={day.label}
-                      />
-
-                      {day.working ? (
-                        <span className="flex items-center gap-2">
-                          <label className="sr-only" htmlFor={`start-${day.dayOfWeek}`}>
-                            {day.label} start
-                          </label>
-                          <input
-                            id={`start-${day.dayOfWeek}`}
-                            type="time"
-                            value={day.start}
-                            step={900}
-                            onChange={(e) =>
-                              setWeek((current) =>
-                                current.map((entry) =>
-                                  entry.dayOfWeek === day.dayOfWeek
-                                    ? { ...entry, start: e.target.value }
-                                    : entry,
-                                ),
-                              )
-                            }
-                            className="min-h-11 rounded-glam-input border border-line bg-surface px-2.5 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-accent-500"
-                          />
-                          <span aria-hidden className="text-ink-muted">
-                            –
-                          </span>
-                          <label className="sr-only" htmlFor={`end-${day.dayOfWeek}`}>
-                            {day.label} finish
-                          </label>
-                          <input
-                            id={`end-${day.dayOfWeek}`}
-                            type="time"
-                            value={day.end}
-                            step={900}
-                            onChange={(e) =>
-                              setWeek((current) =>
-                                current.map((entry) =>
-                                  entry.dayOfWeek === day.dayOfWeek
-                                    ? { ...entry, end: e.target.value }
-                                    : entry,
-                                ),
-                              )
-                            }
-                            className="min-h-11 rounded-glam-input border border-line bg-surface px-2.5 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-accent-500"
-                          />
-                        </span>
-                      ) : (
-                        <span className="text-sm text-ink-muted">Closed</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                <WorkingWeekEditor week={week} onChange={setWeek} />
                 <p className="text-xs text-ink-muted">
                   These are the hours you are open, not the slots you are free —
-                  bookings and time off are taken off them automatically. Split
-                  days and holidays live in your calendar once you are live.
+                  bookings and time off are taken off them automatically. Working
+                  a split day? Add a second shift. Holidays live in your
+                  calendar once you are live.
                 </p>
               </div>
             ) : null}

@@ -5,16 +5,8 @@ import { useRouter } from "next/navigation";
 import { Trash } from "@phosphor-icons/react";
 import { Button, Card, EmptyState, SectionTitle } from "@/components/ui";
 import { formatDay, formatTime } from "@/lib/format";
-
-const WEEKDAYS = [
-  { day: 1, label: "Monday" },
-  { day: 2, label: "Tuesday" },
-  { day: 3, label: "Wednesday" },
-  { day: 4, label: "Thursday" },
-  { day: 5, label: "Friday" },
-  { day: 6, label: "Saturday" },
-  { day: 0, label: "Sunday" },
-];
+import { WorkingWeekEditor } from "@/components/working-week-editor";
+import { type WorkingDay, weekFromWindows, weekProblem, weekToWindows } from "@/lib/domain/working-week";
 
 export interface WorkingWindow {
   dayOfWeek: number;
@@ -29,22 +21,12 @@ export interface BlockedPeriod {
   reason: string;
 }
 
-/** One editable row per weekday. */
-interface DayRow {
-  dayOfWeek: number;
-  working: boolean;
-  start: string;
-  end: string;
-}
-
 /**
  * Availability and blocked periods (§P-04).
  *
- * One shift per day, which is what the editor can express honestly: the data
- * model allows several, but a vendor who genuinely splits a day is better
- * served by blocking the gap than by a second pair of time fields they will
- * mis-set. Anything already saved with two shifts still works — this screen
- * shows the widest span and says so rather than silently dropping one.
+ * The week is the same editor as onboarding (WorkingWeekEditor): a day can
+ * have several shifts, shown and saved as they are, and the week has to keep
+ * at least one — a break is a blocked period, not an empty week.
  */
 export function AvailabilityEditor({
   providerId,
@@ -61,65 +43,31 @@ export function AvailabilityEditor({
 }) {
   const router = useRouter();
 
-  const [rows, setRows] = useState<DayRow[]>(() =>
-    WEEKDAYS.map(({ day }) => {
-      const forDay = windows.filter((window) => window.dayOfWeek === day);
-      if (forDay.length === 0) {
-        return { dayOfWeek: day, working: false, start: "09:00", end: "18:00" };
-      }
-      return {
-        dayOfWeek: day,
-        working: true,
-        start: toClock(Math.min(...forDay.map((w) => w.startMinute))),
-        end: toClock(Math.max(...forDay.map((w) => w.endMinute))),
-      };
-    }),
-  );
-
+  const [week, setWeek] = useState<WorkingDay[]>(() => weekFromWindows(windows));
   const [savingHours, setSavingHours] = useState(false);
   const [hoursError, setHoursError] = useState<string | null>(null);
   const [hoursSaved, setHoursSaved] = useState(false);
+  const problem = weekProblem(week);
 
-  const splitDays = WEEKDAYS.filter(
-    ({ day }) => windows.filter((window) => window.dayOfWeek === day).length > 1,
-  ).map(({ label }) => label);
-
-  const update = (dayOfWeek: number, patch: Partial<DayRow>) => {
+  const change = (next: WorkingDay[]) => {
     setHoursSaved(false);
-    setRows((current) =>
-      current.map((row) =>
-        row.dayOfWeek === dayOfWeek ? { ...row, ...patch } : row,
-      ),
-    );
+    setHoursError(null);
+    setWeek(next);
   };
 
   const saveHours = async () => {
+    if (problem) {
+      setHoursError(problem);
+      return;
+    }
     setSavingHours(true);
     setHoursError(null);
     try {
-      const payload = rows
-        .filter((row) => row.working)
-        .map((row) => ({
-          dayOfWeek: row.dayOfWeek,
-          startMinute: toMinutes(row.start),
-          endMinute: toMinutes(row.end),
-        }));
-
-      const bad = payload.find((window) => window.startMinute >= window.endMinute);
-      if (bad) {
-        throw new Error(
-          `${WEEKDAYS.find((d) => d.day === bad.dayOfWeek)?.label} ends before it starts.`,
-        );
-      }
-
-      const response = await fetch(
-        `/api/providers/${providerId}/working-hours`,
-        {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ windows: payload }),
-        },
-      );
+      const response = await fetch(`/api/providers/${providerId}/working-hours`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ windows: weekToWindows(week) }),
+      });
       if (!response.ok) {
         const body = await response.json();
         throw new Error(body.error?.message ?? "Could not save your hours.");
@@ -127,9 +75,7 @@ export function AvailabilityEditor({
       setHoursSaved(true);
       router.refresh();
     } catch (cause) {
-      setHoursError(
-        cause instanceof Error ? cause.message : "Could not save your hours.",
-      );
+      setHoursError(cause instanceof Error ? cause.message : "Could not save your hours.");
     } finally {
       setSavingHours(false);
     }
@@ -143,64 +89,16 @@ export function AvailabilityEditor({
           Working hours
         </SectionTitle>
 
-        <Card className="divide-y divide-line">
-          {WEEKDAYS.map(({ day, label }) => {
-            const row = rows.find((entry) => entry.dayOfWeek === day);
-            if (!row) return null;
-            return (
-              <div
-                key={day}
-                className="flex flex-wrap items-center gap-3 px-4 py-3"
-              >
-                <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={row.working}
-                    onChange={(event) =>
-                      update(day, { working: event.target.checked })
-                    }
-                    className="size-5 accent-[var(--glam-rose-700)]"
-                  />
-                  <span className="text-[15px] font-medium text-ink">
-                    {label}
-                  </span>
-                </label>
-
-                {row.working ? (
-                  <div className="flex items-center gap-2">
-                    <TimeInput
-                      label={`${label} start`}
-                      value={row.start}
-                      onChange={(start) => update(day, { start })}
-                    />
-                    <span aria-hidden className="text-ink-muted">
-                      –
-                    </span>
-                    <TimeInput
-                      label={`${label} end`}
-                      value={row.end}
-                      onChange={(end) => update(day, { end })}
-                    />
-                  </div>
-                ) : (
-                  <span className="text-sm text-ink-muted">Not working</span>
-                )}
-              </div>
-            );
-          })}
-        </Card>
-
-        {splitDays.length > 0 ? (
-          <p className="mt-2 text-xs text-ink-muted">
-            {splitDays.join(", ")}{" "}
-            {splitDays.length === 1 ? "has" : "have"} more than one shift saved.
-            This editor shows the full span; saving here will replace them with
-            a single shift.
+        {windows.length === 0 ? (
+          <p role="note" className="mb-3 rounded-glam border-l-4 border-warning bg-sunken p-3 text-sm text-ink">
+            You haven&rsquo;t saved any working hours, so customers can&rsquo;t book you. Here&rsquo;s a
+            usual week to start from — change it to suit you and save.
           </p>
         ) : null}
+        <WorkingWeekEditor week={week} onChange={change} closedLabel="Not working" />
 
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Button onClick={saveHours} disabled={savingHours}>
+          <Button onClick={saveHours} disabled={savingHours || problem !== null}>
             {savingHours ? "Saving…" : "Save hours"}
           </Button>
           {hoursSaved ? (
@@ -215,9 +113,9 @@ export function AvailabilityEditor({
           on. Bookings already in your calendar stay exactly where they are.
         </p>
 
-        {hoursError ? (
+        {(hoursError ?? problem) ? (
           <p role="alert" className="mt-3 text-sm text-warning">
-            {hoursError}
+            {hoursError ?? problem}
           </p>
         ) : null}
       </section>
@@ -403,39 +301,4 @@ function BlockedPeriods({
       </Card>
     </section>
   );
-}
-
-function TimeInput({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label>
-      <span className="sr-only">{label}</span>
-      <input
-        type="time"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="min-h-11 rounded-glam-input border border-line bg-surface px-2 text-[15px] text-ink outline-none focus:border-brand-400"
-      />
-    </label>
-  );
-}
-
-/** 540 -> "09:00". */
-function toClock(minute: number): string {
-  return `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(
-    minute % 60,
-  ).padStart(2, "0")}`;
-}
-
-/** "09:00" -> 540. */
-function toMinutes(clock: string): number {
-  const [hours, minutes] = clock.split(":").map(Number);
-  return hours * 60 + minutes;
 }
