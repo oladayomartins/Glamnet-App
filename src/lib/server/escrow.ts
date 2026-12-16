@@ -2,9 +2,9 @@ import { randomInt } from "node:crypto";
 import type { Booking } from "@prisma/client";
 import { prisma } from "./prisma";
 import { BookingError } from "./booking-service";
-import { paymentGateway, PaymentError } from "./payments";
+import { isUnknownAccountError, paymentGateway, PaymentError } from "./payments";
 import { holdSavedCard } from "./payment-flow";
-import { mustHoldPayout } from "./held-payouts";
+import { forgetForeignAccount, mustHoldPayout } from "./held-payouts";
 import { CALENDAR_HOLDING_STATUSES } from "./schedules";
 import {
   AUTO_RELEASE_HOURS,
@@ -397,13 +397,28 @@ async function moveReleasedMoney(
   // job and the client is still charged: only their share is kept back,
   // and paid the moment they're verified. See lib/server/held-payouts.ts.
   const payoutHeld = mustHoldPayout(provider, gateway.mode);
-  const { transferId } = await gateway.captureAndTransfer({
-    bookingId: booking.id,
-    paymentIntentId: booking.paymentIntentId,
-    destinationAccountId: provider.stripeAccountId || `sim_acct_${providerId}`,
-    payoutMinor: payoutHeld ? 0 : booking.providerPayoutMinor,
-  });
-  return { paymentStatus: "ESCROW_RELEASED", transferId, payoutHeld };
+  const release = (payoutMinor: number) =>
+    gateway.captureAndTransfer({
+      bookingId: booking.id,
+      paymentIntentId: booking.paymentIntentId,
+      destinationAccountId: provider.stripeAccountId || `sim_acct_${providerId}`,
+      payoutMinor,
+    });
+  try {
+    const { transferId } = await release(payoutHeld ? 0 : booking.providerPayoutMinor);
+    return { paymentStatus: "ESCROW_RELEASED", transferId, payoutHeld };
+  } catch (error) {
+    // The vendor's saved Stripe account isn't one of ours (made with test
+    // keys, or since deleted), so the transfer can never land. Rather than
+    // leave the job stuck, retried and refused every hour, keep their share
+    // back as a held payout and ask them to link their bank again; it goes
+    // out the moment they do. The capture replays under its idempotency key,
+    // so the client is never charged twice.
+    if (payoutHeld || !isUnknownAccountError(error)) throw error;
+    await forgetForeignAccount(providerId, provider.stripeAccountId);
+    const { transferId } = await release(0);
+    return { paymentStatus: "ESCROW_RELEASED", transferId, payoutHeld: true };
+  }
 }
 
 /** How long a claimed release may sit unfinished before it counts as interrupted. */

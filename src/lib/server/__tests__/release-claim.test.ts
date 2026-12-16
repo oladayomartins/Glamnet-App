@@ -22,10 +22,15 @@ const gateway = vi.hoisted(() => ({ mode: "stripe", captureAndTransfer: vi.fn() 
 
 vi.mock("@/lib/server/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/server/payment-flow", () => ({ holdSavedCard: vi.fn() }));
-vi.mock("@/lib/server/held-payouts", () => ({ mustHoldPayout: () => false }));
+const forgetForeignAccount = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/server/held-payouts", () => ({ mustHoldPayout: () => false, forgetForeignAccount }));
 vi.mock("@/lib/server/payments", () => {
   class PaymentError extends Error {}
-  return { paymentGateway: () => gateway, PaymentError };
+  return {
+    paymentGateway: () => gateway,
+    PaymentError,
+    isUnknownAccountError: (error: unknown) => error instanceof PaymentError && /no such destination/i.test(String((error as Error).message)),
+  };
 });
 
 const { releaseWithPin, finishInterruptedReleases } = await import("@/lib/server/escrow");
@@ -93,6 +98,24 @@ describe("releaseWithPin", () => {
     const rollback = db.booking.updateMany.mock.calls.at(-1)![0];
     expect(rollback.where).toMatchObject({ id: "b1", status: "PAYMENT_RELEASED", transferId: "" });
     expect(rollback.data).toMatchObject({ status: "COMPLETED", completionPin: "4821", escrowReleasedAt: null });
+  });
+});
+
+describe("releasing to a vendor account Stripe doesn't recognise", () => {
+  it("still charges the client, keeps the vendor's share held and asks them to relink", async () => {
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+    gateway.captureAndTransfer
+      .mockRejectedValueOnce(new PaymentError("No such destination: 'acct_1'"))
+      .mockResolvedValueOnce({ transferId: "" });
+
+    await releaseWithPin("b1", "p1", "4821");
+
+    expect(gateway.captureAndTransfer).toHaveBeenNthCalledWith(2, expect.objectContaining({ payoutMinor: 0 }));
+    expect(forgetForeignAccount).toHaveBeenCalledWith("p1", "acct_1");
+    expect(db.booking.update).toHaveBeenCalledWith({
+      where: { id: "b1" },
+      data: { paymentStatus: "ESCROW_RELEASED", transferId: "", payoutHeld: true },
+    });
   });
 });
 
