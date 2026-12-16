@@ -4,6 +4,7 @@ import { errorResponse } from "@/lib/api/respond";
 import { storefrontCheckoutSchema } from "@/lib/api/schemas";
 import { requireApiRole } from "@/lib/auth/api-guard";
 import { BookingError } from "@/lib/server/booking-service";
+import { storefrontSourceFor } from "@/lib/server/attribution";
 import { createStorefrontBooking } from "@/lib/server/storefront";
 import { startPayment } from "@/lib/server/payment-flow";
 import { paymentGateway } from "@/lib/server/payments";
@@ -32,6 +33,9 @@ export async function POST(
 
     const { bookingId } = await createStorefrontBooking({
       ...input,
+      // The fee and commission follow where the client really came from,
+      // not what the browser says: the client can raise this, never lower it.
+      source: await storefrontSourceFor(slug, { claimed: input.source }),
       providerId: provider.id,
       customerId,
       customerEmail: email,

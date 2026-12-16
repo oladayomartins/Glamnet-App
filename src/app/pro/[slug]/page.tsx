@@ -1,3 +1,4 @@
+import { storefrontSourceFor } from "@/lib/server/attribution";
 import type { Metadata } from "next";
 import { StorefrontViewBeacon } from "./view-beacon";
 import { VerifiedBadge } from "@/components/verified-badge";
@@ -86,6 +87,10 @@ export default async function StorefrontPage({
   searchParams: Promise<{ via?: string; book?: string; day?: string; where?: string; time?: string }>;
 }) {
   const [{ slug }, { via, book, day, where, time }] = await Promise.all([params, searchParams]);
+  // Where this visitor came from, as checkout will charge it: the marker on
+  // this request, or a recent click-through from the directory remembered on
+  // the server's side (lib/server/attribution).
+  const source = await storefrontSourceFor(slug, { viaDirectory: via === "directory" });
   // A basket carried through sign-in (see StorefrontBooking's `resume`).
   // Unknown ids are dropped against the menu there; the day must look like one.
   const resume = book
@@ -372,7 +377,7 @@ export default async function StorefrontPage({
         params={{
           currency: CURRENCY,
           vendor_id: store.id,
-          booking_source: via === "directory" ? "marketplace" : "direct_link",
+          booking_source: source === "MARKETPLACE" ? "marketplace" : "direct_link",
           items: store.menu
             .filter((item) => item.kind === "SERVICE")
             .slice(0, 25)
@@ -389,7 +394,7 @@ export default async function StorefrontPage({
         slug={slug}
         providerName={store.name}
         menu={store.menu}
-        source={via === "directory" ? "MARKETPLACE" : "DIRECT_LINK"}
+        source={source}
         hasWorkspace={store.workspaceType !== "MOBILE"}
         workspaceLabel={`${workspaceLabel(store.workspaceType)} in ${store.sector}`}
         travelsToClients={store.travelsToClients}

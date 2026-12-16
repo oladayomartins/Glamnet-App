@@ -3,6 +3,7 @@ import { prisma } from "@/lib/server/prisma";
 import { errorResponse } from "@/lib/api/respond";
 import { storefrontCheckoutSchema } from "@/lib/api/schemas";
 import { BookingError } from "@/lib/server/booking-service";
+import { storefrontSourceFor } from "@/lib/server/attribution";
 import { getSessionUser } from "@/lib/auth/session";
 import { quoteStorefront } from "@/lib/server/storefront";
 
@@ -24,6 +25,8 @@ export async function POST(
     const viewer = await getSessionUser();
     const quote = await quoteStorefront({
       ...input,
+      // Priced the way checkout will charge it (see lib/server/attribution).
+      source: await storefrontSourceFor(slug, { claimed: input.source }),
       providerId: provider.id,
       customerId: viewer?.customerId ?? "",
     });
