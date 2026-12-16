@@ -19,9 +19,14 @@ import {
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 type Db = Tx | typeof prisma;
 
-/** Payments that released themselves because the PIN was never given. */
-function autoReleasedWhere(since: Date): Prisma.BookingWhereInput {
-  return { pinWithheldAt: { gte: since } };
+/**
+ * Payments that released themselves because the PIN was never given. The
+ * automatic release is the only step that logs a SYSTEM move from COMPLETED
+ * to PAYMENT_RELEASED, and it logs it only once the money has moved, so the
+ * history log is the record: no column to keep in step.
+ */
+function autoReleasedWhere(since: Date): Prisma.BookingStatusEventWhereInput {
+  return { actor: "SYSTEM", fromStatus: "COMPLETED", toStatus: "PAYMENT_RELEASED", createdAt: { gte: since } };
 }
 
 /** Service disputes (not fee disputes) ruled with nothing refunded. */
@@ -49,10 +54,10 @@ function record(counts: PinWithholdingCounts): PinWithholdingRecord {
 export async function pinWithholdingRecord(customerId: string, now = new Date(), db: Db = prisma) {
   const since = pinWithholdingSince(now);
   const [autoReleased, rejectedDisputes] = await Promise.all([
-    db.booking.findMany({
-      where: { customerId, ...autoReleasedWhere(since) },
-      orderBy: { pinWithheldAt: "desc" },
-      select: { id: true, pinWithheldAt: true, provider: { select: { name: true } } },
+    db.bookingStatusEvent.findMany({
+      where: { ...autoReleasedWhere(since), booking: { customerId } },
+      orderBy: { createdAt: "desc" },
+      select: { bookingId: true, createdAt: true, booking: { select: { provider: { select: { name: true } } } } },
     }),
     db.booking.findMany({
       where: { customerId, ...rejectedDisputeWhere(since) },
@@ -61,11 +66,11 @@ export async function pinWithholdingRecord(customerId: string, now = new Date(),
     }),
   ]);
   const incidents = [
-    ...autoReleased.map((booking) => ({
-      bookingId: booking.id,
-      at: booking.pinWithheldAt!,
+    ...autoReleased.map((event) => ({
+      bookingId: event.bookingId,
+      at: event.createdAt,
       kind: "AUTO_RELEASED" as const,
-      vendor: booking.provider?.name ?? "",
+      vendor: event.booking.provider?.name ?? "",
     })),
     ...rejectedDisputes.map((booking) => ({
       bookingId: booking.id,
@@ -86,7 +91,10 @@ export async function pinWithholdingRecords(customerIds: string[] | null, now = 
   const scope: Prisma.BookingWhereInput = customerIds ? { customerId: { in: customerIds } } : {};
   if (customerIds && customerIds.length === 0) return new Map<string, PinWithholdingRecord>();
   const [autoReleased, rejected] = await Promise.all([
-    prisma.booking.groupBy({ by: ["customerId"], where: { ...scope, ...autoReleasedWhere(since) }, _count: true }),
+    prisma.bookingStatusEvent.findMany({
+      where: { ...autoReleasedWhere(since), ...(customerIds ? { booking: scope } : {}) },
+      select: { booking: { select: { customerId: true } } },
+    }),
     prisma.booking.groupBy({ by: ["customerId"], where: { ...scope, ...rejectedDisputeWhere(since) }, _count: true }),
   ]);
   const counts = new Map<string, PinWithholdingCounts>();
@@ -94,7 +102,7 @@ export async function pinWithholdingRecords(customerIds: string[] | null, now = 
     if (!counts.has(id)) counts.set(id, { autoReleased: 0, rejectedDisputes: 0 });
     return counts.get(id)!;
   };
-  for (const row of autoReleased) entry(row.customerId).autoReleased = row._count;
+  for (const event of autoReleased) entry(event.booking.customerId).autoReleased += 1;
   for (const row of rejected) entry(row.customerId).rejectedDisputes = row._count;
   return new Map([...counts].map(([id, value]) => [id, record(value)]));
 }

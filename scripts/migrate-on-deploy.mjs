@@ -15,5 +15,21 @@ if (env && env !== "production") {
   process.exit(0);
 }
 
+/**
+ * Migrations that failed in production and were then withdrawn from the
+ * folder. Prisma refuses every later deploy while a failed one is on record,
+ * so each is marked rolled back first. Safe to repeat, and an error (on a
+ * database that never saw the migration) is ignored.
+ *
+ * 20261216040000_pin_withheld: timed out waiting for the Booking table while
+ * the live site held it. Postgres ran the whole file as one transaction, so
+ * nothing of it was applied; the flag it fed now reads the status history.
+ */
+const WITHDRAWN_FAILED_MIGRATIONS = ["20261216040000_pin_withheld"];
+for (const name of WITHDRAWN_FAILED_MIGRATIONS) {
+  const resolved = spawnSync("prisma", ["migrate", "resolve", "--rolled-back", name], { stdio: "pipe", shell: true });
+  if (resolved.status === 0) console.log(`Marked failed migration ${name} as rolled back.`);
+}
+
 const result = spawnSync("prisma", ["migrate", "deploy"], { stdio: "inherit", shell: true });
 process.exit(result.status ?? 1);

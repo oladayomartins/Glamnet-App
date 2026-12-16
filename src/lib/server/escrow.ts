@@ -646,8 +646,6 @@ async function autoRelease(candidate: Booking, now: Date): Promise<boolean> {
       disputeWindowClosesAt: now,
       settlementStatus: "CLOSED_UNCONTESTABLE",
       completionPin: "",
-      // The client neither gave the PIN nor reported a problem.
-      pinWithheldAt: now,
     },
   });
   if (claimed.count === 0) return false;
@@ -664,7 +662,6 @@ async function autoRelease(candidate: Booking, now: Date): Promise<boolean> {
         disputeWindowClosesAt: null,
         settlementStatus: "OPEN",
         completionPin: pinAtClaim,
-        pinWithheldAt: null,
       },
     });
     throw error;
