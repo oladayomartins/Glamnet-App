@@ -111,6 +111,8 @@ export const IMAGE_FOLDERS = {
   service: "/glamnet/services",
   /** The three finished-work photos behind every PIN release. */
   completion: "/glamnet/completion-evidence",
+  /** Photos a customer attaches to a dispute. */
+  dispute: "/glamnet/dispute-evidence",
   lookbook: "/glamnet/lookbooks",
   category: "/glamnet/categories",
   city: "/glamnet/cities",

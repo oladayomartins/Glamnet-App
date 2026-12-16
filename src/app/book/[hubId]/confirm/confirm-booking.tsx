@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lightning } from "@phosphor-icons/react";
 import { CardHold } from "@/components/card-hold";
+import { SERVICE_DISPUTE_HOURS } from "@/lib/domain/completion";
 import { CancellationTerms } from "@/components/cancellation-terms";
 import { ImageUpload, type UploadedImage } from "@/components/image-upload";
 import { BookingTypeTag, Button, Card, DurationStrip } from "@/components/ui";
@@ -339,7 +340,10 @@ export function ConfirmBooking({
 
       <p className="text-center text-xs text-ink-muted">
         We hold {formatMoney(quote.totalMinor)} on your card and only take it
-        when you give your vendor your PIN at the end of the appointment.
+        when you give your vendor your PIN at the end of the appointment. Giving
+        the PIN confirms the service was done, so raise any problem with your
+        vendor before you leave; anything unresolved must be reported with
+        photos within {SERVICE_DISPUTE_HOURS} hours.
       </p>
 
       {error ? (

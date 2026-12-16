@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   autoReleaseAt,
   canDispute,
+  canDisputeService,
   disputeWindowClosesAt,
   effectiveSettlementStatus,
   formatPin,
   isWellFormedPin,
   pinMatches,
+  serviceDisputeClosesAt,
 } from "../completion";
 
 describe("completion PIN", () => {
@@ -25,7 +27,7 @@ describe("completion PIN", () => {
   });
 });
 
-describe("24-hour dispute lockout", () => {
+describe("24-hour fee dispute lockout", () => {
   const releasedAt = new Date("2026-09-01T12:00:00Z");
   const booking = {
     escrowReleasedAt: releasedAt,
@@ -33,7 +35,7 @@ describe("24-hour dispute lockout", () => {
     settlementStatus: "OPEN",
   };
 
-  it("closes exactly 24 hours after release", () => {
+  it("closes exactly 24 hours after the fee is taken", () => {
     expect(booking.disputeWindowClosesAt.toISOString()).toBe(
       "2026-09-02T12:00:00.000Z",
     );
@@ -70,5 +72,37 @@ describe("automatic release (policy §4.3)", () => {
     expect(autoReleaseAt({ appointmentStartAt: start, serviceDurationMinutes: 90 })).toEqual(
       new Date("2026-11-30T11:30:00Z"),
     );
+  });
+});
+
+describe("2-hour service dispute window (Mirror Check)", () => {
+  // 10:00 start, 90 minutes: scheduled end 11:30.
+  const job = {
+    status: "COMPLETED",
+    settlementStatus: "OPEN",
+    appointmentStartAt: new Date("2026-12-01T10:00:00Z"),
+    serviceDurationMinutes: 90,
+    completionPinIssuedAt: new Date("2026-12-01T11:25:00Z"),
+  };
+
+  it("closes 2 hours after the scheduled end", () => {
+    expect(serviceDisputeClosesAt(job)).toEqual(new Date("2026-12-01T13:30:00Z"));
+    expect(canDisputeService(job, new Date("2026-12-01T13:29:59Z"))).toBe(true);
+    expect(canDisputeService(job, new Date("2026-12-01T13:30:00Z"))).toBe(false);
+  });
+
+  it("runs from the PIN when the vendor finished late", () => {
+    const late = { ...job, completionPinIssuedAt: new Date("2026-12-01T14:00:00Z") };
+    expect(serviceDisputeClosesAt(late)).toEqual(new Date("2026-12-01T16:00:00Z"));
+  });
+
+  it("is gone once the PIN is given, or a dispute is already open", () => {
+    const now = new Date("2026-12-01T12:00:00Z");
+    expect(canDisputeService({ ...job, status: "PAYMENT_RELEASED", settlementStatus: "CLOSED_UNCONTESTABLE" }, now)).toBe(false);
+    expect(canDisputeService({ ...job, status: "DISPUTED", settlementStatus: "DISPUTED" }, now)).toBe(false);
+  });
+
+  it("is never offered before the vendor has finished", () => {
+    expect(canDisputeService({ ...job, status: "IN_PROGRESS" }, new Date("2026-12-01T11:00:00Z"))).toBe(false);
   });
 });

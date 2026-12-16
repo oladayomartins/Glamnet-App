@@ -4,14 +4,17 @@
  *   1. The vendor finishes and uploads three photos of the finished work.
  *   2. The server issues a random 4-digit PIN to the customer's screen only.
  *   3. The customer reads it out; the vendor types it in. A match releases
- *      the card hold to the vendor (escrow_released).
- *   4. For 24 hours after release the customer may file a dispute. After
- *      that the booking is closed_uncontestable and the option is gone.
+ *      the card hold to the vendor and is final: the booking closes at once
+ *      (closed_uncontestable). Giving the PIN confirms the service was done.
  *
- * If the PIN is never entered, the GLAMNET policy (§4.3) releases the payout
- * automatically 24 hours after the appointment's scheduled end, unless the
- * customer has raised a dispute by then. That 24 hours is the customer's
- * dispute window, so an automatic release closes the booking at once.
+ * A customer who is not happy keeps the PIN and reports the problem with
+ * photos, within 2 hours of the appointment's end ("Mirror Check": problems
+ * are raised before leaving, not from home days later). If the PIN is never
+ * entered and no dispute is filed, the GLAMNET policy (§4.3) releases the
+ * payout automatically 24 hours after the appointment's scheduled end.
+ *
+ * Cancellation and missed-appointment fees are not released by a PIN, so
+ * they keep a 24-hour dispute window from the moment they are taken.
  *
  * The PIN proves the customer was present and satisfied at the end of the
  * appointment, which is what defeats a later "the vendor never came"
@@ -32,8 +35,19 @@ export const MAX_PIN_ATTEMPTS = 5;
  */
 export const MAX_PIN_REISSUES = 2;
 
-/** The dispute window after escrow release. */
-export const DISPUTE_WINDOW_HOURS = 24;
+/** How long a cancellation or missed-appointment fee can be disputed after it is taken. */
+export const FEE_DISPUTE_WINDOW_HOURS = 24;
+
+/**
+ * How long after the appointment's end a customer holding the PIN may report
+ * a problem with the service. After it they can no longer dispute; the
+ * payment releases itself at {@link AUTO_RELEASE_HOURS}.
+ */
+export const SERVICE_DISPUTE_HOURS = 2;
+
+/** Photos a customer must attach to a service dispute, and the most allowed. */
+export const MIN_DISPUTE_PHOTOS = 1;
+export const MAX_DISPUTE_PHOTOS = 5;
 
 /** Hours after the scheduled end at which an unentered PIN's payout releases itself. */
 export const AUTO_RELEASE_HOURS = 24;
@@ -43,6 +57,41 @@ export function autoReleaseAt(booking: { appointmentStartAt: Date; serviceDurati
   return new Date(
     booking.appointmentStartAt.getTime() + (booking.serviceDurationMinutes + AUTO_RELEASE_HOURS * 60) * 60_000,
   );
+}
+
+/**
+ * When the customer's chance to report a problem with the service closes:
+ * {@link SERVICE_DISPUTE_HOURS} after the scheduled end, or after the PIN was
+ * issued if the vendor finished late, so an overrunning appointment never
+ * leaves the customer with no time at all.
+ */
+export function serviceDisputeClosesAt(booking: {
+  appointmentStartAt: Date;
+  serviceDurationMinutes: number;
+  completionPinIssuedAt: Date | null;
+}): Date {
+  const scheduledEnd = booking.appointmentStartAt.getTime() + booking.serviceDurationMinutes * 60_000;
+  const from = Math.max(scheduledEnd, booking.completionPinIssuedAt?.getTime() ?? 0);
+  return new Date(from + SERVICE_DISPUTE_HOURS * 60 * 60_000);
+}
+
+/**
+ * Whether the customer may still report a problem with the service: they are
+ * holding the PIN (the job is COMPLETED and unreleased) and the 2-hour window
+ * is open. Once the PIN is given there is no service dispute.
+ */
+export function canDisputeService(
+  booking: {
+    status: string;
+    settlementStatus: string;
+    appointmentStartAt: Date;
+    serviceDurationMinutes: number;
+    completionPinIssuedAt: Date | null;
+  },
+  now: Date,
+): boolean {
+  if (booking.status !== "COMPLETED" || booking.settlementStatus !== "OPEN") return false;
+  return now.getTime() < serviceDisputeClosesAt(booking).getTime();
 }
 
 const PIN_PATTERN = /^\d{4}$/;
@@ -73,15 +122,19 @@ export function pinMatches(expected: string, given: string): boolean {
   return difference === 0;
 }
 
-export function disputeWindowClosesAt(releasedAt: Date): Date {
-  return new Date(releasedAt.getTime() + DISPUTE_WINDOW_HOURS * 60 * 60_000);
+/** When a cancellation or missed-appointment fee taken at `takenAt` stops being disputable. */
+export function disputeWindowClosesAt(takenAt: Date): Date {
+  return new Date(takenAt.getTime() + FEE_DISPUTE_WINDOW_HOURS * 60 * 60_000);
 }
 
 /** RESOLVED: an admin has ruled on a dispute; final, like CLOSED_UNCONTESTABLE. */
 export type SettlementStatus = "OPEN" | "DISPUTED" | "CLOSED_UNCONTESTABLE" | "RESOLVED";
 
 /**
- * Whether the customer may still dispute this booking.
+ * Whether the customer may still dispute money already taken: a cancellation
+ * or missed-appointment fee, or a payment released before the PIN became
+ * final (those bookings still carry their 24-hour window). A PIN release now
+ * closes the booking, so this is false for it.
  *
  * Decided from the timestamps, not from the stored settlement status, so the
  * lockout holds to the second even if the sweep that writes

@@ -582,7 +582,8 @@ model Booking {
   /// attempt limit cannot be reset forever.
   completionPinReissues Int       @default(0)
   escrowReleasedAt      DateTime?
-  /// escrowReleasedAt + 24h. After it, the booking is closed_uncontestable.
+  /// When the booking stops being disputable. A PIN release is final, so it
+  /// sets this to the release time; a fee taken sets it 24 hours ahead.
   disputeWindowClosesAt DateTime?
   /// "OPEN" | "DISPUTED" | "CLOSED_UNCONTESTABLE".
   settlementStatus      String    @default("OPEN")
@@ -618,6 +619,7 @@ model Booking {
   events           BookingStatusEvent[]
   notifications    Notification[]
   completionPhotos BookingCompletionPhoto[]
+  disputePhotos    BookingDisputePhoto[]
   promoRedemption  PromoRedemption?
   messages         BookingMessage[]
   /// The fee rates this booking was made under (null: the defaults).
@@ -641,6 +643,22 @@ model Booking {
 /// vendor before the release PIN is issued — the visual audit trail a
 /// dispute is judged against.
 model BookingCompletionPhoto {
+  id        String   @id @default(cuid())
+  bookingId String
+  url       String
+  fileId    String   @default("")
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+}
+
+/// A photo the customer attached to a dispute: what went wrong, unedited.
+/// A service dispute needs at least one; admins weigh them against the
+/// vendor's completion photos.
+model BookingDisputePhoto {
   id        String   @id @default(cuid())
   bookingId String
   url       String
