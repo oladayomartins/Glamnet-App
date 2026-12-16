@@ -81,6 +81,8 @@ export const releaseSchema = z.object({
 
 export const disputeSchema = z.object({
   reason: z.string().trim().min(10, "Tell us what went wrong.").max(2_000),
+  /** Required for a dispute about the service; the server checks how many. */
+  photos: z.array(uploadedFile).max(5, "Attach up to 5 photos.").default([]),
 });
 
 export const storefrontCheckoutSchema = z.object({

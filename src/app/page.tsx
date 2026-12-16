@@ -113,7 +113,7 @@ const PROMISES = [
   {
     icon: <LockKey size={22} weight="fill" />,
     title: "Paid only when you're happy",
-    body: "Your card is held, not charged, until you give your vendor the PIN — with 24 hours to raise a problem after.",
+    body: "Your card is held, not charged, until you give your vendor the PIN. Not right? Keep it, and report the problem with photos.",
   },
 ];
 

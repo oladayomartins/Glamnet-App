@@ -10,21 +10,26 @@ import {
   AUTO_RELEASE_HOURS,
   autoReleaseAt,
   canDispute,
-  disputeWindowClosesAt,
+  canDisputeService,
   formatPin,
   isWellFormedPin,
   MAX_PIN_ATTEMPTS,
   MAX_PIN_REISSUES,
   pinMatches,
+  MAX_DISPUTE_PHOTOS,
+  MIN_DISPUTE_PHOTOS,
   REQUIRED_COMPLETION_PHOTOS,
+  SERVICE_DISPUTE_HOURS,
 } from "@/lib/domain/completion";
+import { isTrustedImageUrl } from "@/lib/imagekit";
 
 /**
  * The escrow loop (Open Marketplace Directory §D, Flow 2): card hold at
  * checkout, three completion photos, a 4-digit PIN on the customer's screen,
- * release on a match, and a 24-hour dispute window after. A PIN never entered
- * releases itself 24 hours after the appointment's scheduled end, unless the
- * customer has raised a dispute (GLAMNET policy §4.3).
+ * and release on a match, which is final. A customer who is not happy keeps
+ * the PIN and files a dispute with photos within 2 hours of the appointment's
+ * end. A PIN never entered releases itself 24 hours after the scheduled end,
+ * unless such a dispute is open (GLAMNET policy §4.3).
  *
  * Every step checks who is asking. The PIN in particular is only ever read by
  * the customer's own booking page — no vendor-facing query selects it.
@@ -288,14 +293,16 @@ export async function releaseWithPin(
   //
   // The money fields are still only written once the money has moved, so the
   // record never says a hold was captured or a transfer made that wasn't.
-  // From here the client can dispute as after any release, for 24 hours.
+  // Giving the PIN is final: the booking closes as it releases, and the
+  // client cannot dispute the service afterwards.
   const pinAtClaim = booking.completionPin;
   const claimed = await prisma.booking.updateMany({
     where: { id: bookingId, status: "COMPLETED", settlementStatus: "OPEN", completionPin: pinAtClaim },
     data: {
       status: "PAYMENT_RELEASED",
       escrowReleasedAt: now,
-      disputeWindowClosesAt: disputeWindowClosesAt(now),
+      settlementStatus: "CLOSED_UNCONTESTABLE",
+      disputeWindowClosesAt: now,
       // Single use: the code is spent the moment it matches.
       completionPin: "",
     },
@@ -316,7 +323,13 @@ export async function releaseWithPin(
     // vendor can try again. Guarded, so a dispute filed meanwhile stands.
     await prisma.booking.updateMany({
       where: { id: bookingId, status: "PAYMENT_RELEASED", transferId: "", paymentStatus: booking.paymentStatus },
-      data: { status: "COMPLETED", escrowReleasedAt: null, disputeWindowClosesAt: null, completionPin: pinAtClaim },
+      data: {
+        status: "COMPLETED",
+        settlementStatus: "OPEN",
+        escrowReleasedAt: null,
+        disputeWindowClosesAt: null,
+        completionPin: pinAtClaim,
+      },
     });
     if (error instanceof PaymentError) {
       throw new BookingError(`Payment could not be released: ${error.message}`, "INVALID_TRANSITION", 502);
@@ -352,7 +365,7 @@ export async function releaseWithPin(
         channel: "PUSH",
         bookingType: booking.bookingType,
         title: "Appointment complete",
-        body: "Payment has been released. You have 24 hours to raise a problem, and you can leave a review any time.",
+        body: "Payment has been released to your vendor. Thank you — you can leave a review any time.",
       },
     });
     return updated;
@@ -435,14 +448,24 @@ export async function finishInterruptedReleases(
 }
 
 /**
- * File a service dispute. Allowed while the customer is still holding the PIN
- * (COMPLETED), and for 24 hours after release — never after. The same goes
- * for a cancellation fee, from the moment it was taken.
+ * File a dispute.
+ *
+ * About the service: only while the customer is still holding the PIN (the
+ * job is COMPLETED) and within {@link SERVICE_DISPUTE_HOURS} hours of the
+ * appointment's end, and only with at least one photo of what went wrong.
+ * Giving the PIN is final, so there is no service dispute after it.
+ *
+ * About a cancellation or missed-appointment fee: for 24 hours after it was
+ * taken ("I was there, the vendor wasn't"). Photos are welcome, not required.
+ *
+ * Bookings released before the PIN became final keep the 24-hour window they
+ * were released with; a dispute about them needs photos too.
  */
 export async function fileDispute(
   bookingId: string,
   customerId: string,
   reason: string,
+  photos: { url: string; fileId: string }[] = [],
   now = new Date(),
 ) {
   const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
@@ -450,26 +473,45 @@ export async function fileDispute(
     throw new BookingError("Booking not found.", "NOT_FOUND", 404);
   }
 
-  // A late-cancellation or missed-appointment fee is disputable too, on
-  // the same 24-hour clock ("I was there, the vendor wasn't").
-  const allowed =
-    (booking.status === "COMPLETED" && booking.settlementStatus === "OPEN") ||
-    ((booking.status === "PAYMENT_RELEASED" || booking.status === "REVIEWED") &&
-      canDispute(booking, now)) ||
-    ((booking.status === "CANCELLED" || booking.status === "NO_SHOW") &&
-      booking.cancellationFeeMinor > 0 &&
-      canDispute(booking, now));
+  const aboutFee =
+    (booking.status === "CANCELLED" || booking.status === "NO_SHOW") && booking.cancellationFeeMinor > 0;
+  const allowed = aboutFee
+    ? canDispute(booking, now)
+    : canDisputeService(booking, now) ||
+      ((booking.status === "PAYMENT_RELEASED" || booking.status === "REVIEWED") && canDispute(booking, now));
   if (!allowed) {
     throw new BookingError(
-      "The dispute window for this booking has closed.",
+      booking.status === "PAYMENT_RELEASED" || booking.status === "REVIEWED"
+        ? "You gave your PIN, which confirmed the service was done, so this booking can't be disputed."
+        : booking.status === "COMPLETED"
+          ? `Problems have to be reported within ${SERVICE_DISPUTE_HOURS} hours of the appointment's end, and that time has passed.`
+          : "The dispute window for this booking has closed.",
       "INVALID_TRANSITION",
       409,
     );
   }
 
+  if (photos.length > MAX_DISPUTE_PHOTOS) {
+    throw new BookingError(`Attach up to ${MAX_DISPUTE_PHOTOS} photos.`, "INVALID_TRANSITION", 422);
+  }
+  if (!aboutFee && photos.length < MIN_DISPUTE_PHOTOS) {
+    throw new BookingError(
+      "Add at least one clear, unedited photo showing what went wrong.",
+      "INVALID_TRANSITION",
+      422,
+    );
+  }
+  // Only our own media library: a customer's link is shown to the vendor's
+  // reviewers, so an arbitrary URL could be a tracker.
+  if (photos.some((photo) => !isTrustedImageUrl(photo.url))) {
+    throw new BookingError("Upload the photos here rather than linking to them.", "INVALID_TRANSITION", 422);
+  }
+
   return prisma.$transaction(async (tx) => {
-    const updated = await tx.booking.update({
-      where: { id: bookingId },
+    // Guarded on what was just read: a PIN entered a moment ago closes the
+    // booking, and a dispute must not reopen it.
+    const claimed = await tx.booking.updateMany({
+      where: { id: bookingId, status: booking.status, settlementStatus: booking.settlementStatus },
       data: {
         status: "DISPUTED",
         settlementStatus: "DISPUTED",
@@ -478,13 +520,30 @@ export async function fileDispute(
         completionPin: "",
       },
     });
+    if (claimed.count === 0) {
+      throw new BookingError(
+        "This booking changed a moment ago — your PIN may just have been entered. Refresh to see where it stands.",
+        "CONTENDED",
+        409,
+      );
+    }
+    if (photos.length > 0) {
+      await tx.bookingDisputePhoto.createMany({
+        data: photos.map((photo, position) => ({
+          bookingId,
+          url: photo.url,
+          fileId: photo.fileId,
+          position,
+        })),
+      });
+    }
     await tx.bookingStatusEvent.create({
       data: {
         bookingId,
         fromStatus: booking.status,
         toStatus: "DISPUTED",
         actor: "CUSTOMER",
-        note: reason.trim().slice(0, 1_000),
+        note: `${reason.trim().slice(0, 1_000)}${photos.length > 0 ? ` (${photos.length} photo${photos.length === 1 ? "" : "s"} attached)` : ""}`,
       },
     });
     await tx.notification.create({
@@ -493,11 +552,11 @@ export async function fileDispute(
         audience: "ADMIN",
         channel: "IN_APP",
         bookingType: booking.bookingType,
-        title: booking.cancellationFeeMinor > 0 ? "Cancellation fee disputed" : "Service dispute filed",
+        title: aboutFee ? "Cancellation fee disputed" : "Service dispute filed",
         body: reason.trim().slice(0, 300),
       },
     });
-    return updated;
+    return tx.booking.findUniqueOrThrow({ where: { id: bookingId } });
   });
 }
 

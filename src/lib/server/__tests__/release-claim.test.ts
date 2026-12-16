@@ -61,6 +61,8 @@ describe("releaseWithPin", () => {
     const claim = db.booking.updateMany.mock.calls.find(([args]) => args.data.status === "PAYMENT_RELEASED");
     expect(claim?.[0].where).toMatchObject({ id: "b1", status: "COMPLETED", completionPin: "4821" });
     expect(claim?.[0].data.completionPin).toBe("");
+    // Giving the PIN is final: the booking closes as it releases.
+    expect(claim?.[0].data.settlementStatus).toBe("CLOSED_UNCONTESTABLE");
     expect(db.booking.updateMany.mock.invocationCallOrder.at(-1)!).toBeLessThan(
       gateway.captureAndTransfer.mock.invocationCallOrder[0],
     );

@@ -3,7 +3,7 @@ import { Bullets, LegalPage } from "@/components/legal-page";
 import { LEGAL, whoWeAre } from "@/lib/legal";
 import { formatMoney } from "@/lib/format";
 import { currentFeeRates } from "@/lib/server/fee-config";
-import { AUTO_RELEASE_HOURS, DISPUTE_WINDOW_HOURS } from "@/lib/domain/completion";
+import { AUTO_RELEASE_HOURS, FEE_DISPUTE_WINDOW_HOURS, SERVICE_DISPUTE_HOURS } from "@/lib/domain/completion";
 import { HOLD_LEAD_DAYS } from "@/lib/domain/payment-rules";
 import { FREE_CANCELLATION_HOURS, NO_SHOW_WAIT_MINUTES, noShowFeeWords } from "@/lib/domain/cancellation";
 import { cardFeeLabel, COMMISSION_CHANGE_NOTICE_DAYS, MAX_DISCOVERY_COMMISSION_BPS } from "@/lib/domain/fee-rates";
@@ -140,6 +140,7 @@ export default async function TermsPage() {
                   refunded to the Customer and may lead to removal.
                 </>,
                 "Take the three finished-work photos at checkout. They are how disputes are judged. If a dispute is upheld, we may reduce or reverse your payout for that booking, up to what you were paid for it.",
+                `A Customer who doesn't give you their PIN can't get their money back without reporting a problem, with photos, within ${SERVICE_DISPUTE_HOURS} hours of the appointment's end. Otherwise the payment is released to you automatically ${AUTO_RELEASE_HOURS} hours after the scheduled end.`,
               ]}
             />
           ),
@@ -229,15 +230,40 @@ export default async function TermsPage() {
                     card; if we still can&rsquo;t secure payment a day before, the booking is cancelled.
                   </>,
                   <>
-                    <strong>Escrow and the 4-digit Completion PIN.</strong> Your payment is held until the appointment is
-                    complete. When it is, you&rsquo;ll see a unique 4-digit PIN; giving it to your Vendor confirms the
-                    service was carried out and releases their payout immediately. Please only give it once you&rsquo;re
-                    happy.
+                    <strong>Payment hold.</strong> GLAMNET LTD acts as a booking platform and payment facilitator
+                    between you and your independent Vendor. Held funds are not released to the Vendor until completion
+                    is confirmed under this section.
                   </>,
                   <>
-                    If the PIN isn&rsquo;t entered, the payment is released to the Vendor automatically{" "}
-                    {AUTO_RELEASE_HOURS} hours after the appointment&rsquo;s scheduled end time, unless the Customer has
-                    raised a dispute within that {AUTO_RELEASE_HOURS}-hour window.
+                    <strong>Your 4-digit Completion PIN.</strong> Each booking has a unique 4-digit PIN, shown when the
+                    Vendor finishes and uploads photos of the work. Giving it to your Vendor confirms that you attended
+                    and that the booked service was delivered, and releases their payment. Giving the PIN is final: the
+                    service can&rsquo;t be disputed through GLAMNET afterwards, so only give it once you&rsquo;re happy.
+                  </>,
+                  <>
+                    <strong>No silent withholding (the &ldquo;Mirror Check&rdquo; rule).</strong> You may not withhold
+                    your PIN simply to delay payment, to negotiate a discount after the work is done, or to claim general
+                    dissatisfaction after leaving. If something isn&rsquo;t right, raise it clearly with the Vendor
+                    before you leave the chair, studio, venue or home appointment, so they have a fair chance to put it
+                    right there and then.
+                  </>,
+                  <>
+                    <strong>Withholding the PIN is not a refund.</strong> If a problem can&rsquo;t be fixed at the
+                    appointment, keep your PIN private and use <em>Report an issue</em> on your booking page within{" "}
+                    {SERVICE_DISPUTE_HOURS} hours of the appointment&rsquo;s scheduled end (or of the PIN appearing, if
+                    the appointment ran late). Attach clear, unedited photographs showing how the service was incomplete
+                    or materially different from what you booked.
+                  </>,
+                  <>
+                    <strong>{AUTO_RELEASE_HOURS}-hour automatic release.</strong> If you don&rsquo;t give your PIN and
+                    don&rsquo;t report a problem with photos within that {SERVICE_DISPUTE_HOURS}-hour window, the payment
+                    is released to the Vendor automatically {AUTO_RELEASE_HOURS} hours after the appointment&rsquo;s
+                    scheduled end.
+                  </>,
+                  <>
+                    <strong>If the Vendor doesn&rsquo;t turn up.</strong> No PIN is issued until the Vendor has uploaded
+                    photos of the finished work, so if they never arrive nothing is released to them. Contact us and we
+                    will cancel the booking and release the hold on your card.
                   </>,
                 ]}
               />
@@ -249,14 +275,21 @@ export default async function TermsPage() {
           body: (
             <>
               <p>
-                You can raise a problem from your booking page before giving your PIN (and within{" "}
-                {AUTO_RELEASE_HOURS} hours of the appointment&rsquo;s end), or within {DISPUTE_WINDOW_HOURS} hours of
-                giving it. We review the booking, the photos the Vendor takes of the finished work, and what both of you
-                tell us, and decide fairly. That can mean a full or partial refund.
+                When a report with photos arrives in time, the automatic release is paused and we review the evidence
+                from both sides: the booking details, your photographs, the Vendor&rsquo;s photos of the finished work
+                and the messages on the booking. Depending on what it shows, we may release the full payment to the
+                Vendor, refund part of it for an element that wasn&rsquo;t done, or refund it in full where the service
+                wasn&rsquo;t delivered.
               </p>
               <p>
-                After that the booking can no longer be disputed through GLAMNET. This doesn&rsquo;t affect your rights
-                under the Consumer Rights Act 2015: services must be carried out with reasonable care and skill.
+                Once you have given your PIN, or the {SERVICE_DISPUTE_HOURS}-hour window has passed without a report,
+                the service can no longer be disputed through GLAMNET. Nothing in this section affects your statutory
+                rights under the Consumer Rights Act 2015: services must be carried out with reasonable care and skill.
+              </p>
+              <p>
+                <strong>Misuse of the PIN hold.</strong> Repeatedly withholding a PIN after receiving completed services,
+                submitting altered photographs, or filing chargebacks in bad faith may result in suspension or permanent
+                closure of your GLAMNET account.
               </p>
             </>
           ),
@@ -276,7 +309,7 @@ export default async function TermsPage() {
                     {pct(rates.lateCancellationFeeBps)} of the service price, and a missed appointment (&ldquo;no-show&rdquo;)
                     costs {noShowFeeWords(rates.noShowFeeBps)} (the service price and any travel fee), to compensate the
                     Vendor for lost time. Fees come out of the amount already held on your card, are shown before you
-                    confirm, and can be disputed for {DISPUTE_WINDOW_HOURS} hours.
+                    confirm, and can be disputed for {FEE_DISPUTE_WINDOW_HOURS} hours.
                   </>,
                   <>
                     <strong>Vendor cancellations.</strong> If a Vendor cancels at any time, the Customer receives an

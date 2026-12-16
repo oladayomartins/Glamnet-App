@@ -7,8 +7,9 @@ import { fileDispute } from "@/lib/server/escrow";
 
 /**
  * POST /api/bookings/:id/dispute — [ File a Service Dispute ].
- * Refused once the 24-hour window after release has passed, whatever the
- * page happened to render.
+ * A service dispute needs photos and is refused once the PIN has been given
+ * or the 2-hour window after the appointment has passed, whatever the page
+ * happened to render.
  */
 export async function POST(
   request: Request,
@@ -20,8 +21,8 @@ export async function POST(
     if (!auth.user.customerId) throw new BookingError("Booking not found.", "NOT_FOUND", 404);
 
     const { id } = await params;
-    const { reason } = disputeSchema.parse(await request.json());
-    await fileDispute(id, auth.user.customerId, reason);
+    const { reason, photos } = disputeSchema.parse(await request.json());
+    await fileDispute(id, auth.user.customerId, reason, photos);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return errorResponse(error);

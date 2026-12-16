@@ -11,7 +11,13 @@ import {
   formatMoney,
 } from "@/lib/format";
 import { BOOKING_STATUSES, PREMISES_SKIPPED_STATUSES } from "@/lib/domain/types";
-import { autoReleaseAt, canDispute, effectiveSettlementStatus } from "@/lib/domain/completion";
+import {
+  autoReleaseAt,
+  canDispute,
+  canDisputeService,
+  effectiveSettlementStatus,
+  serviceDisputeClosesAt,
+} from "@/lib/domain/completion";
 import { isImageKitConfigured } from "@/lib/imagekit";
 import { paymentGateway } from "@/lib/server/payments";
 import { GlamImage } from "@/components/glam-image";
@@ -72,6 +78,7 @@ export default async function BookingPage({
       },
       events: { orderBy: { createdAt: "asc" } },
       completionPhotos: { orderBy: { position: "asc" } },
+      disputePhotos: { orderBy: { position: "asc" } },
       promoCode: { select: { code: true } },
       customer: { select: { name: true } },
       messages: {
@@ -129,10 +136,11 @@ export default async function BookingPage({
   const isTheCustomer = viewer.customerId === booking.customerId;
   // Reviews follow the PIN release now, rather than gating it.
   const awaitingReview = booking.status === "PAYMENT_RELEASED";
-  const mayDispute =
-    isTheCustomer &&
-    ((booking.status === "COMPLETED" && booking.settlementStatus === "OPEN") ||
-      canDispute(booking, now));
+  // About the service: only while holding the PIN, within 2 hours of the end.
+  // Otherwise only money already taken in the 24 hours after it was taken: a
+  // fee, or a payment released before the PIN became final.
+  const mayDisputeService = isTheCustomer && canDisputeService(booking, now);
+  const mayDispute = mayDisputeService || (isTheCustomer && canDispute(booking, now));
   const ended = ["CANCELLED", "EXPIRED", "NO_SHOW"].includes(booking.status);
   // What cancelling costs right now; the endpoint charges exactly this.
   const cancelQuote =
@@ -504,6 +512,7 @@ export default async function BookingPage({
           pin={booking.completionPin}
           providerName={booking.provider?.name ?? "your vendor"}
           autoReleaseLabel={formatAppointment(autoReleaseAt(booking))}
+          disputeClosesLabel={formatAppointment(serviceDisputeClosesAt(booking))}
         />
       ) : null}
 
@@ -583,8 +592,13 @@ export default async function BookingPage({
       {mayDispute ? (
         <DisputeForm
           bookingId={booking.id}
-          closesAt={booking.disputeWindowClosesAt?.toISOString() ?? null}
-          feeOnly={booking.cancellationFeeMinor > 0}
+          closesAt={
+            mayDisputeService
+              ? serviceDisputeClosesAt(booking).toISOString()
+              : (booking.disputeWindowClosesAt?.toISOString() ?? null)
+          }
+          feeOnly={!mayDisputeService && booking.cancellationFeeMinor > 0}
+          imageUploadsEnabled={isImageKitConfigured()}
         />
       ) : null}
 
@@ -592,6 +606,20 @@ export default async function BookingPage({
         <Card className="border-l-4 border-l-warning p-4">
           <SectionTitle>Dispute filed</SectionTitle>
           <p className="text-[15px] text-ink">{booking.disputeReason}</p>
+          {booking.disputePhotos.length > 0 ? (
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {booking.disputePhotos.map((photo, index) => (
+                <GlamImage
+                  key={photo.id}
+                  src={photo.url}
+                  alt={`Dispute photo ${index + 1}`}
+                  width={240}
+                  height={240}
+                  className="aspect-square w-full rounded-glam-sm object-cover"
+                />
+              ))}
+            </div>
+          ) : null}
         </Card>
       ) : null}
 

@@ -13,6 +13,7 @@ import { featuredMenu } from "@/lib/domain/featured-menu";
 import { FREE_CANCELLATION_HOURS } from "@/lib/domain/cancellation";
 import { ukParts } from "@/lib/domain/uk-time";
 import { formatDuration, formatMoney, formatTime } from "@/lib/format";
+import { SERVICE_DISPUTE_HOURS } from "@/lib/domain/completion";
 import {
   CURRENCY,
   daysAhead,
@@ -931,7 +932,8 @@ export function StorefrontBooking({
 
                 <p className="text-center text-xs text-ink-muted">
                   Nothing is taken now. The amount is held on your card and released to {firstName} only when you
-                  give them your 4-digit PIN at the end.
+                  give them your 4-digit PIN at the end. Giving the PIN confirms the service was done, so raise any
+                  problem before you leave; anything unresolved must be reported with photos within {SERVICE_DISPUTE_HOURS} hours.
                 </p>
               </>
             ) : null}

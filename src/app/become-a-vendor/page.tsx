@@ -20,7 +20,7 @@ import { BrandImage } from "@/components/brand-image";
 import { formatMoney } from "@/lib/format";
 import { cardFeeLabel, COMMISSION_CHANGE_NOTICE_DAYS, percent } from "@/lib/domain/fee-rates";
 import { currentFeeRates } from "@/lib/server/fee-config";
-import { DISPUTE_WINDOW_HOURS, REQUIRED_COMPLETION_PHOTOS } from "@/lib/domain/completion";
+import { AUTO_RELEASE_HOURS, REQUIRED_COMPLETION_PHOTOS, SERVICE_DISPUTE_HOURS } from "@/lib/domain/completion";
 import {
   decideCommission,
   trustFeeFor,
@@ -415,8 +415,10 @@ export default async function BecomeVendorPage() {
           <Faq q="How do I receive bookings and get paid?">
             Clients book an open slot on your calendar and their card is held. At the end you
             upload {REQUIRED_COMPLETION_PHOTOS} photos, they read you a 4-digit PIN, and the money
-            goes to your bank through Stripe. They have {DISPUTE_WINDOW_HOURS} hours to raise a
-            problem, and then the booking is closed.
+            goes to your bank through Stripe. The PIN is final. Even if a client forgets or refuses
+            to give it, they can&rsquo;t get their money back without reporting a problem with photo
+            proof within {SERVICE_DISPUTE_HOURS} hours — otherwise the payment releases to you
+            automatically after {AUTO_RELEASE_HOURS} hours.
           </Faq>
           <Faq q="How long does it take to set up?">
             The storefront takes a few minutes, and you can go live as soon as your menu, link,
