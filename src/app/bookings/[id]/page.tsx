@@ -422,7 +422,9 @@ export default async function BookingPage({
       {isTheCustomer &&
       (booking.paymentStatus === "AUTHORISATION_FAILED" ||
         (booking.paymentStatus === "PENDING_AUTHORISATION" && ["REQUESTED", "ACCEPTED"].includes(booking.status))) &&
-      !["CANCELLED", "EXPIRED", "NO_SHOW", "COMPLETED", "DISPUTED"].includes(booking.status) ? (
+      (!["CANCELLED", "EXPIRED", "NO_SHOW", "COMPLETED", "DISPUTED"].includes(booking.status) ||
+        // A finished job whose hold expired before release: it still needs paying.
+        (booking.status === "COMPLETED" && booking.paymentStatus === "AUTHORISATION_FAILED")) ? (
         <UpdateCard
           bookingId={booking.id}
           amountMinor={booking.totalInvoicePriceMinor + booking.tipMinor - booking.discountMinor}
