@@ -4,8 +4,31 @@
  * calendar and the conflict rules are visible immediately.
  */
 import { PrismaClient } from "@prisma/client";
+import { seedVerdict } from "../src/lib/domain/seed-guard";
 
 const prisma = new PrismaClient();
+
+/**
+ * Stop before touching anything if this is not a database that may be wiped.
+ *
+ * main() starts by deleting every provider, customer, booking and service, so
+ * the check has to come first — not after a connection, not after the first
+ * deleteMany.
+ */
+function assertSafeToSeed() {
+  const verdict = seedVerdict({
+    databaseUrl: process.env.DATABASE_URL,
+    override: process.env.GLAMNET_SEED_I_MEAN_IT,
+    vercelEnv: process.env.VERCEL_ENV,
+  });
+
+  if (!verdict.allowed) {
+    console.error(`\n  ${verdict.reason}\n`);
+    process.exit(1);
+  }
+
+  if (verdict.warning) console.warn(`\n  WARNING: ${verdict.warning}\n`);
+}
 
 /** Mon–Sat, 09:00–20:00. */
 const STANDARD_WEEK = [1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
@@ -22,6 +45,8 @@ const EXTENDED_WEEK = [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
 }));
 
 async function main() {
+  assertSafeToSeed();
+
   // Order matters: children before parents.
   await prisma.notification.deleteMany();
   await prisma.bookingCompletionPhoto.deleteMany();
