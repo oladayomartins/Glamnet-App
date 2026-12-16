@@ -26,7 +26,8 @@ export async function sendSetupReminders(now = new Date()): Promise<{ checked: n
     include: {
       _count: {
         select: {
-          services: true,
+          // Add-ons are only booked alongside a service, so they don't count.
+          services: { where: { service: { isActive: true, kind: { not: "ADDON" } } } },
           availability: true,
           lookbook: true,
           documents: { where: { status: { not: "REJECTED" } } },

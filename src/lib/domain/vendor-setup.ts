@@ -45,7 +45,7 @@ export const SETUP_STEP: Record<SetupItemKey, string> = {
 export const SETUP_LABEL: Record<SetupItemKey, string> = {
   photo: "Profile photo",
   name: "Your name or business name",
-  menu: "At least one service on your menu",
+  menu: "At least one service on your menu (add-ons alone can't be booked)",
   link: "Storefront link",
   bio: "A short bio (20 characters or more)",
   workspace: "Where you work",
@@ -83,6 +83,7 @@ export interface SetupFacts {
   workspaceType: string;
   workspaceSector: string;
   workspaceAddress: string;
+  /** Services a client can book on its own: add-ons aren't counted. */
   serviceCount: number;
   availabilityCount: number;
   lookbookCount: number;
@@ -158,6 +159,20 @@ export const LISTED_VENDOR: { approvalStatus: { in: string[] }; onboardedAt: { n
   approvalStatus: { in: ["PENDING", "APPROVED"] },
   onboardedAt: { not: null },
 };
+
+/**
+ * The Prisma filter for vendors with at least one service a client can book
+ * on its own. Add-ons are only booked alongside a service, so a menu of
+ * add-ons alone leaves a vendor listed with nothing to book.
+ */
+export const HAS_BOOKABLE_SERVICE = {
+  services: { some: { service: { isActive: true, kind: { not: "ADDON" } } } },
+} as const;
+
+/** The same rule on a menu being saved: any service that isn't an add-on. */
+export function hasBookableService(kinds: readonly string[]): boolean {
+  return kinds.some((kind) => kind !== "ADDON");
+}
 
 /**
  * Cookie holding the percentage a vendor collapsed their dashboard setup

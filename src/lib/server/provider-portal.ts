@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
-import { setupProgress, type SetupProgress } from "@/lib/domain/vendor-setup";
+import { hasBookableService, setupProgress, type SetupProgress } from "@/lib/domain/vendor-setup";
 import { normaliseAmenities } from "@/lib/domain/vendor-tags";
 import { BookingError } from "./booking-service";
 import { paymentGateway } from "./payments";
@@ -172,10 +172,20 @@ export async function replaceMenu(
   }[],
 ) {
   const ids = [...new Set(items.map((item) => item.serviceId))];
-  const known = await prisma.service.count({ where: { id: { in: ids }, isActive: true } });
-  if (known !== ids.length) {
+  const known = await prisma.service.findMany({ where: { id: { in: ids }, isActive: true }, select: { id: true, kind: true } });
+  if (known.length !== ids.length) {
     throw new BookingError("One or more services are not in the catalogue.", "UNKNOWN_SERVICE");
   }
+  // Add-ons are only booked alongside a service: a menu of add-ons alone
+  // would leave the vendor listed with nothing a client can book.
+  if (!hasBookableService(known.map((service) => service.kind))) {
+    throw new BookingError(
+      "Keep at least one service clients can book on its own — add-ons are only booked alongside one.",
+      "INVALID_TRANSITION",
+      422,
+    );
+  }
+  const addOns = new Set(known.filter((service) => service.kind === "ADDON").map((service) => service.id));
   await prisma.$transaction([
     prisma.providerService.deleteMany({ where: { providerId } }),
     prisma.providerService.createMany({
@@ -186,7 +196,7 @@ export async function replaceMenu(
         durationMinutes: item.durationMinutes ?? null,
         // Only a bookable service can lead the menu: a pinned add-on would
         // take a featured slot nobody can book on its own.
-        isFeatured: item.isFeatured === true,
+        isFeatured: item.isFeatured === true && !addOns.has(item.serviceId),
       })),
     }),
   ]);
@@ -286,7 +296,8 @@ export async function vendorSetup(providerId: string): Promise<SetupProgress> {
     include: {
       _count: {
         select: {
-          services: true,
+          // Add-ons are only booked alongside a service, so they don't count.
+          services: { where: { service: { isActive: true, kind: { not: "ADDON" } } } },
           availability: true,
           lookbook: true,
           documents: { where: { status: { not: "REJECTED" } } },
@@ -321,7 +332,15 @@ export async function vendorSetup(providerId: string): Promise<SetupProgress> {
 export async function onboardingGaps(providerId: string): Promise<string[]> {
   const provider = await prisma.provider.findUniqueOrThrow({
     where: { id: providerId },
-    include: { _count: { select: { services: true, availability: true } } },
+    include: {
+      _count: {
+        select: {
+          // Add-ons are only booked alongside a service, so they don't count.
+          services: { where: { service: { isActive: true, kind: { not: "ADDON" } } } },
+          availability: true,
+        },
+      },
+    },
   });
   const gaps: string[] = [];
   if (provider.name.trim().length < 2) gaps.push("Add your name or business name.");
@@ -332,7 +351,7 @@ export async function onboardingGaps(providerId: string): Promise<string[]> {
   if (provider.workspaceType !== "MOBILE" && provider.workspaceAddress.trim() === "") {
     gaps.push("Add your workspace's street address.");
   }
-  if (provider._count.services === 0) gaps.push("Add at least one service to your menu.");
+  if (provider._count.services === 0) gaps.push("Add at least one service to your menu — add-ons alone can't be booked.");
   // Without hours a vendor goes live unbookable: their storefront reads
   // "Closed" every day and the availability engine offers nobody a slot.
   if (provider._count.availability === 0) gaps.push("Set the days and hours you work.");

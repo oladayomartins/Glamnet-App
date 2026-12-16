@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
+import { HAS_BOOKABLE_SERVICE, LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 import { prisma } from "./prisma";
 import { BookingError, settlementFields } from "./booking-service";
 import { getActiveEmergencyConfig } from "./emergency-config";
@@ -60,6 +60,7 @@ const PUBLISHED_VENDOR = {
 /** Only these vendors take bookings and appear in the directory. */
 const LIVE_VENDOR = {
   ...PUBLISHED_VENDOR,
+  ...HAS_BOOKABLE_SERVICE,
   isAcceptingWork: true,
 } as const;
 
