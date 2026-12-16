@@ -5,6 +5,7 @@ import { deliverBookingNotice, formatAppointment } from "../notifications";
 import { disputedAmountsOf } from "@/lib/domain/payment-rules";
 import { formatMoney } from "@/lib/domain/pricing";
 import { AdminError, audit } from "./core";
+import { assertNothingUnrecorded } from "./unrecorded-money";
 
 /**
  * What an admin can do to a booking outside a dispute: give money back, and
@@ -56,9 +57,9 @@ export function refundability(booking: {
  * A goodwill or correction refund on a booking that has been paid for.
  *
  * Optionally recovers part of it from the vendor by reversing their
- * transfer; whatever isn't recovered GLAMNET absorbs. One refund per
- * booking: Stripe's idempotency key is the booking, so a second would be
- * refused, and a booking that needs more goes through a dispute.
+ * transfer; whatever isn't recovered GLAMNET absorbs. One goodwill refund
+ * per booking from here; a booking that needs more goes through a dispute,
+ * which can add to it.
  */
 export async function refundBooking(actorEmail: string, bookingId: string, raw: unknown) {
   const input = refundInput.parse(raw);
@@ -88,6 +89,17 @@ export async function refundBooking(actorEmail: string, bookingId: string, raw: 
 
   const { chargeMinor } = terms;
   const paid = booking;
+  const gateway = paymentGateway();
+  const reversing = input.clawbackMinor > 0 && !booking.payoutHeld;
+
+  // A refused or timed-out attempt can be retried, for the same amount or
+  // another — but not on top of one Stripe has quietly carried out.
+  try {
+    await assertNothingUnrecorded(gateway, booking, { refund: true, reversal: reversing });
+  } catch (error) {
+    if (error instanceof PaymentError) throw new AdminError(`Couldn't check the payment with Stripe: ${error.message}`, 502);
+    throw error;
+  }
 
   // Claim the refund first so two admins can't both send one.
   const claimed = await prisma.booking.updateMany({
@@ -96,17 +108,22 @@ export async function refundBooking(actorEmail: string, bookingId: string, raw: 
   });
   if (claimed.count === 0) throw new AdminError("Someone has just refunded this booking.");
 
-  const gateway = paymentGateway();
   let refundId = "";
   let reversalId = "";
   try {
-    ({ refundId } = await gateway.refund({ bookingId, paymentIntentId: booking.paymentIntentId, amountMinor: input.refundMinor }));
+    ({ refundId } = await gateway.refund({
+      bookingId,
+      paymentIntentId: booking.paymentIntentId,
+      amountMinor: input.refundMinor,
+      alreadyRefundedMinor: booking.refundedMinor,
+    }));
     // A held payout isn't reversed: the clawback is just never paid out.
-    if (input.clawbackMinor > 0 && !booking.payoutHeld) {
+    if (reversing) {
       ({ reversalId } = await gateway.reverseTransfer({
         bookingId,
         transferId: booking.transferId,
         amountMinor: input.clawbackMinor,
+        alreadyReversedMinor: booking.clawbackMinor,
       }));
     }
   } catch (error) {

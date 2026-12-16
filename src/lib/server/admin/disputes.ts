@@ -14,6 +14,7 @@ import {
 import { formatMoney } from "@/lib/domain/pricing";
 import { notifyIfRepeatWithholder } from "../pin-withholding";
 import { AdminError, audit } from "./core";
+import { assertNothingUnrecorded } from "./unrecorded-money";
 
 /**
  * An admin's ruling on a service dispute.
@@ -83,11 +84,21 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
   // Every check comes before any money moves: a ruling refused halfway, after
   // the refund or the hold had gone through, would leave the customer paid
   // and the booking still saying DISPUTED.
-  // Stripe allows one refund per booking here (its idempotency key is the
-  // booking), so one already given from the booking page can't be topped up.
-  if (plan.stage === "RELEASED" && plan.refundMinor > 0 && booking.refundedMinor > 0) {
+  // A refund already given from the booking page can be topped up, but the
+  // two together can't exceed what was charged, nor the recoveries the
+  // vendor's payout.
+  if (plan.stage === "RELEASED" && booking.refundedMinor + plan.refundMinor > amounts.chargeMinor) {
+    const left = Math.max(0, amounts.chargeMinor - booking.refundedMinor);
     throw new AdminError(
-      `${formatMoney(booking.refundedMinor)} has already been refunded on this booking. Rule with no further refund, or refund the rest in the Stripe dashboard.`,
+      `${formatMoney(booking.refundedMinor)} has already been refunded on this booking, so at most ${formatMoney(left)} more can be.`,
+      422,
+    );
+  }
+  if (plan.stage === "RELEASED" && booking.clawbackMinor + plan.clawbackMinor > amounts.payoutMinor) {
+    const left = Math.max(0, amounts.payoutMinor - booking.clawbackMinor);
+    throw new AdminError(
+      `${formatMoney(booking.clawbackMinor)} has already been recovered from the vendor, so at most ${formatMoney(left)} more can be.`,
+      422,
     );
   }
   if (plan.stage === "RELEASED" && plan.clawbackMinor > 0 && !booking.transferId && !booking.payoutHeld) {
@@ -97,6 +108,18 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
   // back like any other held payout, rather than blocking the ruling.
   const holdVendorPay =
     plan.stage === "HELD" && plan.vendorPayMinor > 0 && (!booking.provider || mustHoldPayout(booking.provider, gateway.mode));
+
+  if (plan.stage === "RELEASED") {
+    try {
+      await assertNothingUnrecorded(gateway, booking, {
+        refund: plan.refundMinor > 0,
+        reversal: plan.clawbackMinor > 0 && !booking.payoutHeld,
+      });
+    } catch (error) {
+      if (error instanceof PaymentError) throw new AdminError(`Couldn't check the payment with Stripe: ${error.message}`, 502);
+      throw error;
+    }
+  }
 
   const money = {
     transferId: booking.transferId,
@@ -144,6 +167,7 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
           bookingId: booking.id,
           paymentIntentId: booking.paymentIntentId,
           amountMinor: plan.refundMinor,
+          alreadyRefundedMinor: booking.refundedMinor,
         }));
       }
       // On a held payout the clawback is simply not paid out later.
@@ -152,6 +176,7 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
           bookingId: booking.id,
           transferId: booking.transferId!,
           amountMinor: plan.clawbackMinor,
+          alreadyReversedMinor: booking.clawbackMinor,
         }));
       }
     }
