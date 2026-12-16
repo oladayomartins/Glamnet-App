@@ -26,6 +26,7 @@ export const createBookingSchema = quoteSchema.extend({
   notes: z.string().max(2_000).optional(),
   referenceImageUrl: z.string().max(2_000).optional(),
   referenceImageFileId: z.string().max(200).optional(),
+  expectedTotalMinor: z.number().int().min(0).optional(),
 });
 
 export const availabilitySchema = z.object({

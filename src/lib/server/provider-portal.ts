@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { setupProgress, type SetupProgress } from "@/lib/domain/vendor-setup";
 import { normaliseAmenities } from "@/lib/domain/vendor-tags";
@@ -116,32 +117,41 @@ export async function updateStorefrontProfile(
       ? await prisma.provider.findUnique({ where: { id: providerId }, select: { avatarFileId: true } })
       : null;
 
-  const updated = await prisma.provider.update({
-    where: { id: providerId },
-    data: {
-      ...(input.avatar !== undefined
-        ? { avatarUrl: input.avatar?.url ?? "", avatarFileId: input.avatar?.fileId ?? "" }
-        : {}),
-      ...(input.name !== undefined ? { name: input.name.trim() } : {}),
-      ...(input.phone !== undefined ? { phone: input.phone.trim() } : {}),
-      ...(input.bio !== undefined ? { bio: input.bio.trim() } : {}),
-      ...(input.specialisesIn !== undefined ? { specialisesIn: input.specialisesIn.trim() } : {}),
-      ...(input.whatToExpect !== undefined ? { whatToExpect: input.whatToExpect.trim() } : {}),
-      ...(input.howToFindMe !== undefined ? { howToFindMe: input.howToFindMe.trim() } : {}),
-      ...(input.slug !== undefined ? { slug: input.slug } : {}),
-      ...(input.instagramHandle !== undefined ? { instagramHandle: cleanHandle(input.instagramHandle) } : {}),
-      ...(input.tiktokHandle !== undefined ? { tiktokHandle: cleanHandle(input.tiktokHandle) } : {}),
-      ...(input.workspaceType !== undefined ? { workspaceType: input.workspaceType } : {}),
-      ...(location ?? {}),
-      ...(input.workspaceAddress !== undefined ? { workspaceAddress: input.workspaceAddress.trim() } : {}),
-      ...(input.travelsToClients !== undefined ? { travelsToClients: input.travelsToClients } : {}),
-      // Normalised on the way in as well as on the way out: the column should
-      // not accumulate values nothing can render.
-      ...(input.amenities !== undefined
-        ? { amenities: normaliseAmenities(input.amenities) }
-        : {}),
-    },
-  });
+  const updated = await prisma.provider
+    .update({
+      where: { id: providerId },
+      data: {
+        ...(input.avatar !== undefined
+          ? { avatarUrl: input.avatar?.url ?? "", avatarFileId: input.avatar?.fileId ?? "" }
+          : {}),
+        ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+        ...(input.phone !== undefined ? { phone: input.phone.trim() } : {}),
+        ...(input.bio !== undefined ? { bio: input.bio.trim() } : {}),
+        ...(input.specialisesIn !== undefined ? { specialisesIn: input.specialisesIn.trim() } : {}),
+        ...(input.whatToExpect !== undefined ? { whatToExpect: input.whatToExpect.trim() } : {}),
+        ...(input.howToFindMe !== undefined ? { howToFindMe: input.howToFindMe.trim() } : {}),
+        ...(input.slug !== undefined ? { slug: input.slug } : {}),
+        ...(input.instagramHandle !== undefined ? { instagramHandle: cleanHandle(input.instagramHandle) } : {}),
+        ...(input.tiktokHandle !== undefined ? { tiktokHandle: cleanHandle(input.tiktokHandle) } : {}),
+        ...(input.workspaceType !== undefined ? { workspaceType: input.workspaceType } : {}),
+        ...(location ?? {}),
+        ...(input.workspaceAddress !== undefined ? { workspaceAddress: input.workspaceAddress.trim() } : {}),
+        ...(input.travelsToClients !== undefined ? { travelsToClients: input.travelsToClients } : {}),
+        // Normalised on the way in as well as on the way out: the column should
+        // not accumulate values nothing can render.
+        ...(input.amenities !== undefined
+          ? { amenities: normaliseAmenities(input.amenities) }
+          : {}),
+      },
+    })
+    .catch((error: unknown) => {
+      // Two vendors claiming the same free link at once both pass the check
+      // above; the loser hits the unique index and should hear why.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new BookingError("That link was just taken. Try another.", "INVALID_TRANSITION", 409);
+      }
+      throw error;
+    });
 
   // The replaced photo leaves the library once the new one is saved.
   if (before?.avatarFileId && before.avatarFileId !== (input.avatar?.fileId ?? "")) {
@@ -372,6 +382,16 @@ export async function completeOnboarding(providerId: string) {
     throw new BookingError(gaps.join(" "), "INVALID_TRANSITION", 422);
   }
   const provider = await prisma.provider.findUniqueOrThrow({ where: { id: providerId } });
+  // A rejected or suspended vendor can't put themselves back on the market
+  // by finishing the wizard: it would switch work on and still leave them
+  // unlisted, looping on "Go live" with no explanation.
+  if (provider.approvalStatus !== "APPROVED" && provider.approvalStatus !== "PENDING") {
+    throw new BookingError(
+      "Your vendor account isn't active, so it can't go live. Contact support if you think this is a mistake.",
+      "INVALID_TRANSITION",
+      409,
+    );
+  }
   return prisma.provider.update({
     where: { id: providerId },
     data: {

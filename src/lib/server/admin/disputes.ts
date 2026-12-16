@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "../prisma";
-import { paymentGateway, PaymentError } from "../payments";
+import { paymentGateway, PaymentError, TransferAfterCaptureError } from "../payments";
 import { holdSavedCard } from "../payment-flow";
 import { mustHoldPayout, releaseHeldPayouts } from "../held-payouts";
 import { deliverBookingNotice } from "../notifications";
@@ -121,14 +121,21 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
       if (plan.captureMinor === 0) {
         if (paymentIntentId) await gateway.void(paymentIntentId);
       } else {
-        const { transferId } = await gateway.captureAndTransfer({
-          bookingId: booking.id,
-          paymentIntentId,
-          destinationAccountId: booking.provider?.stripeAccountId || `sim_acct_${booking.providerId}`,
-          payoutMinor: holdVendorPay ? 0 : plan.vendorPayMinor,
-          captureMinor: plan.captureMinor,
-        });
-        money.transferId = transferId;
+        try {
+          const { transferId } = await gateway.captureAndTransfer({
+            bookingId: booking.id,
+            paymentIntentId,
+            destinationAccountId: booking.provider?.stripeAccountId || `sim_acct_${booking.providerId}`,
+            payoutMinor: holdVendorPay ? 0 : plan.vendorPayMinor,
+            captureMinor: plan.captureMinor,
+          });
+          money.transferId = transferId;
+        } catch (error) {
+          // Captured, but the vendor's transfer was refused: record the
+          // ruling and keep their share as a held payout.
+          if (!(error instanceof TransferAfterCaptureError)) throw error;
+          money.payoutHeld = true;
+        }
         money.captured = true;
       }
     } else if (plan.stage === "RELEASED") {
@@ -161,10 +168,15 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
       data: {
         status: finalStatus,
         settlementStatus: "RESOLVED",
-        refundedMinor: plan.refundMinor,
-        clawbackMinor: plan.clawbackMinor,
-        refundId: money.refundId,
-        transferReversalId: money.transferReversalId,
+        // Added to, never replaced: a refund or clawback an admin already
+        // made from the booking page (before the customer disputed) is real
+        // money that moved, and overwriting it with this ruling's figures
+        // would lose the refund from finance and pay the clawed-back share
+        // out again on a held payout.
+        refundedMinor: booking.refundedMinor + plan.refundMinor,
+        clawbackMinor: booking.clawbackMinor + plan.clawbackMinor,
+        refundId: money.refundId || booking.refundId,
+        transferReversalId: money.transferReversalId || booking.transferReversalId,
         transferId: money.transferId,
         payoutHeld: money.payoutHeld,
         ...(plan.stage !== "NONE" ? { paymentStatus: plan.paymentStatus } : {}),

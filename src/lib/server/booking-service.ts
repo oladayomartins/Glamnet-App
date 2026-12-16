@@ -37,6 +37,7 @@ export class BookingError extends Error {
       | "INVALID_TRANSITION"
       | "CONTENDED"
       | "NO_ADDRESS"
+      | "PRICE_CHANGED"
       | "NOT_FOUND",
     readonly status = 400,
   ) {
@@ -243,6 +244,8 @@ export interface CreateBookingRequest extends QuoteRequest {
   notes?: string;
   referenceImageUrl?: string;
   referenceImageFileId?: string;
+  /** The total the customer was shown; refused if the server's price differs. */
+  expectedTotalMinor?: number;
 }
 
 /**
@@ -269,6 +272,21 @@ export async function createBooking(
     throw new BookingError("Add the address the vendor should come to.", "NO_ADDRESS", 400);
   }
   const quote = await quoteBooking(request, now);
+
+  // Classification is recomputed against the moment of booking, so a slot
+  // priced NORMAL can cross into the emergency window while the customer
+  // fills in their address. They must see a surcharge before paying it
+  // (spec: the surcharge is shown before payment authorisation), so a price
+  // that moved since the quote is refused rather than silently charged.
+  if (request.expectedTotalMinor !== undefined && request.expectedTotalMinor !== quote.price.totalMinor) {
+    throw new BookingError(
+      quote.bookingType === "EMERGENCY"
+        ? "This time is now inside the short-notice window, so the emergency surcharge applies. Check the new total and confirm again."
+        : "The price for this time has changed. Check the new total and confirm again.",
+      "PRICE_CHANGED",
+      409,
+    );
+  }
 
   if (quote.eligibleProviderIds.length === 0) {
     throw new BookingError(
@@ -412,8 +430,25 @@ export async function acceptBooking(
       );
     }
 
+    // Only approved vendors are broadcast to (loadCandidates), and that has
+    // to still hold when they accept: a vendor suspended or rejected after
+    // the broadcast went out must not claim the job from their inbox.
+    const vendor = await tx.provider.findUnique({ where: { id: providerId }, select: { approvalStatus: true } });
+    if (vendor?.approvalStatus !== "APPROVED") {
+      throw new BookingError("Your account can't take requests at the moment.", "NOT_INVITED", 403);
+    }
+
     const booking = await tx.booking.findUnique({ where: { id: bookingId } });
     if (!booking) throw new BookingError("Booking not found.", "NOT_FOUND", 404);
+
+    // Time blocked off after the broadcast went out is a commitment too.
+    const blocked = await tx.providerTimeOff.findFirst({
+      where: { providerId, startAt: { lt: booking.reservedUntilAt }, endAt: { gt: booking.appointmentStartAt } },
+      select: { id: true },
+    });
+    if (blocked) {
+      throw new BookingError("You've blocked off that time since this request arrived.", "ALREADY_TAKEN", 409);
+    }
 
     // Re-check the calendar inside the transaction: the vendor may have
     // accepted another job since the broadcast was sent (spec §7).

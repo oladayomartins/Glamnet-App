@@ -126,9 +126,12 @@ export function ConfirmBooking({
           notes,
           referenceImageUrl: referenceImage?.url ?? "",
           referenceImageFileId: referenceImage?.fileId ?? "",
+          expectedTotalMinor: quote.totalMinor,
         }),
       });
       const payload = await response.json();
+      // The page's quote is server-rendered: refresh it to show the new price.
+      if (!response.ok && payload.error?.code === "PRICE_CHANGED") router.refresh();
       if (!response.ok) {
         throw new Error(
           payload.error?.message ?? "Could not place the booking.",
@@ -211,8 +214,10 @@ export function ConfirmBooking({
               {formatCustomerDayTime(quote.appointmentStartAt)}
             </p>
             <p className="mt-0.5 text-sm text-ink-muted">
-              {serviceName}
-              {providerName ? ` · ${providerName}` : ""} · {sector}
+              {/* No vendor name here: the request is broadcast to the best
+                  free vendors nearby, so naming the one it started from would
+                  promise someone who may not take it. */}
+              {serviceName} · {sector}
             </p>
           </div>
           <BookingTypeTag bookingType={quote.bookingType} />

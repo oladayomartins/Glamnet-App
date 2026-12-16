@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import type { Booking } from "@prisma/client";
 import { prisma } from "./prisma";
 import { BookingError } from "./booking-service";
-import { paymentGateway, PaymentError } from "./payments";
+import { paymentGateway, PaymentError, TransferAfterCaptureError } from "./payments";
 import { holdSavedCard } from "./payment-flow";
 import { mustHoldPayout } from "./held-payouts";
 import { CALENDAR_HOLDING_STATUSES } from "./schedules";
@@ -397,13 +397,25 @@ async function moveReleasedMoney(
   // job and the client is still charged: only their share is kept back,
   // and paid the moment they're verified. See lib/server/held-payouts.ts.
   const payoutHeld = mustHoldPayout(provider, gateway.mode);
-  const { transferId } = await gateway.captureAndTransfer({
-    bookingId: booking.id,
-    paymentIntentId: booking.paymentIntentId,
-    destinationAccountId: provider.stripeAccountId || `sim_acct_${providerId}`,
-    payoutMinor: payoutHeld ? 0 : booking.providerPayoutMinor,
-  });
-  return { paymentStatus: "ESCROW_RELEASED", transferId, payoutHeld };
+  try {
+    const { transferId } = await gateway.captureAndTransfer({
+      bookingId: booking.id,
+      paymentIntentId: booking.paymentIntentId,
+      destinationAccountId: provider.stripeAccountId || `sim_acct_${providerId}`,
+      payoutMinor: payoutHeld ? 0 : booking.providerPayoutMinor,
+    });
+    return { paymentStatus: "ESCROW_RELEASED", transferId, payoutHeld };
+  } catch (error) {
+    // The card is captured; only the vendor's transfer failed. Rolling the
+    // booking back to AUTHORISED would misstate the money (a later dispute
+    // or cancel would try to capture or void a captured payment), so the
+    // release stands and the vendor's share waits as a held payout.
+    if (error instanceof TransferAfterCaptureError) {
+      console.error(`Transfer for booking ${booking.id} refused after capture; holding the payout: ${error.message}`);
+      return { paymentStatus: "ESCROW_RELEASED", transferId: "", payoutHeld: true };
+    }
+    throw error;
+  }
 }
 
 /** How long a claimed release may sit unfinished before it counts as interrupted. */

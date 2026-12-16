@@ -55,7 +55,7 @@ export async function POST(
 
     if (clash) {
       throw new BookingError(
-        `That period covers a booking you have already accepted on ${clash.appointmentStartAt.toLocaleDateString("en-GB")}. Cancel it first if you cannot make it.`,
+        `That period covers a booking you have already accepted on ${clash.appointmentStartAt.toLocaleDateString("en-GB", { timeZone: "Europe/London" })}. Cancel it first if you cannot make it.`,
         "INVALID_TRANSITION",
         409,
       );

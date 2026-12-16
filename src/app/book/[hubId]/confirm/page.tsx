@@ -33,9 +33,11 @@ export default async function ConfirmPage({
 }) {
   const [{ hubId }, query] = await Promise.all([params, searchParams]);
 
-  const viewer = await requireUser(
-    `/book/${hubId}/confirm?service=${query.service ?? ""}&at=${query.at ?? ""}`,
-  );
+  // Encoded, and with the vendor kept: an ISO time's "+01:00" would
+  // otherwise come back as a space, and the chosen vendor would be dropped.
+  const returnTo = new URLSearchParams({ service: query.service ?? "", at: query.at ?? "" });
+  if (query.provider) returnTo.set("provider", query.provider);
+  const viewer = await requireUser(`/book/${hubId}/confirm?${returnTo.toString()}`);
 
   const startAt = query.at ? new Date(query.at) : null;
   // A missing or unparseable time is not an error page: it is the builder,

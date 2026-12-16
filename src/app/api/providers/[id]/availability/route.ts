@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/server/prisma";
+import { setAcceptingWork } from "@/lib/server/provider-portal";
 import { errorResponse } from "@/lib/api/respond";
 import { requireApiRole } from "@/lib/auth/api-guard";
 import { requireOwnProvider } from "@/lib/auth/provider-guard";
@@ -30,13 +30,11 @@ export async function POST(
     if (denied) return denied;
 
     const { isAcceptingWork } = schema.parse(await request.json());
-    const provider = await prisma.provider.update({
-      where: { id },
-      data: { isAcceptingWork },
-      select: { id: true, isAcceptingWork: true },
-    });
+    // Shares the live check with /api/provider/accepting, so a vendor whose
+    // storefront isn't live can't switch work on from here either.
+    const updated = await setAcceptingWork(id, isAcceptingWork);
 
-    return NextResponse.json({ provider });
+    return NextResponse.json({ provider: { id: updated.id, isAcceptingWork: updated.isAcceptingWork } });
   } catch (error) {
     return errorResponse(error);
   }

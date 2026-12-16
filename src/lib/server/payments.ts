@@ -193,6 +193,20 @@ export class PaymentError extends Error {
   }
 }
 
+/**
+ * The card was captured, but the transfer to the vendor was refused (a
+ * restricted connected account, say). The client's money has moved, so the
+ * booking must not be rolled back as if nothing happened: callers record the
+ * capture and keep the vendor's share as a held payout, which the held-payout
+ * retry pays once the account can receive it.
+ */
+export class TransferAfterCaptureError extends PaymentError {
+  constructor(message: string) {
+    super(message);
+    this.name = "TransferAfterCaptureError";
+  }
+}
+
 // --- Stripe -------------------------------------------------------------
 
 /** Overridable only so the Stripe paths can be exercised against a local stand-in. */
@@ -403,19 +417,25 @@ class StripeGateway implements PaymentGateway {
       `capture-${input.bookingId}`,
     );
     if (input.payoutMinor <= 0) return { transferId: "" };
-    const transfer = await this.call<{ id: string }>(
-      "POST",
-      "/transfers",
-      {
-        amount: input.payoutMinor,
-        currency: "gbp",
-        destination: input.destinationAccountId,
-        transfer_group: `booking_${input.bookingId}`,
-        source_transaction: captured.latest_charge ?? undefined,
-        metadata: { bookingId: input.bookingId },
-      },
-      `transfer-${input.bookingId}`,
-    );
+    let transfer: { id: string };
+    try {
+      transfer = await this.call<{ id: string }>(
+        "POST",
+        "/transfers",
+        {
+          amount: input.payoutMinor,
+          currency: "gbp",
+          destination: input.destinationAccountId,
+          transfer_group: `booking_${input.bookingId}`,
+          source_transaction: captured.latest_charge ?? undefined,
+          metadata: { bookingId: input.bookingId },
+        },
+        `transfer-${input.bookingId}`,
+      );
+    } catch (error) {
+      if (error instanceof PaymentError) throw new TransferAfterCaptureError(error.message);
+      throw error;
+    }
     return { transferId: transfer.id };
   }
 

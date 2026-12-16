@@ -553,6 +553,11 @@ export async function createStorefrontBooking(
   request: StorefrontCheckoutRequest,
   now = new Date(),
 ): Promise<{ bookingId: string }> {
+  // A home visit needs somewhere to go. The checkout form asks for it, but a
+  // direct request could leave it out, as the broadcast path already refuses.
+  if (request.serviceLocation === "CUSTOMER_ADDRESS" && !request.addressLine?.trim()) {
+    throw new BookingError("Add the address the vendor should come to.", "NO_ADDRESS", 400);
+  }
   await releaseAbandonedCheckouts(request.providerId, now);
   const quote = await quoteStorefront(request, now);
   if (quote.promo && !quote.promo.outcome.ok) {

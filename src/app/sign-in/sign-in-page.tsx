@@ -149,7 +149,10 @@ export async function SignInScreen({
           create the login on first use. That grants nothing by itself: an
           email off the allowlist just gets an ordinary customer account, which
           /sign-up would have given them anyway. */}
-      <SignInForm next={next} allowCreate={isAdminDoor} showGoogle={!isAdminDoor} />
+      {/* Google sign-in creates any missing account as a customer, with no
+          way to become a vendor afterwards, so the vendor door (like sign-up)
+          offers email only. */}
+      <SignInForm next={next} allowCreate={isAdminDoor} showGoogle={audience !== "admin" && audience !== "vendor"} />
     </AuthLayout>
   );
 }

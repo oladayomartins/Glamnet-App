@@ -342,9 +342,19 @@ export function BookingFlow({
           notes,
           referenceImageUrl: referenceImage?.url ?? "",
           referenceImageFileId: referenceImage?.fileId ?? "",
+          expectedTotalMinor: quote?.price.totalMinor,
         }),
       });
       const payload = await response.json();
+      if (!response.ok && payload.error?.code === "PRICE_CHANGED") {
+        // Show the new price before anything is held on the card.
+        const fresh = await fetch("/api/bookings/quote", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ hubId: hub.id, serviceIds: selectedIds, appointmentStartAt: selectedSlot }),
+        }).then((res) => (res.ok ? res.json() : null));
+        if (fresh?.quote && quoteKey) setQuoteResult({ key: quoteKey, quote: fresh.quote });
+      }
       if (!response.ok) throw new Error(payload.error?.message ?? "Could not place the booking.");
       if (payload.payment?.kind === "card") {
         setHold({

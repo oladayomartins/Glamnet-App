@@ -158,6 +158,12 @@ export async function reviewBooking(
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     throw new BookingError("Rating must be a whole number from 1 to 5.", "INVALID_TRANSITION");
   }
+  // Say so plainly rather than "Cannot move a booking from REVIEWED to
+  // REVIEWED", which is what the transition check would report.
+  const current = await prisma.booking.findUnique({ where: { id: bookingId }, select: { status: true } });
+  if (current?.status === "REVIEWED") {
+    throw new BookingError("You've already reviewed this booking — thank you.", "INVALID_TRANSITION", 409);
+  }
   await transitionBooking(bookingId, "REVIEWED", actor, `Rated ${rating}/5.`);
   return prisma.booking.update({
     where: { id: bookingId },

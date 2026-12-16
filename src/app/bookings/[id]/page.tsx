@@ -256,6 +256,7 @@ export default async function BookingPage({
       : []),
   ];
 
+  const endedUnserved = ["CANCELLED", "NO_SHOW", "EXPIRED"].includes(booking.status);
   return (
     <div className="space-y-6">
       <div>
@@ -384,13 +385,28 @@ export default async function BookingPage({
               </div>
             ))}
             <div className="flex justify-between gap-4 border-t border-line pt-2 text-base font-bold">
-              <dt>Total</dt>
+              <dt>{endedUnserved ? "Booking total" : "Total"}</dt>
               <dd className="tabular-nums">
                 {formatMoney(
                   booking.totalInvoicePriceMinor + booking.tipMinor - booking.discountMinor + booking.reviewTipMinor,
                 )}
               </dd>
             </div>
+            {/* A booking that never went ahead isn't charged its total: only
+                any cancellation or no-show fee is taken. Refunds come off too,
+                so this agrees with the payment note below. */}
+            {endedUnserved ? (
+              <div className="flex justify-between gap-4 text-sm font-semibold text-ink">
+                <dt>Charged</dt>
+                <dd className="tabular-nums">{formatMoney(booking.cancellationFeeMinor)}</dd>
+              </div>
+            ) : null}
+            {booking.refundedMinor > 0 ? (
+              <div className="flex justify-between gap-4 text-sm font-semibold text-ink">
+                <dt>Refunded</dt>
+                <dd className="tabular-nums">−{formatMoney(booking.refundedMinor)}</dd>
+              </div>
+            ) : null}
           </dl>
           <p className="mt-3 text-xs text-ink-muted">
             {PAYMENT_LABELS[booking.paymentStatus] ?? booking.paymentStatus}

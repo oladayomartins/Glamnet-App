@@ -27,10 +27,13 @@ export default async function ProviderIndexPage() {
     const onboarded = viewer.providerId
       ? await prisma.provider.findUnique({
           where: { id: viewer.providerId },
-          select: { onboardedAt: true },
+          select: { onboardedAt: true, approvalStatus: true },
         })
       : null;
-    redirect(onboarded?.onboardedAt ? "/provider/pending" : "/provider/onboarding");
+    // Rejected or suspended: the pending screen explains where they stand,
+    // whether or not they ever finished the wizard.
+    const inactive = onboarded?.approvalStatus === "REJECTED" || onboarded?.approvalStatus === "SUSPENDED";
+    redirect(onboarded?.onboardedAt || inactive ? "/provider/pending" : "/provider/onboarding");
   }
   if (viewer.role !== "ADMIN") redirect("/forbidden");
 
