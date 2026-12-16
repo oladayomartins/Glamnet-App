@@ -377,7 +377,7 @@ export default async function MarketingPage() {
             {/* 800, which is heavier than Instrument Sans could go at all —
                 the reason the display family exists. */}
             <h1 className="mt-4 font-display text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-ink sm:text-[3.4rem] lg:text-[3.75rem]">
-              Beauty and celebrations, from vendors who know your culture
+              Beauty vendors who know your hair, your skin, your culture
             </h1>
 
             {/* Two lengths. On a phone the full paragraph pushes the search
