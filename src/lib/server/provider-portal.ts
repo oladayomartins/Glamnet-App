@@ -2,7 +2,7 @@ import { prisma } from "./prisma";
 import { setupProgress, type SetupProgress } from "@/lib/domain/vendor-setup";
 import { normaliseAmenities } from "@/lib/domain/vendor-tags";
 import { BookingError } from "./booking-service";
-import { paymentGateway } from "./payments";
+import { paymentGateway, PaymentError } from "./payments";
 import { releaseHeldPayouts } from "./held-payouts";
 import { isValidSlug } from "@/lib/domain/storefront";
 import { formatPostcode } from "@/lib/domain/postcode";
@@ -229,9 +229,9 @@ export async function removeDocument(providerId: string, documentId: string) {
 }
 
 /**
- * Start (or resume) Stripe Connect Express onboarding and return the URL to
- * send the vendor to. On the simulated gateway this marks payouts ready and
- * returns straight to the portal.
+ * Where to send a vendor to link or change their bank: Stripe Connect Express
+ * onboarding (started or resumed) until payouts work, then their Express
+ * dashboard. On the simulated gateway both return straight to the portal.
  */
 export async function startPayoutOnboarding(providerId: string, origin: string) {
   const provider = await prisma.provider.findUniqueOrThrow({ where: { id: providerId } });
@@ -249,6 +249,22 @@ export async function startPayoutOnboarding(providerId: string, origin: string) 
     accountId = claimed.count === 1
       ? created
       : (await prisma.provider.findUniqueOrThrow({ where: { id: providerId } })).stripeAccountId;
+  }
+
+  // A vendor whose bank is already linked goes to their Stripe Express
+  // dashboard: the onboarding form can't change a linked bank on an Express
+  // account. If Stripe refuses the sign-in link (onboarding not actually
+  // finished on its side), the onboarding form is the right place anyway.
+  if (provider.payoutsEnabled && provider.stripeAccountId) {
+    try {
+      return await gateway.createDashboardLink({
+        accountId,
+        returnUrl: `${origin}/api/provider/payouts/return`,
+      });
+    } catch (error) {
+      if (!(error instanceof PaymentError)) throw error;
+      console.warn(`Express dashboard link refused for vendor ${providerId}: ${error.message}`);
+    }
   }
 
   return gateway.createOnboardingLink({

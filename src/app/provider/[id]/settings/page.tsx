@@ -29,7 +29,7 @@ export default async function VendorSettingsPage({
 
   const provider = await prisma.provider.findUnique({
     where: { id },
-    select: { id: true, name: true, slug: true },
+    select: { id: true, name: true, slug: true, payoutsEnabled: true },
   });
   if (!provider) notFound();
 
@@ -104,6 +104,44 @@ export default async function VendorSettingsPage({
               <span aria-hidden className="text-ink-muted">→</span>
             </Link>
           ) : null}
+        </Card>
+      </section>
+
+      <section>
+        <SectionTitle>Payouts</SectionTitle>
+        <Card className="divide-y divide-line overflow-hidden p-0">
+          {isOwner ? (
+            // A plain link, not <Link>: the route redirects off-site to Stripe.
+            <a href="/api/provider/payouts" className={ROW}>
+              <span>
+                <span className="block font-semibold text-ink">
+                  {provider.payoutsEnabled ? "Bank account" : "Link your bank account"}
+                </span>
+                <span className="block text-sm text-ink-muted">
+                  {provider.payoutsEnabled
+                    ? "Linked through Stripe. Change your bank or see your payouts."
+                    : "Not linked yet. Your earnings are kept safe until you add it."}
+                </span>
+              </span>
+              <span aria-hidden className="text-ink-muted">→</span>
+            </a>
+          ) : (
+            <div className="px-4 py-3">
+              <span className="block font-semibold text-ink">Bank account</span>
+              <span className="block text-sm text-ink-muted">
+                {provider.payoutsEnabled ? "Linked through Stripe." : "Not linked yet."}
+              </span>
+            </div>
+          )}
+          <Link href={`/provider/${provider.id}/earnings`} className={ROW}>
+            <span>
+              <span className="block font-semibold text-ink">Earnings</span>
+              <span className="block text-sm text-ink-muted">
+                What you&rsquo;ve been paid, and what&rsquo;s on its way
+              </span>
+            </span>
+            <span aria-hidden className="text-ink-muted">→</span>
+          </Link>
         </Card>
       </section>
 

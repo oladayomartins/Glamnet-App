@@ -53,6 +53,14 @@ export interface PaymentGateway {
     returnUrl: string;
   }): Promise<string>;
   payoutsEnabled(accountId: string): Promise<boolean>;
+  /**
+   * A one-time sign-in link to the vendor's Stripe Express dashboard, where
+   * they change their bank account and see their payouts. Express accounts
+   * can't change a linked bank through the onboarding form, so a vendor who
+   * has finished onboarding is sent here instead. Stripe refuses it for an
+   * account that hasn't finished onboarding.
+   */
+  createDashboardLink(input: { accountId: string; returnUrl: string }): Promise<string>;
   authorise(input: {
     bookingId: string;
     amountMinor: number;
@@ -349,6 +357,14 @@ class StripeGateway implements PaymentGateway {
       `/accounts/${encodeURIComponent(accountId)}`,
     );
     return Boolean(account.payouts_enabled);
+  }
+
+  async createDashboardLink(input: { accountId: string }) {
+    const link = await this.call<{ url: string }>(
+      "POST",
+      `/accounts/${encodeURIComponent(input.accountId)}/login_links`,
+    );
+    return link.url;
   }
 
   async authorise(input: {
@@ -738,6 +754,11 @@ class SimulatedGateway implements PaymentGateway {
 
   async payoutsEnabled() {
     return true;
+  }
+
+  async createDashboardLink(input: { returnUrl: string }) {
+    // No Stripe dashboard on a test deployment: straight back.
+    return input.returnUrl;
   }
 
   async authorise(input: { bookingId: string; attempt?: number }): Promise<Authorisation> {
