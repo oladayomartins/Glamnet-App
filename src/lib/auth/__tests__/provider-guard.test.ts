@@ -6,6 +6,7 @@ const user = (overrides: Partial<SessionUser> = {}): SessionUser => ({
   appUserId: "app-1",
   authUserId: "auth-1",
   email: "someone@example.com",
+  adminPending: false,
   name: "Someone",
   avatarUrl: "",
   role: "PROVIDER",

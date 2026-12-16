@@ -73,6 +73,11 @@ model AppUser {
   /// "CUSTOMER" | "PROVIDER" | "ADMIN". Never settable from the client.
   role              String    @default("CUSTOMER")
   createdAt         DateTime  @default(now())
+  /// When this login first showed it controls `email`: a session from a link
+  /// or code sent there, or a Google identity that verified it. Needed before
+  /// the ADMIN_EMAILS allowlist applies, or an older profile with this email
+  /// is taken over. See src/lib/auth/email-proof.ts.
+  emailVerifiedAt   DateTime?
   /// Set by an admin to lock the account out. Checked on every request.
   suspendedAt       DateTime?
   suspendedReason   String    @default("")

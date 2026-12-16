@@ -80,10 +80,18 @@ export async function SignInScreen({
           </Link>
         }
       >
-        <div role="alert" className="rounded-glam border-l-4 border-warning bg-sunken p-4 text-sm text-ink">
-          You&rsquo;re signed in as <strong>{viewer.email}</strong>, which is not an admin account.
-          Sign out, then sign in with an email on the admin list.
-        </div>
+        {viewer.adminPending ? (
+          <div role="alert" className="rounded-glam border-l-4 border-warning bg-sunken p-4 text-sm text-ink">
+            <strong>{viewer.email}</strong> is on the admin list, but we need to know the address is yours
+            before opening the console. Sign out, then sign in again with <strong>Email me a sign-in link</strong> rather
+            than a password and open the link we send. You only need to do this once.
+          </div>
+        ) : (
+          <div role="alert" className="rounded-glam border-l-4 border-warning bg-sunken p-4 text-sm text-ink">
+            You&rsquo;re signed in as <strong>{viewer.email}</strong>, which is not an admin account.
+            Sign out, then sign in with an email on the admin list.
+          </div>
+        )}
         <form action="/auth/sign-out" method="post" className="mt-4">
           <input type="hidden" name="next" value="/admin/login" />
           <button
