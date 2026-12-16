@@ -74,7 +74,10 @@ npm run db:migrate:deploy   # against DIRECT_URL
 
 `20260923000000_open_marketplace_directory` adds the storefront, commission
 and escrow columns and back-fills existing bookings' payouts. `vercel.json`
-schedules the daily dispute-window sweep; set `CRON_SECRET` for it to run.
+schedules two jobs: `/api/cron/releases` hourly (automatic payment releases
+and closing dispute windows) and `/api/cron/settlements` daily (card holds,
+reminders, held payouts). Set `CRON_SECRET` for them to run. Hourly jobs need
+a paid Vercel plan; Hobby only allows daily ones.
 
 Set `DATABASE_URL` and `DIRECT_URL` in the host's environment for every
 environment you deploy to (on Vercel: Production, Preview and Development).
@@ -273,8 +276,9 @@ How each feature in *GLAMNET Open Marketplace Directory v1.0* is covered.
 | Rule B — first marketplace booking with a vendor; the new-client discovery fee (0% at launch, at most 20%), later bookings default to A | same; applied to storefront checkout and, per vendor, to the broadcast |
 | Card pre-authorisation hold | `src/lib/server/payments.ts` — manual-capture PaymentIntent, Stripe Elements in `CardHold` |
 | 4-digit PIN releases escrow | `src/lib/server/escrow.ts`; `POST /api/bookings/:id/release` |
-| 24-hour dispute lockout → `closed_uncontestable` | `canDispute()`; button not rendered after the window, API refuses, daily cron writes the status |
-| PIN never entered → payout releases itself 24h after the scheduled end, unless disputed | `autoReleaseUnclaimedPayouts()` in `escrow.ts`, run by the daily cron |
+| PIN is final; service disputes within 2h of the end, with photos | `canDisputeService()`; button not rendered after the window, API refuses |
+| Fee dispute lockout (24h) → `closed_uncontestable` | `canDispute()`; button not rendered after the window, API refuses, hourly cron writes the status |
+| PIN never entered → payout releases itself 24h after the scheduled end, unless disputed | `autoReleaseUnclaimedPayouts()` in `escrow.ts`, run by the hourly cron (`/api/cron/releases`) |
 
 The origin of a storefront booking is the `via=directory` marker the directory
 adds to its links: a visit without it is a direct link. The customer pays the
@@ -312,7 +316,7 @@ and the rules it sets are enforced in code:
 | §4.2 launch rates: 0% commission, 2% processing, £0.50 booking fee | `DEFAULT_FEE_RATES`; migration `20261129000000_policy_launch_rates` publishes them over any admin-set rates |
 | §4.2 future discovery fee up to 20% | admin form refuses more (`MAX_DISCOVERY_COMMISSION_BPS`) |
 | §4.2 30 days' written notice of a fee rise | a rise in commission or processing (`costsVendorsMore()`) is published with `effectiveFrom` ≥ 30 days out, every vendor is emailed, and the vendor dashboard shows it; an admin can cancel it before it starts |
-| §4.3 auto-release 24h after scheduled end | `autoReleaseUnclaimedPayouts()` — daily cron, plus on opening the booking page or the vendor's dashboard so it is never a day late |
+| §4.3 auto-release 24h after scheduled end | `autoReleaseUnclaimedPayouts()` — hourly cron, plus on opening the booking page or the vendor's dashboard |
 | §5.2 late cancellation / no-show forfeit up to 50% | defaults 50%, admin cap `MAX_FORFEIT_BPS`; a no-show is 50% of services + travel |
 | §5.3 vendor cancels → 100% refund incl. booking fee | unchanged: the hold is released in full |
 | §2.3 safety opt-out on arrival at a client's home | `providerMayCancel()` allows a mobile vendor to cancel from `ARRIVED` |
@@ -358,7 +362,7 @@ card through one path, `src/lib/server/payment-flow.ts`:
 
 Environment for real payments: `STRIPE_SECRET_KEY`,
 `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, and
-`CRON_SECRET` for the daily job.
+`CRON_SECRET` for the scheduled jobs.
 
 ## Vendor promotions (paid placements)
 
