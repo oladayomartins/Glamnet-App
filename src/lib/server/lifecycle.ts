@@ -7,6 +7,8 @@ import {
   type BookingStatus,
 } from "@/lib/domain/types";
 import { voidPaymentForBooking } from "./escrow";
+import { addressUnlockOpensAt, canUnlockAddressAt } from "@/lib/domain/address-unlock";
+import { formatDayTime } from "@/lib/format";
 
 /** Statuses a booking may be cancelled from. */
 const CANCELLABLE: AnyBookingStatus[] = [
@@ -84,6 +86,16 @@ export async function transitionBooking(
         "The client's card isn't secured yet, so this job can't move forward. It will once they have paid.",
         "INVALID_TRANSITION",
         402,
+      );
+    }
+
+    // The address is for travelling, not for reading days ahead: it opens a
+    // set time before the appointment (see lib/domain/address-unlock).
+    if (to === "ADDRESS_UNLOCKED" && !canUnlockAddressAt(booking.appointmentStartAt, new Date())) {
+      throw new BookingError(
+        `You can unlock the address from ${formatDayTime(addressUnlockOpensAt(booking.appointmentStartAt))}, when it's nearly time to set off.`,
+        "INVALID_TRANSITION",
+        409,
       );
     }
 

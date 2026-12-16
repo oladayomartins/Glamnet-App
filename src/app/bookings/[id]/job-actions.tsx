@@ -50,6 +50,7 @@ export function JobActions({
   mayCancel = false,
   noShowFrom = null,
   noShowFromLabel = null,
+  addressUnlockFromLabel = null,
 }: {
   bookingId: string;
   status: string;
@@ -63,6 +64,8 @@ export function JobActions({
   /** ISO time from which the client can be marked a no-show, if at all. */
   noShowFrom?: string | null;
   noShowFromLabel?: string | null;
+  /** Set while it's too early to unlock the address: when it opens. */
+  addressUnlockFromLabel?: string | null;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -155,8 +158,8 @@ export function JobActions({
         </div>
       ) : (
         <p className="mb-4 rounded-glam-sm bg-sunken p-3 text-sm text-ink-muted">
-          The street address is released when you unlock it, just before you set
-          off. Until then you have the sector.
+          The street address is released when you unlock it, from three hours
+          before the appointment. Until then you have the sector.
         </p>
       )}
 
@@ -170,11 +173,13 @@ export function JobActions({
         <PinEntry bookingId={bookingId} onDone={() => router.refresh()} />
       ) : label && next ? (
         <>
-          <Button onClick={advance} disabled={busy} className="w-full">
+          <Button onClick={advance} disabled={busy || (next === "ADDRESS_UNLOCKED" && Boolean(addressUnlockFromLabel))} className="w-full">
             {busy ? "Saving…" : label}
           </Button>
           <p className="mt-2 text-center text-xs text-ink-muted">
-            {ACTION_NOTES[status as BookingStatus]}
+            {next === "ADDRESS_UNLOCKED" && addressUnlockFromLabel
+              ? `The address opens ${addressUnlockFromLabel}, three hours before the appointment.`
+              : ACTION_NOTES[status as BookingStatus]}
           </p>
         </>
       ) : (

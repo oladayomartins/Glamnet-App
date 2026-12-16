@@ -23,6 +23,7 @@ import { paymentGateway } from "@/lib/server/payments";
 import { GlamImage } from "@/components/glam-image";
 import { Directions } from "@/components/directions";
 import { JobActions } from "./job-actions";
+import { addressUnlockOpensAt, canUnlockAddressAt } from "@/lib/domain/address-unlock";
 import { ReviewForm, TipForm } from "./review-form";
 import { confirmTip } from "@/lib/server/tips";
 import { CheckoutPin, DisputeForm } from "./customer-escrow";
@@ -564,6 +565,11 @@ export default async function BookingPage({
           mayCancel={providerMayCancel(booking)}
           noShowFrom={noShowFrom?.toISOString() ?? null}
           noShowFromLabel={noShowFrom ? formatAppointment(noShowFrom) : null}
+          addressUnlockFromLabel={
+            booking.status === "CONFIRMED" && !canUnlockAddressAt(booking.appointmentStartAt, new Date())
+              ? formatAppointment(addressUnlockOpensAt(booking.appointmentStartAt))
+              : null
+          }
         />
       ) : null}
 
