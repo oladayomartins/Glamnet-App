@@ -1106,3 +1106,15 @@ model BlogPost {
   @@index([status, publishedAt])
   @@index([category])
 }
+
+/// A fixed-window counter for rate limits (src/lib/server/rate-limit.ts): one
+/// row per key per window. Keys carry hashed IPs, never raw ones; the daily
+/// cron deletes rows two days old.
+model RateLimitCounter {
+  key         String
+  windowStart DateTime
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}

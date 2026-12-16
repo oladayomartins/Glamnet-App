@@ -5,6 +5,8 @@ import { AdminError, audit } from "./admin/core";
 import { bookingNoticeEmail, supportReplyEmail } from "@/lib/email/templates";
 import { LEGAL } from "@/lib/legal";
 import { siteUrl } from "@/lib/site";
+import { hitRateLimits } from "./rate-limit";
+import { SUPPORT_LIMITS } from "@/lib/domain/rate-limit";
 import {
   ENQUIRER_ROLES,
   categoriesFor,
@@ -32,19 +34,46 @@ export type EnquiryInput = z.input<typeof enquirySchema>;
 
 export type EnquiryResult =
   | { ok: true; reference: string }
-  | { ok: false; status: number; message: string };
+  | { ok: false; status: number; message: string; retryAfterSeconds?: number };
 
 /**
  * Take a support enquiry from the contact form: check it, keep it (so
  * nothing is lost if email fails), email it to the support inbox with the
  * sender as reply-to, and send the sender a copy with their reference.
  */
-export async function submitEnquiry(raw: unknown, appUserId: string | null): Promise<EnquiryResult> {
+export async function submitEnquiry(
+  raw: unknown,
+  appUserId: string | null,
+  /** Who sent it, from visitorId(): limits one sender however many addresses they type. */
+  visitor: string | null = null,
+): Promise<EnquiryResult> {
   const input = enquirySchema.parse(raw);
 
   const category = categoryByValue(input.category);
   if (!category || !categoriesFor(input.role).includes(category) || !category.topics.includes(input.topic)) {
     return { ok: false, status: 422, message: "Choose what your enquiry is about from the lists." };
+  }
+
+  // Each enquiry stores a row and sends up to two emails, one of them to
+  // whatever address was typed, so limit the sender and everyone together as
+  // well as the address: a script rotating addresses still hits the first, a
+  // flood from many IPs the second.
+  const limited = await hitRateLimits([
+    ...(visitor
+      ? [
+        { key: `support:ip:${visitor}`, rule: SUPPORT_LIMITS.perVisitorHour },
+        { key: `support:ip-day:${visitor}`, rule: SUPPORT_LIMITS.perVisitorDay },
+      ]
+      : []),
+    { key: "support:all", rule: SUPPORT_LIMITS.everyoneHour },
+  ]);
+  if (!limited.allowed) {
+    return {
+      ok: false,
+      status: 429,
+      retryAfterSeconds: limited.retryAfterSeconds,
+      message: `We've had a lot of messages from here in a short time, so please try again later. For anything urgent, email ${LEGAL.contactEmail}.`,
+    };
   }
 
   const since = new Date(Date.now() - 60 * 60 * 1_000);
