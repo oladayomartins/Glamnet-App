@@ -201,6 +201,18 @@ export class PaymentError extends Error {
   }
 }
 
+/**
+ * Stripe saying a vendor's connected account isn't ours: it was made with
+ * other keys (test mode, or before the live keys went in), by the simulated
+ * gateway, or has since been deleted.
+ */
+export function isUnknownAccountError(error: unknown): boolean {
+  return (
+    error instanceof PaymentError &&
+    /not connected to your platform|does not exist|no such (account|destination)/i.test(error.message)
+  );
+}
+
 // --- Stripe -------------------------------------------------------------
 
 /** Overridable only so the Stripe paths can be exercised against a local stand-in. */
