@@ -6,6 +6,8 @@ import { bookingNoticeEmail, supportReplyEmail } from "@/lib/email/templates";
 import { LEGAL } from "@/lib/legal";
 import { siteUrl } from "@/lib/site";
 import { hitRateLimits } from "./rate-limit";
+import { resolveBookingRef } from "./booking-reference";
+import { bookingReference } from "@/lib/domain/booking-reference";
 import { SUPPORT_LIMITS } from "@/lib/domain/rate-limit";
 import {
   ENQUIRER_ROLES,
@@ -88,6 +90,11 @@ export async function submitEnquiry(
     };
   }
 
+  // What the sender typed is free text: match it to a real booking here, so
+  // the inbox links only bookings that exist and the team sees which one.
+  const bookingRef = category.askBooking ? input.bookingRef : "";
+  const bookingId = bookingRef ? await resolveBookingRef(bookingRef, { email: input.email, appUserId }) : null;
+
   // A reference collision is vanishingly rare; try again rather than fail.
   let enquiry = null;
   for (let attempt = 0; attempt < 3 && !enquiry; attempt += 1) {
@@ -98,7 +105,8 @@ export async function submitEnquiry(
           role: input.role,
           category: category.value,
           topic: input.topic,
-          bookingRef: category.askBooking ? input.bookingRef : "",
+          bookingRef,
+          bookingId,
           name: input.name,
           email: input.email,
           message: input.message,
@@ -118,7 +126,14 @@ export async function submitEnquiry(
     ["From", `${input.name} <${input.email}>`],
     ["Who", roleLabel],
     ["About", `${category.label} — ${input.topic}`],
-    ...(enquiry.bookingRef ? ([["Booking", enquiry.bookingRef]] as Array<[string, string]>) : []),
+    ...(enquiry.bookingRef
+      ? ([[
+        "Booking",
+        bookingId
+          ? `${bookingReference(bookingId)} — ${siteUrl()}/admin/bookings/${bookingId}`
+          : `${enquiry.bookingRef} (no booking matches this)`,
+      ]] as Array<[string, string]>)
+      : []),
   ];
 
   // With Web3Forms set up, the browser forwards the enquiry to the support

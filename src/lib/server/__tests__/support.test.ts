@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   supportEnquiry: { count: vi.fn(), create: vi.fn() },
+  booking: { findMany: vi.fn() },
 }));
 const mail = vi.hoisted(() => ({ sendEmail: vi.fn() }));
 const limits = vi.hoisted(() => ({ hitRateLimits: vi.fn() }));
@@ -29,6 +30,7 @@ describe("submitEnquiry", () => {
     db.supportEnquiry.create.mockImplementation(async ({ data }) => ({ id: "e1", ...data }));
     mail.sendEmail.mockResolvedValue({ ok: true, sent: 1 });
     limits.hitRateLimits.mockResolvedValue({ allowed: true, retryAfterSeconds: 0 });
+    db.booking.findMany.mockResolvedValue([]);
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -43,6 +45,29 @@ describe("submitEnquiry", () => {
     const recipients = mail.sendEmail.mock.calls.map(([message]) => message.to);
     expect(recipients).toEqual(["support@glamnetapp.com", "ada@example.com"]);
     expect(mail.sendEmail.mock.calls[0][0].replyTo).toBe("ada@example.com");
+  });
+
+  it("matches the typed reference to the sender's booking and links it for the team", async () => {
+    db.booking.findMany.mockResolvedValue([
+      { id: "cmxq7wvdv00077dspyo19ngnt", customer: { email: "Ada@Example.com", appUserId: null }, provider: null },
+    ]);
+    await submitEnquiry({ ...valid, bookingRef: "bk-yo19ngnt" }, null);
+    expect(db.booking.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: { endsWith: "yo19ngnt" } } }));
+    expect(db.supportEnquiry.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ bookingRef: "bk-yo19ngnt", bookingId: "cmxq7wvdv00077dspyo19ngnt" }),
+    });
+    const facts = JSON.stringify(mail.sendEmail.mock.calls[0][0]);
+    expect(facts).toContain("BK-YO19NGNT");
+    expect(facts).toContain("/admin/bookings/cmxq7wvdv00077dspyo19ngnt");
+  });
+
+  it("keeps a reference that matches nothing as text, with no booking", async () => {
+    await submitEnquiry({ ...valid, bookingRef: "Friday's nails" }, null);
+    expect(db.booking.findMany).not.toHaveBeenCalled();
+    expect(db.supportEnquiry.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ bookingRef: "Friday's nails", bookingId: null }),
+    });
+    expect(JSON.stringify(mail.sendEmail.mock.calls[0][0])).toContain("no booking matches this");
   });
 
   it("leaves the team email to Web3Forms when it's set up", async () => {

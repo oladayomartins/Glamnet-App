@@ -23,6 +23,7 @@ import { paymentGateway } from "@/lib/server/payments";
 import { GlamImage } from "@/components/glam-image";
 import { Directions } from "@/components/directions";
 import { JobActions } from "./job-actions";
+import { bookingReference } from "@/lib/domain/booking-reference";
 import { addressUnlockOpensAt, canUnlockAddressAt } from "@/lib/domain/address-unlock";
 import { ReviewForm, TipForm } from "./review-form";
 import { confirmTip } from "@/lib/server/tips";
@@ -295,7 +296,21 @@ export default async function BookingPage({
               <BookingTypeTag bookingType={booking.bookingType} />
             </dd>
           </div>
+          <div className="flex items-center gap-2">
+            <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
+              Ref
+            </dt>
+            <dd className="font-mono text-sm text-ink">{bookingReference(booking.id)}</dd>
+          </div>
         </dl>
+        <p className="mt-2 text-sm">
+          <Link
+            href={`/support/contact?category=BOOKING&booking=${bookingReference(booking.id)}`}
+            className="tap-44 font-semibold text-accent-700 hover:underline"
+          >
+            Get help with this booking
+          </Link>
+        </p>
       </div>
 
       {gettingThere ? (

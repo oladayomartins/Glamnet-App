@@ -221,7 +221,7 @@ export function ContactForm({ initial, signedIn, web3FormsKey }: { initial: Init
       ) : null}
 
       {chosen?.askBooking ? (
-        <Field label="Booking reference (optional)" hint="From your booking page or confirmation email — it helps us find it fast.">
+        <Field label="Booking reference (optional)" hint="The Ref at the top of your booking page, like BK-7K3Q9P2M, or a link to the booking. It helps us find it fast.">
           <input value={bookingRef} onChange={(event) => setBookingRef(event.target.value)} maxLength={60} className={fieldClass} />
         </Field>
       ) : null}
