@@ -16,6 +16,7 @@ import {
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_TAGLINE,
+  SITE_TITLE,
   gaMeasurementId,
   isProductionSite,
   siteUrl,
@@ -70,7 +71,9 @@ export const metadata: Metadata = {
   // link would preview as a bare URL.
   metadataBase: new URL(siteUrl()),
   title: {
-    default: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    // Short enough to survive Google's ~60-character cut; the fuller tagline
+    // stays on the Open Graph and Twitter titles below, which are not cut.
+    default: SITE_TITLE,
     template: `%s · ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
