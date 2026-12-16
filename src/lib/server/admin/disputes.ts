@@ -12,6 +12,7 @@ import {
   type DisputePlan,
 } from "@/lib/domain/payment-rules";
 import { formatMoney } from "@/lib/domain/pricing";
+import { notifyIfRepeatWithholder } from "../pin-withholding";
 import { AdminError, audit } from "./core";
 
 /**
@@ -212,6 +213,8 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
           : []),
       ],
     });
+    // A service dispute ruled with no refund counts as a withheld PIN.
+    if (!amounts.feeOnly && plan.refundMinor === 0) await notifyIfRepeatWithholder(tx, booking, now);
     return tx.booking.findUniqueOrThrow({ where: { id: booking.id } });
   });
 

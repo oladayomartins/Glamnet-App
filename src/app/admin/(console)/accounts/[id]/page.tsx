@@ -11,6 +11,12 @@ import { ActivityList } from "../../_components/activity-list";
 import { BookingTable } from "../../_components/booking-table";
 import { DocumentReview } from "../../_components/document-review";
 import { AccountActions } from "./account-actions";
+import {
+  PIN_WITHHOLDING_FLAG_AT,
+  PIN_WITHHOLDING_LABEL,
+  PIN_WITHHOLDING_WATCH_AT,
+  PIN_WITHHOLDING_WINDOW_DAYS,
+} from "@/lib/domain/pin-withholding";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +48,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
   const detail = await accountDetail(id);
   if (!detail) notFound();
 
-  const { login, customer, provider, asCustomer, asVendor } = detail;
+  const { login, customer, provider, asCustomer, asVendor, pinWithholding } = detail;
   const name = provider?.name || customer?.name || login?.email.split("@")[0] || "Unknown";
   const email = login?.email ?? provider?.email ?? customer?.email ?? "";
   const vendorLive = provider?.approvalStatus === "APPROVED";
@@ -67,6 +73,9 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
               ) : null}
               {provider?.isFeatured ? <Pill tone="positive">featured</Pill> : null}
               {login?.suspendedAt ? <Pill tone="muted">suspended</Pill> : null}
+              {pinWithholding && pinWithholding.level !== "NONE" ? (
+                <Pill tone="warning">{PIN_WITHHOLDING_LABEL[pinWithholding.level]}</Pill>
+              ) : null}
               {login?.marketingOptOutAt ? <Pill>no marketing email</Pill> : null}
             </div>
             {login?.suspendedAt ? (
@@ -221,6 +230,35 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
             <Stat label="Cancelled" value={String(asCustomer.cancelled)} hint={`${asCustomer.noShows} no-show${asCustomer.noShows === 1 ? "" : "s"}`} />
             <Stat label="Disputes" value={String(asCustomer.disputes)} tone={asCustomer.disputes ? "warning" : undefined} hint={`${formatMoney(asCustomer.refundedMinor)} refunded`} />
           </div>
+          {pinWithholding && pinWithholding.incidents > 0 ? (
+            <Card className={`p-4 ${pinWithholding.level === "REPEAT" ? "border-l-4 border-l-warning" : ""}`}>
+              <SectionTitle hint={`last ${PIN_WITHHOLDING_WINDOW_DAYS} days`}>
+                {pinWithholding.level === "NONE" ? "Withheld PINs" : PIN_WITHHOLDING_LABEL[pinWithholding.level]}
+              </SectionTitle>
+              <p className="text-sm text-ink">
+                {pinWithholding.incidents} time{pinWithholding.incidents === 1 ? "" : "s"}: {pinWithholding.autoReleased} payment
+                {pinWithholding.autoReleased === 1 ? "" : "s"} released automatically because the PIN was never given,{" "}
+                {pinWithholding.rejectedDisputes} dispute{pinWithholding.rejectedDisputes === 1 ? "" : "s"} ruled with no refund.
+              </p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {pinWithholding.list.map((incident) => (
+                  <li key={`${incident.kind}-${incident.bookingId}`}>
+                    <Link href={`/admin/bookings/${incident.bookingId}`} className="text-accent-700 hover:underline">
+                      {day(incident.at)}
+                    </Link>{" "}
+                    <span className="text-ink-muted">
+                      {incident.kind === "AUTO_RELEASED" ? "PIN never given, released automatically" : "Dispute ruled with no refund"}
+                      {incident.vendor ? ` · ${incident.vendor}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-ink-muted">
+                Flagged at {PIN_WITHHOLDING_WATCH_AT} (watch) and {PIN_WITHHOLDING_FLAG_AT} (repeat). One alone is often a
+                forgotten PIN. The Terms allow suspension for repeated misuse; that decision is yours.
+              </p>
+            </Card>
+          ) : null}
           <Card className="p-4">
             <Facts
               rows={[

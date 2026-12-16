@@ -191,12 +191,13 @@ export function Pill({
   tone = "neutral",
 }: {
   children: ReactNode;
-  tone?: "neutral" | "positive" | "muted";
+  tone?: "neutral" | "positive" | "muted" | "warning";
 }) {
   const tones = {
     neutral: "bg-sunken text-ink-muted ring-1 ring-line",
     positive: "bg-normal-soft text-normal-ink ring-1 ring-normal/25",
     muted: "bg-sunken text-warning ring-1 ring-line",
+    warning: "bg-sunken font-semibold text-warning ring-1 ring-warning/50",
   }[tone];
 
   return (
