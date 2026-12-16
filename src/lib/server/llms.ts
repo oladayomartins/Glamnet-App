@@ -1,8 +1,10 @@
 import { HELP_ARTICLES, HELP_TOPICS, type HelpArticle } from "@/lib/domain/help-articles";
 import { citySlug } from "@/lib/domain/postcode";
+import { specialismsLine } from "@/lib/domain/specialisms";
 import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, siteUrl } from "@/lib/site";
 import { allPublishedPosts, type PublicPost } from "./blog";
+import { listCategories } from "./categories";
 import { listCities } from "./cities";
 import { prisma } from "./prisma";
 
@@ -13,14 +15,30 @@ import { prisma } from "./prisma";
  * carries the guides and help articles themselves.
  */
 
-const ABOUT = [
-  `${SITE_NAME} is ${SITE_TAGLINE.charAt(0).toLowerCase()}${SITE_TAGLINE.slice(1)}.`,
-  "Customers search by service and postcode and book independent, specialist vendors — home salons, private rooms, rented chairs and mobile vendors who travel to the client.",
-  "Specialisms: Afro and textured hair (knotless braids, twists, silk press, wig installs, locs), Asian bridal and glam makeup, gele tying, manicures and pedicures (gel, BIAB), and massage and wellness.",
-  "How payment works: the full price is shown before booking and the customer's card is only held (authorised), not charged. When the appointment is finished the customer gives the vendor a 4-digit PIN, which releases the payment. If something is wrong they keep the PIN and raise it with GLAMNET while the money stays on hold.",
-  "Short-notice (emergency) bookings: an appointment requested shortly before its start time is flagged as an emergency booking, carries a surcharge shown upfront, and is broadcast to nearby vendors who are genuinely free; the first to accept takes it.",
-  "Vendors list for free with a storefront at /pro/{handle}, a calendar that cannot double-book, and payouts released by the client's PIN.",
-];
+/**
+ * The opening paragraphs, with the specialisms read from the live categories
+ * rather than written out here. A hard-coded list went stale as soon as an
+ * admin added a category, and these files are what answer engines read.
+ */
+function about(specialisms: string | null): string[] {
+  return [
+    `${SITE_NAME} is ${SITE_TAGLINE.charAt(0).toLowerCase()}${SITE_TAGLINE.slice(1)}.`,
+    "Customers search by service and postcode and book independent, specialist vendors — home salons, private rooms, rented chairs and mobile vendors who travel to the client.",
+    ...(specialisms ? [specialisms] : []),
+    "How payment works: the full price is shown before booking and the customer's card is only held (authorised), not charged. When the appointment is finished the customer gives the vendor a 4-digit PIN, which releases the payment. If something is wrong they keep the PIN and raise it with GLAMNET while the money stays on hold.",
+    "Short-notice (emergency) bookings: an appointment requested shortly before its start time is flagged as an emergency booking, carries a surcharge shown upfront, and is broadcast to nearby vendors who are genuinely free; the first to accept takes it.",
+    "Vendors list for free with a storefront at /pro/{handle}, a calendar that cannot double-book, and payouts released by the client's PIN.",
+  ];
+}
+
+/** The specialisms clause, or null if the categories cannot be read. */
+async function specialisms(): Promise<string | null> {
+  try {
+    return specialismsLine(await listCategories());
+  } catch {
+    return null;
+  }
+}
 
 const KEY_PAGES: [string, string, string][] = [
   ["Find a vendor near you", "/salons", "UK-wide directory of verified vendors, sorted by distance from a postcode."],
@@ -52,8 +70,8 @@ async function posts(): Promise<PublicPost[]> {
 
 export async function llmsIndex(): Promise<string> {
   const base = siteUrl();
-  const [guides, cities] = await Promise.all([posts(), liveCities()]);
-  const lines: string[] = [`# ${SITE_NAME}`, "", `> ${SITE_DESCRIPTION}`, "", ...ABOUT, ""];
+  const [guides, cities, specialismsClause] = await Promise.all([posts(), liveCities(), specialisms()]);
+  const lines: string[] = [`# ${SITE_NAME}`, "", `> ${SITE_DESCRIPTION}`, "", ...about(specialismsClause), ""];
 
   lines.push("## Key pages", "");
   for (const [title, path, note] of KEY_PAGES) lines.push(`- [${title}](${base}${path}): ${note}`);
@@ -103,8 +121,8 @@ function absoluteLinks(markdown: string, base: string): string {
 
 export async function llmsFull(): Promise<string> {
   const base = siteUrl();
-  const guides = await posts();
-  const parts: string[] = [`# ${SITE_NAME} — full text`, "", `> ${SITE_DESCRIPTION}`, "", ...ABOUT, ""];
+  const [guides, specialismsClause] = await Promise.all([posts(), specialisms()]);
+  const parts: string[] = [`# ${SITE_NAME} — full text`, "", `> ${SITE_DESCRIPTION}`, "", ...about(specialismsClause), ""];
 
   if (guides.length > 0) {
     parts.push("## Guides", "");
