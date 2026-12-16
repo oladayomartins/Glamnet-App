@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   booking: { findMany: vi.fn() },
+  bookingStatusEvent: { findMany: vi.fn() },
   customer: { findUnique: vi.fn() },
   notification: { create: vi.fn() },
 }));
@@ -12,13 +13,15 @@ vi.mock("@/lib/server/prisma", () => ({ prisma: db }));
 const { notifyIfRepeatWithholder } = await import("@/lib/server/pin-withholding");
 
 const booking = { id: "b9", customerId: "c1", bookingType: "NORMAL" };
-const rows = (count: number, field: string) =>
-  Array.from({ length: count }, (_, index) => ({ id: `b${index}`, [field]: new Date("2026-12-01T00:00:00Z"), provider: null }));
+const at = new Date("2026-12-01T00:00:00Z");
 
 function incidents(autoReleased: number, rejected: number) {
-  db.booking.findMany
-    .mockResolvedValueOnce(rows(autoReleased, "pinWithheldAt"))
-    .mockResolvedValueOnce(rows(rejected, "disputeResolvedAt"));
+  db.bookingStatusEvent.findMany.mockResolvedValueOnce(
+    Array.from({ length: autoReleased }, (_, index) => ({ bookingId: `a${index}`, createdAt: at, booking: { provider: null } })),
+  );
+  db.booking.findMany.mockResolvedValueOnce(
+    Array.from({ length: rejected }, (_, index) => ({ id: `r${index}`, disputeResolvedAt: at, provider: null })),
+  );
 }
 
 beforeEach(() => {
