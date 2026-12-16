@@ -1,5 +1,5 @@
 import { FREE_CANCELLATION_HOURS } from "./cancellation";
-import { AUTO_RELEASE_HOURS, DISPUTE_WINDOW_HOURS, REQUIRED_COMPLETION_PHOTOS } from "./completion";
+import { AUTO_RELEASE_HOURS, REQUIRED_COMPLETION_PHOTOS, SERVICE_DISPUTE_HOURS } from "./completion";
 
 /**
  * The support knowledge base: short answers to the questions people actually
@@ -128,13 +128,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
   {
     slug: "card-holds",
     topic: "payments",
-    title: "When am I charged?",
-    summary: "Your card is held when you book and charged only when you give your PIN.",
-    keywords: ["charge", "hold", "pending", "authorisation", "payment"],
+    title: "When do I pay for a GLAMNET booking?",
+    summary: "Your card is held before your appointment and released when you share your 4-digit PIN.",
+    keywords: ["charge", "charged", "when do i pay", "hold", "pending", "authorisation", "payment"],
     body: [
-      p("When you book, we place a hold on your card for the full price. It may show as “pending” with your bank — no money has left your account yet."),
+      p("Your card is held before your appointment and released to your vendor when you share your 4-digit PIN at the end of your session. A hold may show as “pending” with your bank — no money has left your account yet."),
       p("For bookings more than a few days away, we save your card and place the hold closer to the date."),
-      p("You're charged only when you give your vendor your 4-digit PIN at the end of the appointment."),
+      p(`To protect our independent vendors, any issue must be raised before you leave the appointment and backed by photo evidence within ${SERVICE_DISPUTE_HOURS} hours. If no report with photos is submitted, the payment is released to the vendor automatically ${AUTO_RELEASE_HOURS} hours after the appointment was due to end.`),
     ],
   },
   {
@@ -145,19 +145,22 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["pin", "code", "4 digit", "release payment"],
     body: [
       p(`When your appointment is finished, your vendor uploads ${REQUIRED_COMPLETION_PHOTOS} photos of the work and a 4-digit PIN appears on your booking page.`),
-      p("Only give the PIN when you're happy. Giving it confirms the work was done and releases the payment."),
-      p(`Not happy? Keep the PIN and raise a problem from your booking page — the money stays on hold while we look into it. If you neither give the PIN nor raise a problem, the payment is released to your vendor automatically ${AUTO_RELEASE_HOURS} hours after the appointment was due to end.`),
+      p("Check the result in the mirror before you leave, and tell your vendor there and then if anything isn't right so they can fix it."),
+      p("Only give the PIN when you're happy. Giving it confirms the work was done and releases the payment — it's final, and the service can't be disputed afterwards."),
+      p(`Still not happy? Keep the PIN and use Report an issue on your booking page within ${SERVICE_DISPUTE_HOURS} hours, with photos. Keeping the PIN on its own doesn't get you a refund: without a report, the payment is released to your vendor automatically ${AUTO_RELEASE_HOURS} hours after the appointment was due to end.`),
     ],
   },
   {
     slug: "raise-a-problem",
     topic: "payments",
     title: "Raising a problem with a service",
-    summary: `You have ${DISPUTE_WINDOW_HOURS} hours after paying to raise a problem.`,
-    keywords: ["dispute", "complaint", "refund", "unhappy", "bad", "quality"],
+    summary: `Raise it before you leave, then report it with photos within ${SERVICE_DISPUTE_HOURS} hours.`,
+    keywords: ["dispute", "complaint", "refund", "unhappy", "bad", "quality", "report an issue", "photos"],
     body: [
-      p(`If something wasn't right, raise it from your booking page within ${DISPUTE_WINDOW_HOURS} hours of giving your PIN. If you haven't given the PIN yet, keep it and raise the problem instead — within ${AUTO_RELEASE_HOURS} hours of the appointment's end, before the payment releases itself.`),
-      p("We review the booking, the photos your vendor took of the finished work, and what you both tell us, then decide on any refund."),
+      p("First, tell your vendor before you leave the chair, studio or venue, so they have a fair chance to fix it on the spot."),
+      p(`If it can't be fixed, don't give your PIN. Use Report an issue on your booking page within ${SERVICE_DISPUTE_HOURS} hours of the appointment's end, and attach at least one clear, unedited photo showing what was left undone or done wrong. The payment stays on hold while we look into it.`),
+      p("Once you've given your PIN, the service can no longer be disputed, so report any problem before you give it."),
+      p("We compare your photos with the ones your vendor took of the finished work, read the messages on the booking, and then pay the vendor, refund part, or refund in full."),
       link("/support/contact", "Contact support about a booking"),
     ],
   },
@@ -209,6 +212,18 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       p("While you're not verified, your clients are charged as normal when they give you their PIN, but your share is kept safe by GLAMNET."),
       p("The moment you're verified with a working bank, everything held is sent to your bank automatically. Your dashboard shows how much is waiting for you."),
+    ],
+  },
+  {
+    slug: "client-withholds-pin",
+    topic: "vendors",
+    title: "What if a client won't give me their PIN?",
+    summary: `Without a report backed by photos, the payment releases to you automatically after ${AUTO_RELEASE_HOURS} hours.`,
+    keywords: ["pin", "won't give pin", "refused pin", "forgot pin", "client left", "not paid", "withhold"],
+    body: [
+      p(`Even if a client forgets or refuses to read out their PIN, they can't get their money back without reporting a problem, with photo proof of an incomplete job, within ${SERVICE_DISPUTE_HOURS} hours of the appointment's end. Otherwise the money is released to your bank automatically ${AUTO_RELEASE_HOURS} hours after the appointment was due to end.`),
+      p(`Your ${REQUIRED_COMPLETION_PHOTOS} finished-work photos are your proof that the client turned up and got the full service. Take them clearly, in good light, before you ask for the PIN.`),
+      p("If a client does report a problem, our team compares their photos with yours before deciding anything."),
     ],
   },
   {

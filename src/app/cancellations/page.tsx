@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Bullets, LegalPage } from "@/components/legal-page";
 import { LEGAL } from "@/lib/legal";
-import { AUTO_RELEASE_HOURS, DISPUTE_WINDOW_HOURS } from "@/lib/domain/completion";
+import { AUTO_RELEASE_HOURS, FEE_DISPUTE_WINDOW_HOURS, SERVICE_DISPUTE_HOURS } from "@/lib/domain/completion";
 import { BROADCAST_ACCEPTANCE_WINDOW_MINUTES } from "@/lib/domain/constants";
 import { UNSECURED_CANCEL_HOURS } from "@/lib/domain/payment-rules";
 import {
@@ -100,7 +100,7 @@ export default async function CancellationsPage() {
               </p>
               <p>
                 If you were there, or something outside your control stopped you, tell us from your booking page within{" "}
-                {DISPUTE_WINDOW_HOURS} hours. We check the vendor&rsquo;s arrival time and what you both tell us, and refund
+                {FEE_DISPUTE_WINDOW_HOURS} hours. We check the vendor&rsquo;s arrival time and what you both tell us, and refund
                 the fee if it wasn&rsquo;t fair.
               </p>
             </>
@@ -144,14 +144,19 @@ export default async function CancellationsPage() {
           body: (
             <>
               <p>
-                Don&rsquo;t give your PIN if you&rsquo;re not happy. Raise a problem from your booking page instead — you
-                can do this before giving the PIN, or up to {DISPUTE_WINDOW_HOURS} hours after. If you don&rsquo;t give
-                the PIN and don&rsquo;t raise a problem, payment is released to your vendor automatically{" "}
-                {AUTO_RELEASE_HOURS} hours after the appointment was due to end.
+                Check the result in the mirror before you leave, and tell your vendor there and then if something
+                isn&rsquo;t right so they can fix it. Giving your PIN confirms the service was done and is final.
               </p>
               <p>
-                We&rsquo;ll look at the booking, the photos your vendor took of the finished work, and what you both tell
-                us. Depending on what happened, we may refund you in full or in part. If your payment hadn&rsquo;t been
+                If it still isn&rsquo;t right, keep your PIN and use Report an issue on your booking page within{" "}
+                {SERVICE_DISPUTE_HOURS} hours of the appointment&rsquo;s end, with clear, unedited photos of the problem.
+                Keeping the PIN on its own doesn&rsquo;t get you a refund: if you don&rsquo;t give the PIN and don&rsquo;t
+                report a problem in time, payment is released to your vendor automatically {AUTO_RELEASE_HOURS} hours
+                after the appointment was due to end.
+              </p>
+              <p>
+                We&rsquo;ll look at the booking, your photos, the photos your vendor took of the finished work, and what
+                you both tell us. Depending on what happened, we may refund you in full or in part. If your payment hadn&rsquo;t been
                 taken yet, we only take what&rsquo;s fair and release the rest.
               </p>
             </>

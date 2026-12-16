@@ -52,6 +52,7 @@ export default async function AdminBookingPage({
       provider: { select: { id: true, name: true, rating: true } },
       events: { orderBy: { createdAt: "asc" } },
       completionPhotos: { orderBy: { position: "asc" } },
+      disputePhotos: { orderBy: { position: "asc" } },
       broadcasts: {
         orderBy: { sentAt: "asc" },
         include: { provider: { select: { id: true, name: true } } },
@@ -313,6 +314,26 @@ export default async function AdminBookingPage({
             <Field name="note">{booking.disputeResolution}</Field>
           </dl>
         </Card>
+      ) : null}
+
+      {booking.disputePhotos.length > 0 ? (
+        <section>
+          <SectionTitle hint={booking.disputedAt ? `Sent by the customer ${formatDayTime(booking.disputedAt)}` : "Sent by the customer"}>
+            Customer&rsquo;s dispute photos
+          </SectionTitle>
+          <div className="grid max-w-xl grid-cols-3 gap-2">
+            {booking.disputePhotos.map((photo, index) => (
+              <GlamImage
+                key={photo.id}
+                src={photo.url}
+                alt={`Customer's dispute photo ${index + 1}`}
+                width={400}
+                height={500}
+                className="aspect-[4/5] w-full rounded-glam-sm object-cover"
+              />
+            ))}
+          </div>
+        </section>
       ) : null}
 
       {booking.completionPhotos.length > 0 ? (
