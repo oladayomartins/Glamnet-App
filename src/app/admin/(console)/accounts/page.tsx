@@ -5,6 +5,8 @@ import { prisma } from "@/lib/server/prisma";
 import { AdminHeader, fieldClass } from "../_components/bits";
 import { PAGE_SIZE, Pager, listHref, pageFrom } from "../_components/pager";
 import { AccountList, type AccountRow } from "./account-list";
+import { pinWithholdingRecords } from "@/lib/server/pin-withholding";
+import { PIN_WITHHOLDING_LABEL } from "@/lib/domain/pin-withholding";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,7 @@ const ROLES = [
   { key: "PROVIDER", label: "Vendors" },
   { key: "ADMIN", label: "Admins" },
   { key: "SUSPENDED", label: "Suspended" },
+  { key: "PIN_FLAGGED", label: "Withheld PINs" },
 ] as const;
 type RoleTab = (typeof ROLES)[number]["key"];
 
@@ -31,8 +34,20 @@ export default async function AdminAccountsPage({
   const q = params.q?.trim() ?? "";
   const page = pageFrom(params.page);
 
+  // Clients flagged for withholding their PIN (watch or repeat).
+  const flaggedCustomerIds =
+    tab === "PIN_FLAGGED"
+      ? [...(await pinWithholdingRecords(null))].filter(([, record]) => record.level !== "NONE").map(([id]) => id)
+      : [];
+
   const where: Prisma.AppUserWhereInput = {
-    ...(tab === "SUSPENDED" ? { suspendedAt: { not: null } } : tab === "ALL" ? {} : { role: tab }),
+    ...(tab === "SUSPENDED"
+      ? { suspendedAt: { not: null } }
+      : tab === "PIN_FLAGGED"
+        ? { customer: { id: { in: flaggedCustomerIds } } }
+        : tab === "ALL"
+          ? {}
+          : { role: tab }),
     ...(q
       ? {
           OR: [
@@ -51,14 +66,19 @@ export default async function AdminAccountsPage({
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
       include: {
-        customer: { select: { name: true, _count: { select: { bookings: true } } } },
+        customer: { select: { id: true, name: true, _count: { select: { bookings: true } } } },
         provider: { select: { name: true, slug: true, approvalStatus: true, _count: { select: { bookings: true } } } },
       },
     }),
     prisma.appUser.count({ where }),
   ]);
 
-  const rows: AccountRow[] = users.map((user) => ({
+  const withholding = await pinWithholdingRecords(
+    users.flatMap((user) => (user.customer ? [user.customer.id] : [])),
+  );
+  const rows: AccountRow[] = users.map((user) => {
+    const record = user.customer ? withholding.get(user.customer.id) : undefined;
+    return {
     id: user.id,
     email: user.email,
     role: user.role,
@@ -69,7 +89,10 @@ export default async function AdminAccountsPage({
     vendorSlug: user.provider?.slug ?? null,
     suspended: user.suspendedAt !== null,
     suspendedReason: user.suspendedReason,
-  }));
+    pinFlag: record && record.level !== "NONE" ? `${PIN_WITHHOLDING_LABEL[record.level]} (${record.incidents})` : null,
+    pinFlagRepeat: record?.level === "REPEAT",
+    };
+  });
 
   const href = (role: RoleTab) => listHref("/admin/accounts", { role: role === "ALL" ? null : role, q });
 

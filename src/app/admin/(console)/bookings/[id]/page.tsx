@@ -22,6 +22,8 @@ import { DisputeResolver } from "./dispute-resolver";
 import { BookingActions } from "./booking-actions";
 import { ADMIN_CANCELLABLE } from "@/lib/server/cancellations";
 import { REASSIGNABLE, reassignCandidates, refundability } from "@/lib/server/admin/booking-actions";
+import { pinWithholdingRecord } from "@/lib/server/pin-withholding";
+import { PIN_WITHHOLDING_LABEL, PIN_WITHHOLDING_WINDOW_DAYS } from "@/lib/domain/pin-withholding";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +63,7 @@ export default async function AdminBookingPage({
   });
 
   if (!booking) notFound();
+  const withholding = await pinWithholdingRecord(booking.customerId);
 
   const canReassign = REASSIGNABLE.includes(booking.status) && booking.paymentStatus !== "ESCROW_RELEASED";
   const candidates = canReassign ? await reassignCandidates(booking.id) : [];
@@ -159,6 +162,12 @@ export default async function AdminBookingPage({
                 {booking.customer.name}
               </Link>{" "}
               · {booking.customer.email}
+              {withholding.level !== "NONE" ? (
+                <>
+                  {" "}
+                  <Pill tone="warning">{PIN_WITHHOLDING_LABEL[withholding.level]}</Pill>
+                </>
+              ) : null}
             </Field>
             <Field name="provider">
               {booking.provider ? (
@@ -290,6 +299,17 @@ export default async function AdminBookingPage({
       />
 
       {/* --- Dispute ----------------------------------------------------- */}
+      {booking.status === "DISPUTED" && booking.settlementStatus === "DISPUTED" && withholding.incidents > 0 ? (
+        <p className="rounded-glam border-l-4 border-warning bg-sunken p-3 text-sm text-ink">
+          This client has withheld their PIN {withholding.incidents} time{withholding.incidents === 1 ? "" : "s"} in the last{" "}
+          {PIN_WITHHOLDING_WINDOW_DAYS} days ({withholding.autoReleased} released automatically,{" "}
+          {withholding.rejectedDisputes} dispute{withholding.rejectedDisputes === 1 ? "" : "s"} ruled with no refund).{" "}
+          <Link href={`/admin/accounts/${booking.customerId}`} className="text-accent-700 hover:underline">
+            See their account
+          </Link>
+          .
+        </p>
+      ) : null}
       {booking.status === "DISPUTED" && booking.settlementStatus === "DISPUTED" ? (
         <DisputeResolver
           bookingId={booking.id}

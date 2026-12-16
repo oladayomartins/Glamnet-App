@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
+import { pinWithholdingRecord } from "../pin-withholding";
 
 /**
  * Everything an admin needs about one person, on one page.
@@ -114,7 +115,7 @@ export async function accountDetail(id: string) {
   ]);
 
   const targetIds = [ids.appUserId, ids.customerId, ids.providerId].filter((value): value is string => Boolean(value));
-  const [asCustomer, asVendor, customerBookings, vendorBookings, promoUses, history] = await Promise.all([
+  const [asCustomer, asVendor, customerBookings, vendorBookings, promoUses, history, pinWithholding] = await Promise.all([
     customer ? bookingStats({ customerId: customer.id }) : null,
     provider ? bookingStats({ providerId: provider.id }) : null,
     customer
@@ -136,6 +137,7 @@ export async function accountDetail(id: string) {
       orderBy: { createdAt: "desc" },
       take: 50,
     }),
+    customer ? pinWithholdingRecord(customer.id) : null,
   ]);
 
   return {
@@ -149,6 +151,7 @@ export async function accountDetail(id: string) {
     vendorBookings,
     promoUses,
     history,
+    pinWithholding,
   };
 }
 

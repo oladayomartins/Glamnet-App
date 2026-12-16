@@ -22,6 +22,7 @@ import {
   SERVICE_DISPUTE_HOURS,
 } from "@/lib/domain/completion";
 import { isTrustedImageUrl } from "@/lib/imagekit";
+import { notifyIfRepeatWithholder } from "./pin-withholding";
 
 /**
  * The escrow loop (Open Marketplace Directory §D, Flow 2): card hold at
@@ -641,10 +642,12 @@ async function autoRelease(candidate: Booking, now: Date): Promise<boolean> {
     data: {
       status: "PAYMENT_RELEASED",
       escrowReleasedAt: now,
-      // The customer's 24 hours to dispute ran before the release.
+      // The customer's time to dispute ran out before the release.
       disputeWindowClosesAt: now,
       settlementStatus: "CLOSED_UNCONTESTABLE",
       completionPin: "",
+      // The client neither gave the PIN nor reported a problem.
+      pinWithheldAt: now,
     },
   });
   if (claimed.count === 0) return false;
@@ -661,6 +664,7 @@ async function autoRelease(candidate: Booking, now: Date): Promise<boolean> {
         disputeWindowClosesAt: null,
         settlementStatus: "OPEN",
         completionPin: pinAtClaim,
+        pinWithheldAt: null,
       },
     });
     throw error;
@@ -691,7 +695,7 @@ async function autoRelease(candidate: Booking, now: Date): Promise<boolean> {
           channel: "PUSH",
           bookingType: booking.bookingType,
           title: "Payment released",
-          body: `No problem was raised within ${AUTO_RELEASE_HOURS} hours of your appointment, so payment has been released to your vendor. You can still leave a review.`,
+          body: "You didn't give your PIN or report a problem, so payment has been released to your vendor. You can still leave a review.",
         },
         {
           bookingId: booking.id,
@@ -705,6 +709,7 @@ async function autoRelease(candidate: Booking, now: Date): Promise<boolean> {
         },
       ],
     });
+    await notifyIfRepeatWithholder(tx, booking, now);
     return true;
   });
 }

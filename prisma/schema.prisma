@@ -582,6 +582,9 @@ model Booking {
   /// attempt limit cannot be reset forever.
   completionPinReissues Int       @default(0)
   escrowReleasedAt      DateTime?
+  /// Set when the payment released itself because the client never gave the
+  /// PIN nor reported a problem. Counts towards the repeat-withholder flag.
+  pinWithheldAt         DateTime?
   /// When the booking stops being disputable. A PIN release is final, so it
   /// sets this to the release time; a fee taken sets it 24 hours ahead.
   disputeWindowClosesAt DateTime?
@@ -633,6 +636,7 @@ model Booking {
   @@index([customerId, providerId])
   @@index([providerId, payoutHeld])
   @@index([settlementStatus, disputeWindowClosesAt])
+  @@index([customerId, pinWithheldAt])
   @@index([paymentStatus, appointmentStartAt])
   /// Finance, the Overview and the admin bookings list all range over this.
   @@index([bookingCreatedAt])

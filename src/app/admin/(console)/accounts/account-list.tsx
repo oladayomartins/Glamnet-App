@@ -16,6 +16,9 @@ export interface AccountRow {
   vendorSlug: string | null;
   suspended: boolean;
   suspendedReason: string;
+  /** e.g. "Repeat PIN withholder (3)", or null when not flagged. */
+  pinFlag: string | null;
+  pinFlagRepeat: boolean;
 }
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -48,6 +51,7 @@ export function AccountList({ rows }: { rows: AccountRow[] }) {
                 <Pill tone={row.role === "ADMIN" ? "positive" : "neutral"}>{row.role.toLowerCase()}</Pill>
                 {row.vendorStatus ? <Pill tone={row.vendorStatus === "APPROVED" ? "positive" : "neutral"}>vendor {row.vendorStatus.toLowerCase()}</Pill> : null}
                 {row.suspended ? <Pill tone="muted">suspended</Pill> : null}
+                {row.pinFlag ? <Pill tone={row.pinFlagRepeat ? "warning" : "muted"}>{row.pinFlag}</Pill> : null}
               </div>
               <p className="mt-0.5 font-mono text-xs text-ink-muted">{row.email}</p>
               <p className="mt-0.5 text-xs text-ink-muted">
