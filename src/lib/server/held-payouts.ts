@@ -14,7 +14,9 @@ import { releaseHeldTips } from "./tips";
  *
  * A refund or dispute on a held booking recovers from the vendor by
  * recording a clawback: what is released is the payout less the clawback,
- * with no transfer to reverse.
+ * with no transfer to reverse. A refund made in the Stripe dashboard instead
+ * pauses the payout (payoutReviewNote) until an admin settles how much of it
+ * the vendor bears — see admin/held-payout-review.ts.
  */
 
 interface PayoutReadiness {
@@ -55,7 +57,8 @@ export async function heldPayoutSummary(providerId: string) {
  * Pay out everything held for a vendor, if they can now be paid. Safe to call
  * any time: a vendor who isn't ready, or has nothing held, is left alone, and
  * each transfer's idempotency key means a retry never pays twice. A booking
- * under dispute waits for its ruling.
+ * under dispute waits for its ruling, and one paused after a refund made in
+ * the Stripe dashboard waits for an admin.
  */
 export async function releaseHeldPayouts(
   providerId: string,
@@ -68,7 +71,7 @@ export async function releaseHeldPayouts(
   if (!provider || mustHoldPayout(provider, gateway.mode)) return { released: 0, totalMinor: 0, failed: 0 };
 
   const held = await prisma.booking.findMany({
-    where: { providerId, payoutHeld: true, NOT: { settlementStatus: "DISPUTED" } },
+    where: { providerId, payoutHeld: true, payoutReviewNote: "", NOT: { settlementStatus: "DISPUTED" } },
     orderBy: { escrowReleasedAt: "asc" },
   });
 
@@ -140,7 +143,7 @@ export async function retryHeldPayouts(): Promise<{
     where: {
       isVerified: true,
       OR: [
-        { bookings: { some: { payoutHeld: true, NOT: { settlementStatus: "DISPUTED" } } } },
+        { bookings: { some: { payoutHeld: true, payoutReviewNote: "", NOT: { settlementStatus: "DISPUTED" } } } },
         { bookings: { some: { reviewTipPaidAt: { not: null }, reviewTipTransferId: "", reviewTipMinor: { gt: 0 } } } },
       ],
     },

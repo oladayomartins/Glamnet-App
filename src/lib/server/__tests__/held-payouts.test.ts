@@ -68,7 +68,7 @@ describe("releaseHeldPayouts", () => {
 
     await expect(releaseHeldPayouts("p1")).resolves.toEqual({ released: 2, totalMinor: 9_000, failed: 0 });
     expect(db.booking.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { providerId: "p1", payoutHeld: true, NOT: { settlementStatus: "DISPUTED" } } }),
+      expect.objectContaining({ where: { providerId: "p1", payoutHeld: true, payoutReviewNote: "", NOT: { settlementStatus: "DISPUTED" } } }),
     );
     expect(db.booking.updateMany).toHaveBeenCalledWith({
       where: { id: "b1", payoutHeld: true },
@@ -91,7 +91,7 @@ describe("retryHeldPayouts", () => {
         where: {
           isVerified: true,
           OR: [
-            { bookings: { some: { payoutHeld: true, NOT: { settlementStatus: "DISPUTED" } } } },
+            { bookings: { some: { payoutHeld: true, payoutReviewNote: "", NOT: { settlementStatus: "DISPUTED" } } } },
             { bookings: { some: { reviewTipPaidAt: { not: null }, reviewTipTransferId: "", reviewTipMinor: { gt: 0 } } } },
           ],
         },

@@ -564,6 +564,11 @@ model Booking {
   /// It is transferred, less any clawback, the moment they are — see
   /// releaseHeldPayouts in lib/server/held-payouts.ts.
   payoutHeld            Boolean   @default(false)
+  /// Set when the customer was refunded outside the app (in the Stripe
+  /// dashboard) while the vendor's payout was still held: the payout waits
+  /// until an admin decides how much of the refund the vendor bears. Says
+  /// what happened; "" when nothing is waiting. See held-payout-review.ts.
+  payoutReviewNote      String    @default("")
   /// Bookings too far ahead for a card hold (Stripe drops one after about
   /// seven days) save the card with a SetupIntent at checkout instead, and
   /// the hold is placed off-session nearer the date.
