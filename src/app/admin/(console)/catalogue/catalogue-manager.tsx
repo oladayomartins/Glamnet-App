@@ -7,6 +7,7 @@ import { Button, Card, EmptyState, Pill, SectionTitle } from "@/components/ui";
 import { ErrorNote, LiveSwitch, fieldClass } from "../_components/bits";
 import { useAdminAction } from "../_components/use-admin-action";
 import { ListFilter, matches } from "../_components/list-filter";
+import { categorySiblings, findDuplicateName } from "@/lib/domain/catalogue-guard";
 
 interface Category {
   id: string;
@@ -235,6 +236,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
         {editingService === "new" ? (
           <ServiceForm
             categories={categories}
+            existing={services}
             initialCategory={filter === "ALL" ? categories[0]?.name : filter}
             busy={busy === "service:new"}
             onCancel={() => setEditingService(null)}
@@ -253,6 +255,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
                 <div key={service.id} className="p-3">
                   <ServiceForm
                     categories={categories}
+                    existing={services}
                     initial={service}
                     busy={busy === `service:${service.id}`}
                     onCancel={() => setEditingService(null)}
@@ -404,6 +407,7 @@ function CategoryForm({
 
 function ServiceForm({
   categories,
+  existing,
   initial,
   initialCategory,
   busy,
@@ -411,6 +415,8 @@ function ServiceForm({
   onCancel,
 }: {
   categories: Category[];
+  /** The whole catalogue, so the form can show what the category already holds. */
+  existing: Service[];
   initial?: Service;
   initialCategory?: string;
   busy: boolean;
@@ -426,6 +432,13 @@ function ServiceForm({
 
   const priceMinor = Math.round(Number(price) * 100);
   const valid = name.trim().length >= 2 && category && Number.isFinite(priceMinor) && priceMinor >= 0 && Number(duration) >= 5;
+
+  // Warn, never block: a near-repeat is sometimes deliberate, and a warning
+  // that cannot be dismissed trains people to ignore warnings.
+  const duplicate = findDuplicateName(name, category, existing, initial?.id);
+  // The surest guard of the three. A name check cannot see that "Relock" and
+  // "Interlocking" are one appointment; a person reading this list can.
+  const siblings = categorySiblings(category, existing, initial?.id);
 
   return (
     <Card className="rise-in space-y-3 border-accent-500/50 p-4">
@@ -459,13 +472,49 @@ function ServiceForm({
           <input type="number" min={5} step={5} value={duration} onChange={(e) => setDuration(e.target.value)} className={fieldClass} />
         </label>
         <label className="block">
-          <span className="text-xs text-ink-muted">Type</span>
+          {/* Was "Type: Service / Add-on", which reads as "am I adding this on
+              to the catalogue?" — fourteen base services were saved as add-ons
+              through it. An add-on cannot be booked by itself anywhere in the
+              app, so the question is now the one that actually decides it. */}
+          <span className="text-xs text-ink-muted">Can clients book this on its own?</span>
           <select value={kind} onChange={(e) => setKind(e.target.value as "SERVICE" | "ADDON")} className={fieldClass}>
-            <option value="SERVICE">Service</option>
-            <option value="ADDON">Add-on</option>
+            <option value="SERVICE">Yes — book on its own</option>
+            <option value="ADDON">No — only added to another service</option>
           </select>
         </label>
       </div>
+      {kind === "ADDON" ? (
+        <p className="text-xs text-ink-muted">
+          An add-on cannot be booked on its own: a vendor needs at least one bookable service
+          before they can finish signing up, and a client must pick one in the same category first.
+        </p>
+      ) : null}
+
+      {duplicate ? (
+        <p className="rounded-glam border border-accent-500/50 p-2 text-xs text-ink">
+          {duplicate.sameCategory
+            ? `${category} already has “${duplicate.entry.name}” at ${pounds(duplicate.entry.priceMinor)}.`
+            : `“${duplicate.entry.name}” already exists under ${duplicate.entry.category}.`}{" "}
+          Add this only if it is genuinely a different appointment.
+        </p>
+      ) : null}
+
+      {siblings.length > 0 ? (
+        <details className="text-xs text-ink-muted">
+          <summary className="cursor-pointer">
+            {siblings.length} already in {category} — check none of them is this
+          </summary>
+          <ul className="mt-2 space-y-1">
+            {siblings.map((sibling) => (
+              <li key={sibling.id}>
+                {sibling.name} — {pounds(sibling.priceMinor)}, {sibling.durationMinutes} min
+                {sibling.kind === "ADDON" ? " (add-on)" : ""}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
       <div className="flex gap-2">
         <Button
           disabled={busy || !valid}
