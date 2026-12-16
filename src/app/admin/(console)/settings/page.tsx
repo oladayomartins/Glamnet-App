@@ -10,6 +10,7 @@ import { FeeRatesForm, ScheduledFeeChange } from "./fee-rates-form";
 import { describeChanges, feeConfigHistory, getFeeConfig, getScheduledFeeChange } from "@/lib/server/fee-config";
 import { DEFAULT_FEE_RATES, FEE_RATE_KEYS, FEE_RATE_LABELS, feeRatesFrom, formatRate, percent } from "@/lib/domain/fee-rates";
 import { formatDayTime } from "@/lib/format";
+import { webhookHealth } from "@/lib/server/webhook-health";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +19,12 @@ export const metadata = { title: "Settings" };
 /** Platform settings and the health of each outside service. */
 export default async function AdminSettingsPage() {
   await requireRole("ADMIN", "/admin/settings");
-  const [config, fees, scheduledFees, feeHistory] = await Promise.all([
+  const [config, fees, scheduledFees, feeHistory, webhooks] = await Promise.all([
     getActiveEmergencyConfig(),
     getFeeConfig(),
     getScheduledFeeChange(),
     feeConfigHistory(8),
+    webhookHealth(),
   ]);
   const scheduledRow = scheduledFees ? feeHistory.find((row) => row.id === scheduledFees.id) : undefined;
 
@@ -41,6 +43,13 @@ export default async function AdminSettingsPage() {
           ? "Live mode: real cards are charged."
           : "Test mode: no real money moves."
         : "Not set: checkouts use the simulated gateway.",
+    },
+    {
+      name: "Stripe webhooks",
+      ok: webhooks.ok,
+      detail: `${webhooks.detail} ${
+        webhooks.lastReceivedAt ? `Last event received ${formatDayTime(webhooks.lastReceivedAt)}.` : "No event received yet."
+      }`,
     },
     {
       name: "Media (ImageKit)",
@@ -146,6 +155,30 @@ export default async function AdminSettingsPage() {
             </div>
           ))}
         </Card>
+      </section>
+
+      <section>
+        <SectionTitle hint="Each type GLAMNET handles, and when it last arrived from Stripe">Stripe events</SectionTitle>
+        <Card className="divide-y divide-line">
+          {webhooks.events.map((event) => (
+            <div key={event.type} className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <span>
+                <span className="block font-mono text-[13px] text-ink">{event.type}</span>
+                <span className="block text-xs text-ink-muted">
+                  {event.destination === "connect" ? "Connected accounts destination" : "Your account destination"}
+                </span>
+              </span>
+              <span className={`shrink-0 text-xs ${event.lastReceivedAt ? "text-ink" : "text-ink-muted"}`}>
+                {event.lastReceivedAt ? formatDayTime(event.lastReceivedAt) : "Never"}
+              </span>
+            </div>
+          ))}
+        </Card>
+        <p className="mt-2 text-xs text-ink-muted">
+          &ldquo;Never&rdquo; is normal for an event that hasn&rsquo;t happened yet, such as a chargeback. To check a
+          destination, use Send test event on it in Stripe and read its delivery log: 200 means it got through, and a
+          400 means its signing secret is missing from STRIPE_WEBHOOK_SECRET.
+        </p>
       </section>
 
       <section>

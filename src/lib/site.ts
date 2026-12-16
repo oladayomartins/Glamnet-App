@@ -37,6 +37,19 @@ export const SITE_NAME = "GLAMNET";
 export const SITE_TAGLINE =
   "The UK's marketplace for the Black and Asian beauty, wellness and celebrations community";
 /**
+ * The home page's <title>.
+ *
+ * Deliberately not the tagline. Google cuts a title at roughly 60 characters,
+ * and `GLAMNET — ${SITE_TAGLINE}` runs to 98, so "wellness" and "celebrations"
+ * never reached a searcher — the words were paid for in length and delivered
+ * to nobody. This states the brand, the audience, what you do here and where,
+ * inside the limit.
+ *
+ * Open Graph and Twitter titles keep the full tagline: a social card is not
+ * truncated at 60, so there is nothing to gain by shortening it there.
+ */
+export const SITE_TITLE = `${SITE_NAME} — Book Black & Asian beauty vendors in the UK`;
+/**
  * The meta description, and the one Google actually shows.
  *
  * Kept under 160 characters because that is where a search result is cut: the

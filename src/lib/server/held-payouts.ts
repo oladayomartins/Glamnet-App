@@ -169,3 +169,16 @@ export async function retryHeldPayouts(): Promise<{
   }
   return totals;
 }
+
+/**
+ * Forget a connected account Stripe doesn't recognise, so the vendor can start
+ * again with a fresh one. Guarded on the stale id, so a fresh account claimed
+ * meanwhile (a double-click) is never wiped.
+ */
+export async function forgetForeignAccount(providerId: string, staleAccountId: string) {
+  console.warn(`Vendor ${providerId}: stored Stripe account ${staleAccountId} isn't on this platform; starting afresh.`);
+  await prisma.provider.updateMany({
+    where: { id: providerId, stripeAccountId: staleAccountId },
+    data: { stripeAccountId: "", payoutsEnabled: false },
+  });
+}
