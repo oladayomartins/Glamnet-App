@@ -35,7 +35,7 @@ export function isProductionSite(): boolean {
 
 export const SITE_NAME = "GLAMNET";
 export const SITE_TAGLINE =
-  "The UK's marketplace for Black and Asian beauty and celebrations";
+  "The UK's marketplace for the Black and Asian beauty, wellness and celebrations community";
 /**
  * The meta description, and the one Google actually shows.
  *

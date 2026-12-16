@@ -111,7 +111,7 @@ function BrandPanel() {
       </div>
 
       <p className="relative mt-8 text-center font-display text-lg font-bold tracking-[-0.01em] text-metal-ink">
-        Black and Asian beauty and celebrations, in one place.
+        The Black and Asian beauty, wellness and celebrations community, in one place.
       </p>
     </aside>
   );

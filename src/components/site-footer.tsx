@@ -66,9 +66,9 @@ export function SiteFooter({
           <div>
             <GlamNetLogo height={30} />
             <p className="mt-4 max-w-xs text-sm text-on-obsidian-muted">
-              The UK&rsquo;s marketplace for Black and Asian beauty and
-              celebrations — verified independent vendors in home salons,
-              studios, chairs and mobile.
+              The UK&rsquo;s marketplace for the Black and Asian beauty, wellness
+              and celebrations community — verified independent vendors in home
+              salons, studios, chairs and mobile.
             </p>
           </div>
 

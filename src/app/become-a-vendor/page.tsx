@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const rates = await currentFeeRates();
   return {
     title: "Become a vendor — list your beauty business free",
-    description: `Claim a free storefront on the UK's marketplace for Black and Asian beauty and celebrations. ${percent(rates.repeatCommissionBps)} commission on clients from your own link, a calendar that cannot double-book, and payment released by your client's PIN.`,
+    description: `Claim a free storefront on the UK's marketplace for the Black and Asian beauty, wellness and celebrations community. ${percent(rates.repeatCommissionBps)} commission on clients from your own link, a calendar that cannot double-book, and payment released by your client's PIN.`,
     alternates: { canonical: "/become-a-vendor" },
   };
 }
@@ -98,7 +98,8 @@ export default async function BecomeVendorPage() {
             Get booked by clients who value what you do.
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-base text-ink-muted sm:text-lg">
-            GLAMNET is the UK&rsquo;s marketplace for Black and Asian beauty and celebrations. Give
+            GLAMNET is the UK&rsquo;s marketplace for the Black and Asian beauty, wellness and
+            celebrations community. Give
             your home salon, private room or chair a storefront of its own — your looks, your
             menu, your prices and a calendar clients can book straight into.
           </p>

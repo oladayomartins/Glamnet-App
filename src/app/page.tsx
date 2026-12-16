@@ -127,7 +127,7 @@ function homeFaqs(cities: string[]): { question: string; answer: string }[] {
     {
       question: "What is GLAMNET?",
       answer:
-        "GLAMNET is the UK's marketplace for Black and Asian beauty and celebrations. You can find and book verified independent vendors who specialise in Afro and textured hair, braids, twists, fades, silk presses, wig installs, Asian bridal makeup, gele, BIAB and nails, massage, and event photography and decor — at their home salon, private room or chair, or at your door.",
+        "GLAMNET is the UK's marketplace for the Black and Asian beauty, wellness and celebrations community. You can find and book verified independent vendors who specialise in Afro and textured hair, braids, twists, fades, silk presses, wig installs, Asian bridal makeup, gele, BIAB and nails, massage, and event photography and decor — at their home salon, private room or chair, or at your door.",
     },
     {
       question: "How do I find a Black hairdresser or braider near me?",
