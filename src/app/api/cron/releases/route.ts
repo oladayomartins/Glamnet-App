@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api/respond";
-import { isCronRequest } from "@/lib/api/cron-auth";
+import { isCronRequest, logCronRefusal, logCronRun } from "@/lib/api/cron-auth";
 import { autoReleaseUnclaimedPayouts, closeExpiredDisputeWindows } from "@/lib/server/escrow";
 
 export const dynamic = "force-dynamic";
@@ -19,8 +19,10 @@ export const dynamic = "force-dynamic";
  * directly — so a missed run only delays the stored status, never the rule.
  */
 export async function GET(request: Request) {
+  const startedAt = Date.now();
   try {
     if (!isCronRequest(request)) {
+      logCronRefusal(request, "releases");
       return NextResponse.json(
         { error: { code: "UNAUTHENTICATED", message: "Not allowed." } },
         { status: 401 },
@@ -28,8 +30,10 @@ export async function GET(request: Request) {
     }
     const autoReleased = await autoReleaseUnclaimedPayouts();
     const closed = await closeExpiredDisputeWindows();
+    logCronRun("releases", startedAt, { autoReleased, closed });
     return NextResponse.json({ autoReleased, closed });
   } catch (error) {
+    console.error(`[cron releases] failed after ${Date.now() - startedAt}ms`, error);
     return errorResponse(error);
   }
 }
