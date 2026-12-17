@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api/respond";
-import { isCronRequest } from "@/lib/api/cron-auth";
+import { isCronRequest, logCronRefusal, logCronRun } from "@/lib/api/cron-auth";
 import { runPaymentSweep } from "@/lib/server/payment-flow";
 import { sendCancellationReminders } from "@/lib/server/cancellations";
 import { retryHeldPayouts } from "@/lib/server/held-payouts";
@@ -26,8 +26,10 @@ export const dynamic = "force-dynamic";
  * than running open to the internet.
  */
 export async function GET(request: Request) {
+  const startedAt = Date.now();
   try {
     if (!isCronRequest(request)) {
+      logCronRefusal(request, "settlements");
       return NextResponse.json(
         { error: { code: "UNAUTHENTICATED", message: "Not allowed." } },
         { status: 401 },
@@ -37,8 +39,10 @@ export async function GET(request: Request) {
     const reminders = await sendCancellationReminders();
     const heldPayouts = await retryHeldPayouts();
     const setupReminders = await sendSetupReminders();
+    logCronRun("settlements", startedAt, { payments, reminders, heldPayouts, setupReminders });
     return NextResponse.json({ payments, reminders, heldPayouts, setupReminders });
   } catch (error) {
+    console.error(`[cron settlements] failed after ${Date.now() - startedAt}ms`, error);
     return errorResponse(error);
   }
 }
