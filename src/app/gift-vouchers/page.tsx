@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function GiftVouchersPage() {
   return (
-    <div className="mx-auto max-w-3xl space-y-8 py-8">
+    <div className="mx-auto max-w-5xl space-y-8 py-8">
       <JsonLd
         data={breadcrumbLd([
           { name: "GLAMNET", path: "/" },
@@ -32,9 +32,14 @@ export default function GiftVouchersPage() {
         </p>
       </header>
 
-      <BuyVoucherForm />
+      {/* Side by side from lg: the page is short, and left in one column the
+          details card trailed off into a gap above the footer. Beside the
+          form the reassurance is also where it is needed — next to the
+          amount someone is about to pay. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <BuyVoucherForm />
 
-      <Card className="space-y-3 p-5">
+        <Card className="space-y-3 p-5">
         <h2 className="font-display text-lg font-bold text-ink">The details</h2>
         <ul className="space-y-2 text-sm text-ink-muted">
           <li>
@@ -57,7 +62,8 @@ export default function GiftVouchersPage() {
             years every voucher has.
           </li>
         </ul>
-      </Card>
+        </Card>
+      </div>
     </div>
   );
 }

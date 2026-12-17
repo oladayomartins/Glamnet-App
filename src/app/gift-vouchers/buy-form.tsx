@@ -95,17 +95,28 @@ export function BuyVoucherForm() {
           <span className="text-xs text-ink-muted">
             Or another amount ({pounds(VOUCHER_MIN_MINOR)}–{pounds(VOUCHER_MAX_MINOR)})
           </span>
-          <input
-            inputMode="numeric"
-            value={custom}
-            placeholder="£"
-            onChange={(event) => {
-              const next = event.target.value.replace(/[^0-9]/g, "");
-              setCustom(next);
-              if (next) setAmountMinor(Number(next) * 100);
-            }}
-            className={field}
-          />
+          {/* The £ sits outside the input, not in the placeholder: a
+              placeholder disappears on the first keystroke, which is exactly
+              when you want to know what unit you are typing. */}
+          <span className="relative mt-1 block">
+            <span
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-muted"
+            >
+              £
+            </span>
+            <input
+              inputMode="numeric"
+              value={custom}
+              aria-label="Another amount in pounds"
+              onChange={(event) => {
+                const next = event.target.value.replace(/[^0-9]/g, "");
+                setCustom(next);
+                if (next) setAmountMinor(Number(next) * 100);
+              }}
+              className={`${field} mt-0 pl-7`}
+            />
+          </span>
         </label>
         {problemFor("amountMinor") ? (
           <p className="mt-1 text-xs text-emergency">{problemFor("amountMinor")}</p>
