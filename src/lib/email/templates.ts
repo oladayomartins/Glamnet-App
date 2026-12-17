@@ -484,3 +484,99 @@ export function vendorSetupReminderEmail(input: {
   ]);
   return { subject, html, text };
 }
+
+
+/**
+ * The gift itself, to whoever it is for.
+ *
+ * The code is the point of the email, so it leads — big, selectable, and in
+ * the text part too, because a recipient reading on a watch or in a plain-text
+ * client still has to be able to copy it.
+ */
+export function giftVoucherEmail(input: {
+  recipientName: string;
+  purchaserName: string;
+  code: string;
+  amount: string;
+  expires: string;
+  message: string;
+  browseUrl: string;
+}): EmailBody {
+  const html = shell({
+    preheader: `${input.purchaserName} has sent you ${input.amount} to spend on GLAMNET.`,
+    tag: { label: "GIFT VOUCHER", color: ROSE },
+    heading: `${input.purchaserName} sent you ${input.amount}`,
+    body:
+      paragraph(`Hi ${input.recipientName},`) +
+      (input.message.trim()
+        ? `<div style="margin:0 0 18px;padding:14px 16px;border-left:3px solid ${BORDER};font-size:15px;line-height:1.6;color:${INK};font-style:italic;">${escapeHtml(input.message.trim()).replace(/\n/g, "<br>")}</div>`
+        : "") +
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;border:1px dashed ${BORDER};border-radius:14px;"><tr><td align="center" style="padding:20px 14px;">
+        <p style="margin:0 0 6px;font-size:12px;letter-spacing:0.12em;color:${INK_MUTED};">YOUR CODE</p>
+        <p style="margin:0;font-family:'Courier New',monospace;font-size:26px;font-weight:700;letter-spacing:0.08em;color:${INK};">${escapeHtml(input.code)}</p>
+      </td></tr></table>` +
+      factList([
+        ["Value", input.amount],
+        ["Use it before", input.expires],
+      ]) +
+      paragraph(
+        "Spend it on braids, locs, barbering, bridal makeup, nails, lashes, waxing, facials, massage, mehndi or event photography — with any vendor on GLAMNET.",
+      ),
+    cta: { label: "Find a vendor", url: input.browseUrl },
+    footerNote: `Keep this email: the code is the voucher. It can be spent in parts, and anything left stays on it until ${input.expires}.`,
+  });
+  const text = textBlock([
+    `Hi ${input.recipientName},`,
+    "",
+    `${input.purchaserName} has sent you a GLAMNET gift voucher for ${input.amount}.`,
+    input.message.trim() ? "" : null,
+    input.message.trim() ? `"${input.message.trim()}"` : null,
+    "",
+    `Your code: ${input.code}`,
+    `Use it before: ${input.expires}`,
+    "",
+    `Find a vendor: ${input.browseUrl}`,
+    "",
+    `Keep this email — the code is the voucher. It can be spent in parts, and anything left stays on it until ${input.expires}.`,
+  ]);
+  return { subject: `${input.purchaserName} sent you ${input.amount} for GLAMNET`, html, text };
+}
+
+/** The buyer's receipt, with the code so they can hand it over themselves. */
+export function giftVoucherReceiptEmail(input: {
+  purchaserName: string;
+  recipientName: string;
+  recipientEmail: string;
+  code: string;
+  amount: string;
+  expires: string;
+}): EmailBody {
+  const html = shell({
+    preheader: `Your ${input.amount} gift voucher for ${input.recipientName} is on its way.`,
+    heading: "Your gift voucher is sent",
+    body:
+      paragraph(`Hi ${input.purchaserName},`) +
+      paragraph(
+        `We have emailed ${input.recipientName} at ${input.recipientEmail} with the voucher. The code is below as well, in case you would rather give it to them yourself.`,
+      ) +
+      factList([
+        ["Value", input.amount],
+        ["Code", input.code],
+        ["For", `${input.recipientName} (${input.recipientEmail})`],
+        ["Valid until", input.expires],
+      ]),
+    footerNote:
+      "Paid in full today. If the email does not reach them, forward this one — the code is all they need.",
+  });
+  const text = textBlock([
+    `Hi ${input.purchaserName},`,
+    "",
+    `Your ${input.amount} GLAMNET gift voucher for ${input.recipientName} has been emailed to ${input.recipientEmail}.`,
+    "",
+    `Code: ${input.code}`,
+    `Valid until: ${input.expires}`,
+    "",
+    "If the email does not reach them, forward this one — the code is all they need.",
+  ]);
+  return { subject: `Your GLAMNET gift voucher for ${input.recipientName}`, html, text };
+}

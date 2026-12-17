@@ -1106,3 +1106,47 @@ model BlogPost {
   @@index([status, publishedAt])
   @@index([category])
 }
+
+/// A gift voucher: money paid to GLAMNET now and spent on a booking later.
+///
+/// Not a Promotion. A promo is GLAMNET-funded and capped at GLAMNET's share of
+/// a booking; a voucher is the customer's own money held by us, so redeeming it
+/// lowers the card charge while the vendor is still owed in full.
+model GiftVoucher {
+  id     String @id @default(cuid())
+  /// GLAM-XXXX-XXXX, from an alphabet with no look-alike characters.
+  code   String @unique
+  /// What was paid for it. Never changes.
+  amountMinor  Int
+  /// What is left to spend. Falls as it is redeemed.
+  balanceMinor Int
+
+  recipientName  String
+  recipientEmail String
+  purchaserName  String
+  purchaserEmail String
+  /// The note printed on the voucher, up to 300 characters.
+  message        String @default("")
+
+  /// Set when Stripe confirms the payment. Until then the voucher cannot be
+  /// spent, so an abandoned checkout leaves nothing usable behind.
+  paidAt      DateTime?
+  /// Set if a purchase is refunded or withdrawn; beats every other state.
+  cancelledAt DateTime?
+  expiresAt   DateTime
+
+  /// The Stripe Checkout session the buyer paid on, polled for its result.
+  checkoutSessionId String @default("")
+  /// The Stripe PaymentIntent that bought it. Charged outright, not held:
+  /// there is no appointment to release against.
+  paymentIntentId String @default("")
+  /// Set once the voucher has been emailed, so a retry cannot send it twice.
+  deliveredAt     DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([purchaserEmail])
+  @@index([recipientEmail])
+  @@index([paidAt, expiresAt])
+}
