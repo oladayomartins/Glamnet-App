@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import type { Booking } from "@prisma/client";
 import { prisma } from "./prisma";
 import { BookingError } from "./booking-service";
-import { HoldGoneError, isUnknownAccountError, paymentGateway, PaymentError } from "./payments";
+import { HoldGoneError, isUnknownAccountError, paymentGateway, PaymentError, TransferAfterCaptureError } from "./payments";
 import { holdGoneAtRelease, holdSavedCard } from "./payment-flow";
 import { forgetForeignAccount, mustHoldPayout } from "./held-payouts";
 import { CALENDAR_HOLDING_STATUSES } from "./schedules";
@@ -422,10 +422,20 @@ async function moveReleasedMoney(
     // back as a held payout and ask them to link their bank again; it goes
     // out the moment they do. The capture replays under its idempotency key,
     // so the client is never charged twice.
-    if (payoutHeld || !isUnknownAccountError(error)) throw error;
-    await forgetForeignAccount(providerId, provider.stripeAccountId);
-    const { transferId } = await release(0);
-    return { paymentStatus: "ESCROW_RELEASED", transferId, payoutHeld: true };
+    if (!payoutHeld && isUnknownAccountError(error)) {
+      await forgetForeignAccount(providerId, provider.stripeAccountId);
+      const { transferId } = await release(0);
+      return { paymentStatus: "ESCROW_RELEASED", transferId, payoutHeld: true };
+    }
+    // The card is captured; only the vendor's transfer failed. Rolling the
+    // booking back to AUTHORISED would misstate the money (a later dispute
+    // or cancel would try to capture or void a captured payment), so the
+    // release stands and the vendor's share waits as a held payout.
+    if (error instanceof TransferAfterCaptureError) {
+      console.error(`Transfer for booking ${booking.id} refused after capture; holding the payout: ${error.message}`);
+      return { paymentStatus: "ESCROW_RELEASED", transferId: "", payoutHeld: true };
+    }
+    throw error;
   }
 }
 

@@ -44,6 +44,17 @@ describe("autoListIfReady", () => {
     expect(db.provider.updateMany).not.toHaveBeenCalled();
   });
 
+  it("only counts services a client can book on its own, not add-ons", async () => {
+    db.provider.findUnique.mockResolvedValue({ onboardedAt: null, approvalStatus: "PENDING" });
+    db.provider.findUniqueOrThrow.mockResolvedValue({ ...basicsDone, _count: { services: 0, availability: 5 } });
+
+    await expect(autoListIfReady("p1")).resolves.toBe(false);
+    expect(db.provider.findUniqueOrThrow.mock.calls[0][0].include._count.select.services).toEqual({
+      where: { service: { isActive: true, kind: { not: "ADDON" } } },
+    });
+    expect(db.provider.updateMany).not.toHaveBeenCalled();
+  });
+
   it("waits for the vendor declaration (policy §2)", async () => {
     db.provider.findUnique.mockResolvedValue({ onboardedAt: null, approvalStatus: "PENDING" });
     db.provider.findUniqueOrThrow.mockResolvedValue({ ...basicsDone, declarationVersion: "" });

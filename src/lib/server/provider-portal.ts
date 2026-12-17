@@ -1,5 +1,6 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
-import { setupProgress, type SetupProgress } from "@/lib/domain/vendor-setup";
+import { hasBookableService, setupProgress, type SetupProgress } from "@/lib/domain/vendor-setup";
 import { normaliseAmenities } from "@/lib/domain/vendor-tags";
 import { BookingError } from "./booking-service";
 import { isUnknownAccountError, paymentGateway, PaymentError } from "./payments";
@@ -116,32 +117,41 @@ export async function updateStorefrontProfile(
       ? await prisma.provider.findUnique({ where: { id: providerId }, select: { avatarFileId: true } })
       : null;
 
-  const updated = await prisma.provider.update({
-    where: { id: providerId },
-    data: {
-      ...(input.avatar !== undefined
-        ? { avatarUrl: input.avatar?.url ?? "", avatarFileId: input.avatar?.fileId ?? "" }
-        : {}),
-      ...(input.name !== undefined ? { name: input.name.trim() } : {}),
-      ...(input.phone !== undefined ? { phone: input.phone.trim() } : {}),
-      ...(input.bio !== undefined ? { bio: input.bio.trim() } : {}),
-      ...(input.specialisesIn !== undefined ? { specialisesIn: input.specialisesIn.trim() } : {}),
-      ...(input.whatToExpect !== undefined ? { whatToExpect: input.whatToExpect.trim() } : {}),
-      ...(input.howToFindMe !== undefined ? { howToFindMe: input.howToFindMe.trim() } : {}),
-      ...(input.slug !== undefined ? { slug: input.slug } : {}),
-      ...(input.instagramHandle !== undefined ? { instagramHandle: cleanHandle(input.instagramHandle) } : {}),
-      ...(input.tiktokHandle !== undefined ? { tiktokHandle: cleanHandle(input.tiktokHandle) } : {}),
-      ...(input.workspaceType !== undefined ? { workspaceType: input.workspaceType } : {}),
-      ...(location ?? {}),
-      ...(input.workspaceAddress !== undefined ? { workspaceAddress: input.workspaceAddress.trim() } : {}),
-      ...(input.travelsToClients !== undefined ? { travelsToClients: input.travelsToClients } : {}),
-      // Normalised on the way in as well as on the way out: the column should
-      // not accumulate values nothing can render.
-      ...(input.amenities !== undefined
-        ? { amenities: normaliseAmenities(input.amenities) }
-        : {}),
-    },
-  });
+  const updated = await prisma.provider
+    .update({
+      where: { id: providerId },
+      data: {
+        ...(input.avatar !== undefined
+          ? { avatarUrl: input.avatar?.url ?? "", avatarFileId: input.avatar?.fileId ?? "" }
+          : {}),
+        ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+        ...(input.phone !== undefined ? { phone: input.phone.trim() } : {}),
+        ...(input.bio !== undefined ? { bio: input.bio.trim() } : {}),
+        ...(input.specialisesIn !== undefined ? { specialisesIn: input.specialisesIn.trim() } : {}),
+        ...(input.whatToExpect !== undefined ? { whatToExpect: input.whatToExpect.trim() } : {}),
+        ...(input.howToFindMe !== undefined ? { howToFindMe: input.howToFindMe.trim() } : {}),
+        ...(input.slug !== undefined ? { slug: input.slug } : {}),
+        ...(input.instagramHandle !== undefined ? { instagramHandle: cleanHandle(input.instagramHandle) } : {}),
+        ...(input.tiktokHandle !== undefined ? { tiktokHandle: cleanHandle(input.tiktokHandle) } : {}),
+        ...(input.workspaceType !== undefined ? { workspaceType: input.workspaceType } : {}),
+        ...(location ?? {}),
+        ...(input.workspaceAddress !== undefined ? { workspaceAddress: input.workspaceAddress.trim() } : {}),
+        ...(input.travelsToClients !== undefined ? { travelsToClients: input.travelsToClients } : {}),
+        // Normalised on the way in as well as on the way out: the column should
+        // not accumulate values nothing can render.
+        ...(input.amenities !== undefined
+          ? { amenities: normaliseAmenities(input.amenities) }
+          : {}),
+      },
+    })
+    .catch((error: unknown) => {
+      // Two vendors claiming the same free link at once both pass the check
+      // above; the loser hits the unique index and should hear why.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new BookingError("That link was just taken. Try another.", "INVALID_TRANSITION", 409);
+      }
+      throw error;
+    });
 
   // The replaced photo leaves the library once the new one is saved.
   if (before?.avatarFileId && before.avatarFileId !== (input.avatar?.fileId ?? "")) {
@@ -162,10 +172,20 @@ export async function replaceMenu(
   }[],
 ) {
   const ids = [...new Set(items.map((item) => item.serviceId))];
-  const known = await prisma.service.count({ where: { id: { in: ids }, isActive: true } });
-  if (known !== ids.length) {
+  const known = await prisma.service.findMany({ where: { id: { in: ids }, isActive: true }, select: { id: true, kind: true } });
+  if (known.length !== ids.length) {
     throw new BookingError("One or more services are not in the catalogue.", "UNKNOWN_SERVICE");
   }
+  // Add-ons are only booked alongside a service: a menu of add-ons alone
+  // would leave the vendor listed with nothing a client can book.
+  if (!hasBookableService(known.map((service) => service.kind))) {
+    throw new BookingError(
+      "Keep at least one service clients can book on its own — add-ons are only booked alongside one.",
+      "INVALID_TRANSITION",
+      422,
+    );
+  }
+  const addOns = new Set(known.filter((service) => service.kind === "ADDON").map((service) => service.id));
   await prisma.$transaction([
     prisma.providerService.deleteMany({ where: { providerId } }),
     prisma.providerService.createMany({
@@ -176,7 +196,7 @@ export async function replaceMenu(
         durationMinutes: item.durationMinutes ?? null,
         // Only a bookable service can lead the menu: a pinned add-on would
         // take a featured slot nobody can book on its own.
-        isFeatured: item.isFeatured === true,
+        isFeatured: item.isFeatured === true && !addOns.has(item.serviceId),
       })),
     }),
   ]);
@@ -317,7 +337,8 @@ export async function vendorSetup(providerId: string): Promise<SetupProgress> {
     include: {
       _count: {
         select: {
-          services: true,
+          // Add-ons are only booked alongside a service, so they don't count.
+          services: { where: { service: { isActive: true, kind: { not: "ADDON" } } } },
           availability: true,
           lookbook: true,
           documents: { where: { status: { not: "REJECTED" } } },
@@ -352,7 +373,15 @@ export async function vendorSetup(providerId: string): Promise<SetupProgress> {
 export async function onboardingGaps(providerId: string): Promise<string[]> {
   const provider = await prisma.provider.findUniqueOrThrow({
     where: { id: providerId },
-    include: { _count: { select: { services: true, availability: true } } },
+    include: {
+      _count: {
+        select: {
+          // Add-ons are only booked alongside a service, so they don't count.
+          services: { where: { service: { isActive: true, kind: { not: "ADDON" } } } },
+          availability: true,
+        },
+      },
+    },
   });
   const gaps: string[] = [];
   if (provider.name.trim().length < 2) gaps.push("Add your name or business name.");
@@ -363,7 +392,7 @@ export async function onboardingGaps(providerId: string): Promise<string[]> {
   if (provider.workspaceType !== "MOBILE" && provider.workspaceAddress.trim() === "") {
     gaps.push("Add your workspace's street address.");
   }
-  if (provider._count.services === 0) gaps.push("Add at least one service to your menu.");
+  if (provider._count.services === 0) gaps.push("Add at least one service to your menu — add-ons alone can't be booked.");
   // Without hours a vendor goes live unbookable: their storefront reads
   // "Closed" every day and the availability engine offers nobody a slot.
   if (provider._count.availability === 0) gaps.push("Set the days and hours you work.");
@@ -413,6 +442,16 @@ export async function completeOnboarding(providerId: string) {
     throw new BookingError(gaps.join(" "), "INVALID_TRANSITION", 422);
   }
   const provider = await prisma.provider.findUniqueOrThrow({ where: { id: providerId } });
+  // A rejected or suspended vendor can't put themselves back on the market
+  // by finishing the wizard: it would switch work on and still leave them
+  // unlisted, looping on "Go live" with no explanation.
+  if (provider.approvalStatus !== "APPROVED" && provider.approvalStatus !== "PENDING") {
+    throw new BookingError(
+      "Your vendor account isn't active, so it can't go live. Contact support if you think this is a mistake.",
+      "INVALID_TRANSITION",
+      409,
+    );
+  }
   return prisma.provider.update({
     where: { id: providerId },
     data: {

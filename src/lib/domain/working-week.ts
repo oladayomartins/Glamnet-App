@@ -2,29 +2,36 @@ import { WEEKDAY_NAMES } from "./opening-hours";
 import type { WorkingWindow } from "./availability";
 
 /**
- * The working week a vendor sets during onboarding.
+ * The working week a vendor sets, in onboarding and on their availability
+ * page.
  *
- * This step exists because without it a vendor finishes the wizard, gets an
- * approved storefront, and is **unbookable**: their opening hours read
- * "Closed" every day and the availability engine offers nobody a slot. Hours
- * were only editable from a settings page they had no reason to visit, so the
- * last step of signing up was invisible.
+ * Onboarding has this step because without it a vendor finishes the wizard,
+ * gets an approved storefront, and is **unbookable**: their opening hours read
+ * "Closed" every day and the availability engine offers nobody a slot.
  *
- * One shift per day, matching the availability editor. The data model allows
- * several, but a vendor who genuinely splits a day is better served by
- * blocking the gap than by a second pair of time fields to mis-set — and the
- * editor already shows an existing split honestly rather than dropping one.
+ * A day can have more than one shift (a vendor who works mornings and
+ * evenings), because the engine and the storefront already handle that. The
+ * editors used to show such a day as one span from first start to last
+ * finish, so saving it quietly offered the break to customers.
  */
 
-export interface WorkingDay {
-  dayOfWeek: number;
-  label: string;
-  working: boolean;
+export interface Shift {
   /** "09:00" */
   start: string;
   /** "18:00" */
   end: string;
 }
+
+export interface WorkingDay {
+  dayOfWeek: number;
+  label: string;
+  working: boolean;
+  /** Earliest first. Kept while the day is switched off, so turning it back on restores it. */
+  shifts: Shift[];
+}
+
+/** Enough for a split day with room to spare, and within the API's 21-window cap. */
+export const MAX_SHIFTS_PER_DAY = 3;
 
 /** Monday first, the way a UK vendor reads their own week. */
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -49,75 +56,105 @@ export function defaultWorkingWeek(): WorkingDay[] {
     dayOfWeek,
     label: WEEKDAY_NAMES[dayOfWeek],
     working: dayOfWeek !== 0,
-    start: DEFAULT_START,
-    end: DEFAULT_END,
+    shifts: [{ start: DEFAULT_START, end: DEFAULT_END }],
   }));
 }
 
-/** Rebuild the editable week from whatever is already saved. */
+/** Rebuild the editable week from whatever is already saved, every shift kept. */
 export function weekFromWindows(windows: readonly WorkingWindow[]): WorkingDay[] {
   if (windows.length === 0) return defaultWorkingWeek();
 
   return WEEK_ORDER.map((dayOfWeek) => {
-    const forDay = windows.filter((window) => window.dayOfWeek === dayOfWeek);
-    if (forDay.length === 0) {
-      return {
-        dayOfWeek,
-        label: WEEKDAY_NAMES[dayOfWeek],
-        working: false,
-        start: DEFAULT_START,
-        end: DEFAULT_END,
-      };
-    }
-    // The widest span, so a day saved as two shifts is shown rather than half
-    // of it silently disappearing.
+    const forDay = windows
+      .filter((window) => window.dayOfWeek === dayOfWeek)
+      .sort((a, b) => a.startMinute - b.startMinute);
     return {
       dayOfWeek,
       label: WEEKDAY_NAMES[dayOfWeek],
-      working: true,
-      start: toClock(Math.min(...forDay.map((w) => w.startMinute))),
-      end: toClock(Math.max(...forDay.map((w) => w.endMinute))),
+      working: forDay.length > 0,
+      shifts:
+        forDay.length > 0
+          ? forDay.map((window) => ({ start: toClock(window.startMinute), end: toClock(window.endMinute) }))
+          : [{ start: DEFAULT_START, end: DEFAULT_END }],
     };
   });
 }
 
-/** What the API is sent: only the days actually worked. */
+/** What the API is sent: every shift of the days actually worked. */
 export function weekToWindows(week: readonly WorkingDay[]): WorkingWindow[] {
   return week
     .filter((day) => day.working)
-    .map((day) => ({
-      dayOfWeek: day.dayOfWeek,
-      startMinute: toMinutes(day.start),
-      endMinute: toMinutes(day.end),
-    }));
+    .flatMap((day) =>
+      day.shifts.map((shift) => ({
+        dayOfWeek: day.dayOfWeek,
+        startMinute: toMinutes(shift.start),
+        endMinute: toMinutes(shift.end),
+      })),
+    );
+}
+
+/** A shift added to a day: an hour after its last one ends, when there's room. */
+export function nextShift(day: WorkingDay): Shift {
+  const last = day.shifts[day.shifts.length - 1];
+  if (!last) return { start: DEFAULT_START, end: DEFAULT_END };
+  const lastEnd = toMinutes(last.end);
+  // An hour's break where the day allows it; never starting inside the last shift.
+  const from = Math.max(lastEnd, Math.min(lastEnd + 60, 1_380));
+  return { start: toClock(from), end: toClock(Math.min(from + 180, 1_439)) };
 }
 
 /**
  * Why this week cannot be saved, in the vendor's words. Null when it can.
  *
- * Checked here rather than left to the API because the wizard disables
- * Continue on it: a vendor needs to know what to change before they tap, not
- * after a request comes back.
+ * Checked in the browser so the editors can say what to change before the
+ * vendor taps, and again by the API (windowsProblem) so nothing else can
+ * save a week the editors would refuse.
  */
 export function weekProblem(week: readonly WorkingDay[]): string | null {
-  const working = week.filter((day) => day.working);
-  if (working.length === 0) {
-    return "Pick at least one day you work — clients can only book inside your hours.";
+  return windowsProblem(weekToWindows(week));
+}
+
+/**
+ * The same rules on the saved shape:
+ *
+ * - **At least one shift.** A listed vendor with no hours is offered to no one
+ *   and has no idea why. To stop taking bookings for a while, blocking the
+ *   dates says so and comes back on its own.
+ * - **Each shift ends after it starts**, on the same day.
+ * - **Shifts on one day don't overlap**, or the gap a vendor meant to keep
+ *   free could be swallowed and slots offered twice.
+ */
+export function windowsProblem(windows: readonly WorkingWindow[]): string | null {
+  if (windows.length === 0) {
+    return "Pick at least one day you work — clients can only book inside your hours. To take a break, block the dates instead.";
   }
 
-  const backwards = working.find(
-    (day) => toMinutes(day.start) >= toMinutes(day.end),
-  );
-  if (backwards) {
-    return `${backwards.label} finishes before it starts.`;
+  for (const window of windows) {
+    if (window.startMinute >= window.endMinute) {
+      return `${WEEKDAY_NAMES[window.dayOfWeek]} finishes before it starts.`;
+    }
+  }
+
+  for (const dayOfWeek of WEEK_ORDER) {
+    const forDay = windows
+      .filter((window) => window.dayOfWeek === dayOfWeek)
+      .sort((a, b) => a.startMinute - b.startMinute);
+    if (forDay.length > MAX_SHIFTS_PER_DAY) {
+      return `${WEEKDAY_NAMES[dayOfWeek]} has more than ${MAX_SHIFTS_PER_DAY} shifts.`;
+    }
+    for (let at = 1; at < forDay.length; at += 1) {
+      if (forDay[at].startMinute < forDay[at - 1].endMinute) {
+        return `${WEEKDAY_NAMES[dayOfWeek]}'s shifts overlap — start the later one after the earlier one finishes.`;
+      }
+    }
   }
 
   return null;
 }
 
-/** 540 -> "09:00" */
+/** 540 -> "09:00". Midnight at the end of a day shows as 23:59, which a time field can hold. */
 function toClock(minute: number): string {
-  const safe = Math.max(0, Math.min(1_440, minute));
+  const safe = Math.max(0, Math.min(1_439, minute));
   return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
 }
 

@@ -205,7 +205,7 @@ export function SignUpForm({
 
         <p className="text-center text-xs text-ink-muted">
           {isVendor
-            ? "Next: your link, menu and hours. Your storefront goes live once we have reviewed it."
+            ? "Next: your link, menu and hours. Your storefront goes live as soon as the basics are in; we verify you after that."
             : "Free to join. You only pay when you book, and your card is held until you're happy."}
         </p>
 

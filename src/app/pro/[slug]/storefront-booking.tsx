@@ -8,6 +8,7 @@ import { Button, SectionTitle } from "@/components/ui";
 import { AddressFields, EMPTY_ADDRESS, addressComplete, formatAddress, type AddressValue } from "@/components/address-fields";
 import { CardHold } from "@/components/card-hold";
 import { CancellationTerms } from "@/components/cancellation-terms";
+import { BookingAccountNotice } from "@/components/booking-account-notice";
 import { crossSellFor, menuGroup, menuGroups } from "@/lib/domain/specialty-hubs";
 import { featuredMenu } from "@/lib/domain/featured-menu";
 import { FREE_CANCELLATION_HOURS } from "@/lib/domain/cancellation";
@@ -94,6 +95,7 @@ export function StorefrontBooking({
   noShowFeeBps,
   nearbyNails,
   signedInAsCustomer,
+  signedInAs = null,
   vendorArea,
   resume,
 }: {
@@ -119,6 +121,8 @@ export function StorefrontBooking({
   noShowFeeBps: number;
   nearbyNails: { name: string; slug: string }[];
   signedInAsCustomer: boolean;
+  /** The role of someone signed in who isn't a client (a vendor or the team); null otherwise. */
+  signedInAs?: string | null;
 }) {
   const router = useRouter();
   const firstName = providerName.trim().split(/\s+/)[0];
@@ -205,6 +209,13 @@ export function StorefrontBooking({
     !chosen.some((item) => item.category === "Manicures & Pedicures");
 
   const bookingSource: BookingSource = source === "MARKETPLACE" ? "marketplace" : "direct_link";
+  // This picker again with the basket, day and where, for whoever signs in next.
+  const returnTo = `/pro/${slug}?${new URLSearchParams({
+    ...(source === "MARKETPLACE" ? { via: "directory" } : {}),
+    book: basket.join(","),
+    ...(date ? { day: date } : {}),
+    where: location,
+  }).toString()}`;
   const analyticsItem = (item: MenuItem) => serviceItem({ ...item, vendor: providerName });
   // A promo result is reported once per code, not on every re-quote.
   const trackedPromo = useRef("");
@@ -978,18 +989,15 @@ export function StorefrontBooking({
                 >
                   {busy ? "Holding your slot…" : "Book and hold my card"}
                 </Button>
+              ) : signedInAs ? (
+                // Signed in, but not as a client: "Sign in to book" would
+                // bounce straight back from the sign-in page.
+                <BookingAccountNotice role={signedInAs} returnTo={returnTo} />
               ) : (
                 <Link
                   // Carries the basket, day and where, so signing in (or signing
                   // up) brings them back to this picker rather than an empty menu.
-                  href={`/sign-in?next=${encodeURIComponent(
-                    `/pro/${slug}?${new URLSearchParams({
-                      ...(source === "MARKETPLACE" ? { via: "directory" } : {}),
-                      book: basket.join(","),
-                      ...(date ? { day: date } : {}),
-                      where: location,
-                    }).toString()}`,
-                  )}`}
+                  href={`/sign-in?next=${encodeURIComponent(returnTo)}`}
                   className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-metal px-5 text-sm font-bold text-metal-ink"
                 >
                   Sign in to book

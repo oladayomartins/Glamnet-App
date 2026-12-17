@@ -5,6 +5,10 @@ import { AdminError, audit } from "./admin/core";
 import { bookingNoticeEmail, supportReplyEmail } from "@/lib/email/templates";
 import { LEGAL } from "@/lib/legal";
 import { siteUrl } from "@/lib/site";
+import { hitRateLimits } from "./rate-limit";
+import { resolveBookingRef } from "./booking-reference";
+import { bookingReference } from "@/lib/domain/booking-reference";
+import { SUPPORT_LIMITS } from "@/lib/domain/rate-limit";
 import {
   ENQUIRER_ROLES,
   categoriesFor,
@@ -32,19 +36,46 @@ export type EnquiryInput = z.input<typeof enquirySchema>;
 
 export type EnquiryResult =
   | { ok: true; reference: string }
-  | { ok: false; status: number; message: string };
+  | { ok: false; status: number; message: string; retryAfterSeconds?: number };
 
 /**
  * Take a support enquiry from the contact form: check it, keep it (so
  * nothing is lost if email fails), email it to the support inbox with the
  * sender as reply-to, and send the sender a copy with their reference.
  */
-export async function submitEnquiry(raw: unknown, appUserId: string | null): Promise<EnquiryResult> {
+export async function submitEnquiry(
+  raw: unknown,
+  appUserId: string | null,
+  /** Who sent it, from visitorId(): limits one sender however many addresses they type. */
+  visitor: string | null = null,
+): Promise<EnquiryResult> {
   const input = enquirySchema.parse(raw);
 
   const category = categoryByValue(input.category);
   if (!category || !categoriesFor(input.role).includes(category) || !category.topics.includes(input.topic)) {
     return { ok: false, status: 422, message: "Choose what your enquiry is about from the lists." };
+  }
+
+  // Each enquiry stores a row and sends up to two emails, one of them to
+  // whatever address was typed, so limit the sender and everyone together as
+  // well as the address: a script rotating addresses still hits the first, a
+  // flood from many IPs the second.
+  const limited = await hitRateLimits([
+    ...(visitor
+      ? [
+        { key: `support:ip:${visitor}`, rule: SUPPORT_LIMITS.perVisitorHour },
+        { key: `support:ip-day:${visitor}`, rule: SUPPORT_LIMITS.perVisitorDay },
+      ]
+      : []),
+    { key: "support:all", rule: SUPPORT_LIMITS.everyoneHour },
+  ]);
+  if (!limited.allowed) {
+    return {
+      ok: false,
+      status: 429,
+      retryAfterSeconds: limited.retryAfterSeconds,
+      message: `We've had a lot of messages from here in a short time, so please try again later. For anything urgent, email ${LEGAL.contactEmail}.`,
+    };
   }
 
   const since = new Date(Date.now() - 60 * 60 * 1_000);
@@ -59,6 +90,11 @@ export async function submitEnquiry(raw: unknown, appUserId: string | null): Pro
     };
   }
 
+  // What the sender typed is free text: match it to a real booking here, so
+  // the inbox links only bookings that exist and the team sees which one.
+  const bookingRef = category.askBooking ? input.bookingRef : "";
+  const bookingId = bookingRef ? await resolveBookingRef(bookingRef, { email: input.email, appUserId }) : null;
+
   // A reference collision is vanishingly rare; try again rather than fail.
   let enquiry = null;
   for (let attempt = 0; attempt < 3 && !enquiry; attempt += 1) {
@@ -69,7 +105,8 @@ export async function submitEnquiry(raw: unknown, appUserId: string | null): Pro
           role: input.role,
           category: category.value,
           topic: input.topic,
-          bookingRef: category.askBooking ? input.bookingRef : "",
+          bookingRef,
+          bookingId,
           name: input.name,
           email: input.email,
           message: input.message,
@@ -89,7 +126,14 @@ export async function submitEnquiry(raw: unknown, appUserId: string | null): Pro
     ["From", `${input.name} <${input.email}>`],
     ["Who", roleLabel],
     ["About", `${category.label} — ${input.topic}`],
-    ...(enquiry.bookingRef ? ([["Booking", enquiry.bookingRef]] as Array<[string, string]>) : []),
+    ...(enquiry.bookingRef
+      ? ([[
+        "Booking",
+        bookingId
+          ? `${bookingReference(bookingId)} — ${siteUrl()}/admin/bookings/${bookingId}`
+          : `${enquiry.bookingRef} (no booking matches this)`,
+      ]] as Array<[string, string]>)
+      : []),
   ];
 
   // With Web3Forms set up, the browser forwards the enquiry to the support

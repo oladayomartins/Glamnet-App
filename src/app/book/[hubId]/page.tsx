@@ -20,13 +20,24 @@ export default async function BookPage({
 
   // Booking requires an account: the booking is placed against a real
   // customer record, and payment is authorised against them.
-  const viewer = await requireUser(`/book/${hubId}`);
+  // Keep the chosen service through sign-in, or the customer comes back to
+  // an empty basket.
+  const returnTo = service
+    ? `/book/${hubId}?service=${encodeURIComponent(service)}`
+    : `/book/${hubId}`;
+  const viewer = await requireUser(returnTo);
 
   const [hub, services, { config, thresholdMinutes }] =
     await Promise.all([
       prisma.hub.findUnique({ where: { id: hubId } }),
       prisma.service.findMany({
-        where: { isActive: true, providers: { some: { provider: { hubId } } } },
+        // Only services someone can actually take: a service offered solely
+        // by a pending, rejected or paused vendor led to a slot grid with
+        // every time struck through.
+        where: {
+          isActive: true,
+          providers: { some: { provider: { hubId, approvalStatus: "APPROVED", isAcceptingWork: true } } },
+        },
         orderBy: [{ kind: "asc" }, { category: "asc" }, { name: "asc" }],
       }),
       getPricingContext(),
@@ -47,6 +58,9 @@ export default async function BookPage({
       // Search hands over the service that matched, so the builder opens on
       // the thing the customer was looking for rather than an empty basket.
       initialServiceId={service}
+      // A vendor or team account has no customer record to book against.
+      signedInAs={viewer.customerId ? null : viewer.role}
+      returnTo={returnTo}
     />
   );
 }

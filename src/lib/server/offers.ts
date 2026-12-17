@@ -21,7 +21,7 @@ import type { FeeRates } from "@/lib/domain/fee-rates";
 import { lookupPlace } from "./geo";
 import { BROADCAST_RADIUS_KM, boundingBox, distanceKm, byDistance, milesToKm, outwardCode, type LatLng } from "@/lib/domain/postcode";
 import { matchServices } from "@/lib/domain/service-search";
-import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
+import { HAS_BOOKABLE_SERVICE, LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 
 /** How far ahead an offer will look for a vendor's first free slot. */
 const HORIZON_DAYS = 7;
@@ -558,6 +558,7 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
   const providers = await prisma.provider.findMany({
     where: {
       ...LISTED_VENDOR,
+      ...HAS_BOOKABLE_SERVICE,
       approvalStatus: "PENDING",
       isAcceptingWork: true,
       slug: { not: null },

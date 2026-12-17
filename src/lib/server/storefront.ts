@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
+import { HAS_BOOKABLE_SERVICE, LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 import { prisma } from "./prisma";
 import { BookingError, settlementFields } from "./booking-service";
 import { getActiveEmergencyConfig } from "./emergency-config";
@@ -60,6 +60,7 @@ const PUBLISHED_VENDOR = {
 /** Only these vendors take bookings and appear in the directory. */
 const LIVE_VENDOR = {
   ...PUBLISHED_VENDOR,
+  ...HAS_BOOKABLE_SERVICE,
   isAcceptingWork: true,
 } as const;
 
@@ -553,6 +554,11 @@ export async function createStorefrontBooking(
   request: StorefrontCheckoutRequest,
   now = new Date(),
 ): Promise<{ bookingId: string }> {
+  // A home visit needs somewhere to go. The checkout form asks for it, but a
+  // direct request could leave it out, as the broadcast path already refuses.
+  if (request.serviceLocation === "CUSTOMER_ADDRESS" && !request.addressLine?.trim()) {
+    throw new BookingError("Add the address the vendor should come to.", "NO_ADDRESS", 400);
+  }
   await releaseAbandonedCheckouts(request.providerId, now);
   const quote = await quoteStorefront(request, now);
   if (quote.promo && !quote.promo.outcome.ok) {

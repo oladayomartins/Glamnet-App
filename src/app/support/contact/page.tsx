@@ -15,7 +15,8 @@ export const metadata: Metadata = {
 /**
  * The contact form. Signed-in people get their name, email and role filled
  * in; links from elsewhere can preselect a category and booking, e.g.
- * /support/contact?category=BOOKING&booking=abc123.
+ * /support/contact?category=BOOKING&booking=BK-7K3Q9P2M (the booking page's
+ * "Get help" link).
  */
 export default async function ContactPage({ searchParams }: PageProps<"/support/contact">) {
   const params = await searchParams;

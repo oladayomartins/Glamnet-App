@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { releaseHeldPayouts } from "./held-payouts";
+import { heldAmountOf, releaseHeldPayouts } from "./held-payouts";
 import { onHoldCancelled, securePayment } from "./payment-flow";
 import { formatMoney } from "@/lib/domain/pricing";
 import { confirmPromotion, expirePromotionCheckout } from "./promotions";
@@ -86,28 +86,78 @@ const HANDLERS: Record<string, Handler> = {
   },
 
   /**
-   * A refund made in the Stripe dashboard rather than through a dispute
-   * ruling. Recorded so the booking and the finance page agree with Stripe.
+   * A refund on a booking's charge. Recorded so the booking and the finance
+   * page agree with Stripe.
+   *
+   * The app's own refunds record the vendor's side themselves, and arrive
+   * here either after that (nothing new) or while still in flight: a
+   * booking-page refund has claimed refundId "pending", and a ruling's refund
+   * is sent while the booking is still DISPUTED. Anything else was made in
+   * the Stripe dashboard, where nobody said what the vendor bears:
+   *   - a payout still held is paused for an admin to settle, rather than
+   *     paid out in full later as if nothing had been refunded;
+   *   - a payout already transferred is left alone (GLAMNET has covered the
+   *     refund), and the team is told, in case part should be reversed.
    */
   "charge.refunded": async (charge) => {
     const booking = await prisma.booking.findFirst({ where: { paymentIntentId: str(charge.payment_intent) } });
     const refunded = num(charge.amount_refunded);
     if (!booking || refunded <= booking.refundedMinor) return;
-    await prisma.booking.update({
-      where: { id: booking.id },
-      data: {
-        refundedMinor: refunded,
-        paymentStatus: charge.refunded === true ? "REFUNDED" : "PARTIALLY_REFUNDED",
-        events: {
-          create: {
-            fromStatus: booking.status,
-            toStatus: booking.status,
-            actor: "STRIPE",
-            note: `Refund of ${formatMoney(refunded - booking.refundedMinor)} recorded from Stripe.`,
+    const newlyMinor = refunded - booking.refundedMinor;
+
+    const inFlightFromApp = booking.refundId === "pending" || booking.settlementStatus === "DISPUTED";
+    const pauseHeldPayout = !inFlightFromApp && booking.payoutHeld;
+    const vendorAlreadyPaid = !inFlightFromApp && !booking.payoutHeld && Boolean(booking.transferId);
+    const heldMinor = heldAmountOf(booking);
+
+    const alert = pauseHeldPayout
+      ? {
+        title: "Held payout paused after a Stripe refund",
+        body:
+          `${formatMoney(newlyMinor)} was refunded in the Stripe dashboard while the vendor's payout of ${formatMoney(heldMinor)} ` +
+          "was still held. It won't be paid until you decide on the booking page how much of the refund the vendor bears.",
+      }
+      : vendorAlreadyPaid
+        ? {
+          title: "Refund made in Stripe after the vendor was paid",
+          body:
+            `${formatMoney(newlyMinor)} was refunded in the Stripe dashboard after the vendor's payout went out, so GLAMNET has ` +
+            `covered it. To recover some from the vendor, reverse part of transfer ${booking.transferId} in Stripe.`,
+        }
+        : null;
+
+    await prisma.$transaction([
+      prisma.booking.update({
+        where: { id: booking.id },
+        data: {
+          refundedMinor: refunded,
+          paymentStatus: charge.refunded === true ? "REFUNDED" : "PARTIALLY_REFUNDED",
+          ...(pauseHeldPayout ? { payoutReviewNote: alert!.body } : {}),
+          events: {
+            create: {
+              fromStatus: booking.status,
+              toStatus: booking.status,
+              actor: "STRIPE",
+              note: `Refund of ${formatMoney(newlyMinor)} recorded from Stripe.${pauseHeldPayout ? " Held payout paused for review." : ""}`,
+            },
           },
         },
-      },
-    });
+      }),
+      ...(alert
+        ? [
+          prisma.notification.create({
+            data: {
+              bookingId: booking.id,
+              audience: "ADMIN",
+              channel: "IN_APP",
+              bookingType: booking.bookingType,
+              title: alert.title,
+              body: alert.body,
+            },
+          }),
+        ]
+        : []),
+    ]);
   },
 
   /**

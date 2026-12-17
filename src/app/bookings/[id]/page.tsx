@@ -23,6 +23,8 @@ import { paymentGateway } from "@/lib/server/payments";
 import { GlamImage } from "@/components/glam-image";
 import { Directions } from "@/components/directions";
 import { JobActions } from "./job-actions";
+import { bookingReference } from "@/lib/domain/booking-reference";
+import { addressUnlockOpensAt, canUnlockAddressAt } from "@/lib/domain/address-unlock";
 import { ReviewForm, TipForm } from "./review-form";
 import { confirmTip } from "@/lib/server/tips";
 import { CheckoutPin, DisputeForm } from "./customer-escrow";
@@ -256,6 +258,7 @@ export default async function BookingPage({
       : []),
   ];
 
+  const endedUnserved = ["CANCELLED", "NO_SHOW", "EXPIRED"].includes(booking.status);
   return (
     <div className="space-y-6">
       <div>
@@ -293,7 +296,21 @@ export default async function BookingPage({
               <BookingTypeTag bookingType={booking.bookingType} />
             </dd>
           </div>
+          <div className="flex items-center gap-2">
+            <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
+              Ref
+            </dt>
+            <dd className="font-mono text-sm text-ink">{bookingReference(booking.id)}</dd>
+          </div>
         </dl>
+        <p className="mt-2 text-sm">
+          <Link
+            href={`/support/contact?category=BOOKING&booking=${bookingReference(booking.id)}`}
+            className="tap-44 font-semibold text-accent-700 hover:underline"
+          >
+            Get help with this booking
+          </Link>
+        </p>
       </div>
 
       {gettingThere ? (
@@ -384,13 +401,28 @@ export default async function BookingPage({
               </div>
             ))}
             <div className="flex justify-between gap-4 border-t border-line pt-2 text-base font-bold">
-              <dt>Total</dt>
+              <dt>{endedUnserved ? "Booking total" : "Total"}</dt>
               <dd className="tabular-nums">
                 {formatMoney(
                   booking.totalInvoicePriceMinor + booking.tipMinor - booking.discountMinor + booking.reviewTipMinor,
                 )}
               </dd>
             </div>
+            {/* A booking that never went ahead isn't charged its total: only
+                any cancellation or no-show fee is taken. Refunds come off too,
+                so this agrees with the payment note below. */}
+            {endedUnserved ? (
+              <div className="flex justify-between gap-4 text-sm font-semibold text-ink">
+                <dt>Charged</dt>
+                <dd className="tabular-nums">{formatMoney(booking.cancellationFeeMinor)}</dd>
+              </div>
+            ) : null}
+            {booking.refundedMinor > 0 ? (
+              <div className="flex justify-between gap-4 text-sm font-semibold text-ink">
+                <dt>Refunded</dt>
+                <dd className="tabular-nums">−{formatMoney(booking.refundedMinor)}</dd>
+              </div>
+            ) : null}
           </dl>
           <p className="mt-3 text-xs text-ink-muted">
             {PAYMENT_LABELS[booking.paymentStatus] ?? booking.paymentStatus}
@@ -550,6 +582,11 @@ export default async function BookingPage({
           mayCancel={providerMayCancel(booking)}
           noShowFrom={noShowFrom?.toISOString() ?? null}
           noShowFromLabel={noShowFrom ? formatAppointment(noShowFrom) : null}
+          addressUnlockFromLabel={
+            booking.status === "CONFIRMED" && !canUnlockAddressAt(booking.appointmentStartAt, new Date())
+              ? formatAppointment(addressUnlockOpensAt(booking.appointmentStartAt))
+              : null
+          }
         />
       ) : null}
 

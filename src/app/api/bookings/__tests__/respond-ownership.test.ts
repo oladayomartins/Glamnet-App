@@ -20,6 +20,7 @@ const vendor = (providerId: string, role: SessionUser["role"] = "PROVIDER"): Ses
   appUserId: "app-1",
   authUserId: "auth-1",
   email: "vendor@example.com",
+  adminPending: false,
   name: "Vendor",
   avatarUrl: "",
   role,

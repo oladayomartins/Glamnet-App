@@ -126,10 +126,23 @@ export interface PaymentGateway {
     destinationAccountId: string;
     amountMinor: number;
   }): Promise<{ transferId: string }>;
-  /** Refund part or all of a captured charge. */
-  refund(input: { bookingId: string; paymentIntentId: string; amountMinor: number }): Promise<{ refundId: string }>;
-  /** Take back part or all of what a vendor was transferred. */
-  reverseTransfer(input: { bookingId: string; transferId: string; amountMinor: number }): Promise<{ reversalId: string }>;
+  /**
+   * Refund part or all of a captured charge. `alreadyRefundedMinor` is what
+   * the booking records as refunded before this one: with the amount it makes
+   * the idempotency key, so a retry of this refund can't pay twice, yet a
+   * later refund, or a retry for a different amount, is a new request.
+   */
+  refund(input: RefundRequest): Promise<{ refundId: string }>;
+  /** Take back part or all of what a vendor was transferred; keyed like refund(). */
+  reverseTransfer(input: ReversalRequest): Promise<{ reversalId: string }>;
+  /**
+   * What Stripe has refunded on a payment so far, to catch an earlier
+   * attempt that went through though the reply was lost. Null when it can't
+   * be known (the simulated gateway).
+   */
+  refundedSoFar(paymentIntentId: string): Promise<number | null>;
+  /** What Stripe has reversed of a transfer so far; null when unknown. */
+  reversedSoFar(transferId: string): Promise<number | null>;
 
   /**
    * A one-off charge on Stripe's hosted Checkout page, captured straight
@@ -148,6 +161,40 @@ export interface PaymentGateway {
   cancelPayment(paymentIntentId: string): Promise<void>;
   /** Refund part or all of a Checkout or in-page payment. */
   refundPayment(input: { reference: string; paymentIntentId: string; amountMinor: number }): Promise<{ refundId: string }>;
+}
+
+export interface RefundRequest {
+  bookingId: string;
+  paymentIntentId: string;
+  amountMinor: number;
+  alreadyRefundedMinor: number;
+}
+
+export interface ReversalRequest {
+  bookingId: string;
+  transferId: string;
+  amountMinor: number;
+  alreadyReversedMinor: number;
+}
+
+/**
+ * Idempotency keys for a booking's refunds and reversals: one per step.
+ *
+ * Keyed on the booking alone, as they were, Stripe treated every refund on a
+ * booking for 24 hours as a replay of the first: a retry for a different
+ * amount after a refusal was rejected outright, and a second refund of the
+ * same amount silently returned the first one instead of paying. The total
+ * before this step tells steps apart; the amount lets a refused attempt be
+ * retried for a different sum. An identical retry (same step, same amount)
+ * keeps the same key, so a request that timed out but went through is never
+ * paid twice.
+ */
+export function refundIdempotencyKey(input: Pick<RefundRequest, "bookingId" | "alreadyRefundedMinor" | "amountMinor">): string {
+  return `refund-${input.bookingId}-${input.alreadyRefundedMinor}-${input.amountMinor}`;
+}
+
+export function reversalIdempotencyKey(input: Pick<ReversalRequest, "bookingId" | "alreadyReversedMinor" | "amountMinor">): string {
+  return `reversal-${input.bookingId}-${input.alreadyReversedMinor}-${input.amountMinor}`;
 }
 
 export interface CheckoutRequest {
@@ -198,6 +245,20 @@ export class PaymentError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "PaymentError";
+  }
+}
+
+/**
+ * The card was captured, but the transfer to the vendor was refused (a
+ * restricted connected account, say). The client's money has moved, so the
+ * booking must not be rolled back as if nothing happened: callers record the
+ * capture and keep the vendor's share as a held payout, which the held-payout
+ * retry pays once the account can receive it.
+ */
+export class TransferAfterCaptureError extends PaymentError {
+  constructor(message: string) {
+    super(message);
+    this.name = "TransferAfterCaptureError";
   }
 }
 
@@ -498,19 +559,25 @@ class StripeGateway implements PaymentGateway {
       const existing = await this.existingPayoutTransfer(input.bookingId, input.destinationAccountId);
       if (existing) return { transferId: existing };
     }
-    const transfer = await this.call<{ id: string }>(
-      "POST",
-      "/transfers",
-      {
-        amount: input.payoutMinor,
-        currency: "gbp",
-        destination: input.destinationAccountId,
-        transfer_group: `booking_${input.bookingId}`,
-        source_transaction: captured.latestCharge ?? undefined,
-        metadata: { bookingId: input.bookingId },
-      },
-      `transfer-${input.bookingId}`,
-    );
+    let transfer: { id: string };
+    try {
+      transfer = await this.call<{ id: string }>(
+        "POST",
+        "/transfers",
+        {
+          amount: input.payoutMinor,
+          currency: "gbp",
+          destination: input.destinationAccountId,
+          transfer_group: `booking_${input.bookingId}`,
+          source_transaction: captured.latestCharge ?? undefined,
+          metadata: { bookingId: input.bookingId },
+        },
+        `transfer-${input.bookingId}`,
+      );
+    } catch (error) {
+      if (error instanceof PaymentError) throw new TransferAfterCaptureError(error.message);
+      throw error;
+    }
     return { transferId: transfer.id };
   }
 
@@ -662,7 +729,7 @@ class StripeGateway implements PaymentGateway {
     }
   }
 
-  async refund(input: { bookingId: string; paymentIntentId: string; amountMinor: number }) {
+  async refund(input: RefundRequest) {
     const refund = await this.call<{ id: string }>(
       "POST",
       "/refunds",
@@ -672,17 +739,31 @@ class StripeGateway implements PaymentGateway {
         reason: "requested_by_customer",
         metadata: { bookingId: input.bookingId },
       },
-      `refund-${input.bookingId}`,
+      refundIdempotencyKey(input),
     );
     return { refundId: refund.id };
   }
 
-  async reverseTransfer(input: { bookingId: string; transferId: string; amountMinor: number }) {
+  async refundedSoFar(paymentIntentId: string) {
+    const intent = await this.call<{ latest_charge: { amount_refunded?: number } | string | null }>(
+      "GET",
+      `/payment_intents/${encodeURIComponent(paymentIntentId)}`,
+      { expand: ["latest_charge"] },
+    );
+    return typeof intent.latest_charge === "object" && intent.latest_charge ? (intent.latest_charge.amount_refunded ?? 0) : 0;
+  }
+
+  async reversedSoFar(transferId: string) {
+    const transfer = await this.call<{ amount_reversed?: number }>("GET", `/transfers/${encodeURIComponent(transferId)}`);
+    return transfer.amount_reversed ?? 0;
+  }
+
+  async reverseTransfer(input: ReversalRequest) {
     const reversal = await this.call<{ id: string }>(
       "POST",
       `/transfers/${encodeURIComponent(input.transferId)}/reversals`,
       { amount: input.amountMinor, metadata: { bookingId: input.bookingId } },
-      `reversal-${input.bookingId}`,
+      reversalIdempotencyKey(input),
     );
     return { reversalId: reversal.id };
   }
@@ -887,12 +968,20 @@ class SimulatedGateway implements PaymentGateway {
     };
   }
 
-  async refund(input: { bookingId: string }) {
-    return { refundId: `sim_re_${input.bookingId}` };
+  async refund(input: RefundRequest) {
+    return { refundId: `sim_re_${input.bookingId}_${input.alreadyRefundedMinor}` };
   }
 
-  async reverseTransfer(input: { bookingId: string }) {
-    return { reversalId: `sim_trr_${input.bookingId}` };
+  async reverseTransfer(input: ReversalRequest) {
+    return { reversalId: `sim_trr_${input.bookingId}_${input.alreadyReversedMinor}` };
+  }
+
+  async refundedSoFar() {
+    return null;
+  }
+
+  async reversedSoFar() {
+    return null;
   }
 
   async createCheckout(input: CheckoutRequest) {

@@ -21,6 +21,11 @@ export default function CookiesPage() {
   const rows: Array<[string, string, string]> = [
     ["sb-… (Supabase)", "Keeps you signed in securely.", "Until you sign out, or the session expires"],
     ["__stripe_mid, __stripe_sid (Stripe)", "Set by Stripe on checkout pages to prevent card fraud.", "Up to a year / 30 minutes"],
+    [
+      "glamnet_via",
+      "Remembers which vendors you opened from our directory, so a booking with them is charged the right fee. Holds nothing about you.",
+      "30 days",
+    ],
     ["theme (browser storage)", "Remembers whether you chose light or dark mode.", "Until you clear it"],
   ];
   return (

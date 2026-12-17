@@ -2,7 +2,7 @@ import type { Booking } from "@prisma/client";
 import { prisma } from "./prisma";
 import { ratesForBooking } from "./fee-config";
 import { BookingError } from "./booking-service";
-import { paymentGateway, PaymentError } from "./payments";
+import { paymentGateway, PaymentError, TransferAfterCaptureError } from "./payments";
 import { voidPaymentForBooking } from "./escrow";
 import { mustHoldPayout } from "./held-payouts";
 import { deliverBookingNotice, formatAppointment } from "./notifications";
@@ -271,14 +271,23 @@ async function collectFee(booking: FullBooking, feeMinor: number, travelInFee: n
     // A vendor who isn't verified, or hasn't finished payout set-up, still
     // earns their share; it is kept back and paid out automatically once
     // they are (lib/server/held-payouts.ts).
-    const payoutHeld = !booking.provider || mustHoldPayout(booking.provider, gateway.mode);
-    const { transferId } = await gateway.captureAndTransfer({
-      bookingId: booking.id,
-      paymentIntentId,
-      destinationAccountId: booking.provider?.stripeAccountId || `sim_acct_${booking.providerId}`,
-      payoutMinor: payoutHeld ? 0 : vendorShare,
-      captureMinor: feeMinor,
-    });
+    let payoutHeld = !booking.provider || mustHoldPayout(booking.provider, gateway.mode);
+    let transferId = "";
+    try {
+      ({ transferId } = await gateway.captureAndTransfer({
+        bookingId: booking.id,
+        paymentIntentId,
+        destinationAccountId: booking.provider?.stripeAccountId || `sim_acct_${booking.providerId}`,
+        payoutMinor: payoutHeld ? 0 : vendorShare,
+        captureMinor: feeMinor,
+      }));
+    } catch (error) {
+      // The fee was captured; only the vendor's transfer failed. Record the
+      // capture and keep their share back for the held-payout retry.
+      if (!(error instanceof TransferAfterCaptureError)) throw error;
+      console.error(`Fee transfer for booking ${booking.id} refused after capture; holding it: ${error.message}`);
+      payoutHeld = true;
+    }
 
     await prisma.booking.update({
       where: { id: booking.id },

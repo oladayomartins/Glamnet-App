@@ -27,17 +27,19 @@ const forgetForeignAccount = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/server/held-payouts", () => ({ mustHoldPayout: () => false, forgetForeignAccount }));
 vi.mock("@/lib/server/payments", () => {
   class PaymentError extends Error {}
+  class TransferAfterCaptureError extends PaymentError {}
   class HoldGoneError extends PaymentError {}
   return {
     paymentGateway: () => gateway,
     PaymentError,
+    TransferAfterCaptureError,
     HoldGoneError,
     isUnknownAccountError: (error: unknown) => error instanceof PaymentError && /no such destination/i.test(String((error as Error).message)),
   };
 });
 
 const { releaseWithPin, finishInterruptedReleases, autoReleaseUnclaimedPayouts } = await import("@/lib/server/escrow");
-const { PaymentError, HoldGoneError } = await import("@/lib/server/payments");
+const { PaymentError, TransferAfterCaptureError, HoldGoneError } = await import("@/lib/server/payments");
 
 const booking = {
   id: "b1",
@@ -101,6 +103,21 @@ describe("releaseWithPin", () => {
     const rollback = db.booking.updateMany.mock.calls.at(-1)![0];
     expect(rollback.where).toMatchObject({ id: "b1", status: "PAYMENT_RELEASED", transferId: "" });
     expect(rollback.data).toMatchObject({ status: "COMPLETED", completionPin: "4821", escrowReleasedAt: null });
+  });
+});
+
+describe("releaseWithPin after a capture whose transfer was refused", () => {
+  it("keeps the release and holds the vendor's share instead of rolling back", async () => {
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+    gateway.captureAndTransfer.mockRejectedValue(new TransferAfterCaptureError("account restricted"));
+
+    await releaseWithPin("b1", "p1", "4821").catch(() => undefined);
+
+    const rollbacks = db.booking.updateMany.mock.calls.filter((call) => call[0]?.data?.status === "COMPLETED");
+    expect(rollbacks).toHaveLength(0);
+    expect(db.booking.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ paymentStatus: "ESCROW_RELEASED", payoutHeld: true }) }),
+    );
   });
 });
 

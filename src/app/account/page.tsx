@@ -57,17 +57,23 @@ export default async function AccountPage({
   // sitting in Past: a customer looking for what happened wants the ones that
   // happened.
   const closed = ["CANCELLED", "EXPIRED", "DISPUTED", "NO_SHOW"];
+  // A job under way still needs the customer once its start time has passed
+  // (the vendor arriving, the PIN to give at the end), so it stays in
+  // Upcoming until it is finished rather than dropping into Past.
+  const underWay = ["ADDRESS_UNLOCKED", "PROVIDER_EN_ROUTE", "ARRIVED", "IN_PROGRESS", "COMPLETED"];
   const tabFilter =
     tab === "cancelled"
       ? { status: { in: closed } }
       : tab === "past"
         ? {
-            status: { notIn: closed },
+            status: { notIn: [...closed, ...underWay] },
             appointmentStartAt: { lt: now },
           }
         : {
-            status: { notIn: closed },
-            appointmentStartAt: { gte: now },
+            OR: [
+              { status: { notIn: closed }, appointmentStartAt: { gte: now } },
+              { status: { in: underWay } },
+            ],
           };
 
   // One round of lookups. Nearby vendors wait only for the customer's own
@@ -364,7 +370,7 @@ export default async function AccountPage({
           <div>
             <p className="font-display font-semibold text-ink">Need a hand?</p>
             <p className="mt-1 text-sm text-ink-muted">
-              Every booking has a 24-hour window to raise a problem after it&rsquo;s finished.
+              Every booking has a 2-hour window to raise a problem after it&rsquo;s finished.
             </p>
           </div>
           <form action="/auth/sign-out" method="post">

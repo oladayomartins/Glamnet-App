@@ -7,7 +7,7 @@ describe("safeNext", () => {
   });
 
   it("refuses anything that leaves the site", () => {
-    for (const hostile of ["//evil.example", "/\\evil.example", "https://evil.example", "evil"]) {
+    for (const hostile of ["//evil.example", "/\\evil.example", "https://evil.example", "evil", "/\t/evil.example", "/\n/evil.example", "/\r\n/evil.example"]) {
       expect(safeNext(hostile)).toBe("/account");
     }
   });

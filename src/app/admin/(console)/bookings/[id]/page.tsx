@@ -20,6 +20,8 @@ import { chargeMinorOf, disputedAmountsOf, disputeStageOf } from "@/lib/domain/p
 import { paymentGateway } from "@/lib/server/payments";
 import { DisputeResolver } from "./dispute-resolver";
 import { BookingActions } from "./booking-actions";
+import { HeldPayoutReview } from "./held-payout-review";
+import { payoutReviewLimits } from "@/lib/server/admin/held-payout-review";
 import { ADMIN_CANCELLABLE } from "@/lib/server/cancellations";
 import { REASSIGNABLE, reassignCandidates, refundability } from "@/lib/server/admin/booking-actions";
 import { pinWithholdingRecord } from "@/lib/server/pin-withholding";
@@ -246,6 +248,7 @@ export default async function AdminBookingPage({
             {booking.holdAuthorisedAt ? <Field name="hold_authorised_at">{formatDayTime(booking.holdAuthorisedAt)}</Field> : null}
             {booking.paymentFailureReason ? <Field name="last_failure">{booking.paymentFailureReason}</Field> : null}
             {booking.transferId ? <Field name="transfer">{booking.transferId}</Field> : null}
+            {booking.payoutHeld ? <Field name="payout_held">{booking.payoutReviewNote ? "yes · paused for review" : "yes"}</Field> : null}
             <Field name="vendor_payout">{formatMoney(booking.providerPayoutMinor)}</Field>
             <Field name="settlement_status">{booking.settlementStatus}</Field>
             {booking.cancelledBy ? <Field name="cancelled_by">{booking.cancelledBy}{booking.cancelledAt ? ` · ${formatDayTime(booking.cancelledAt)}` : ""}</Field> : null}
@@ -270,6 +273,14 @@ export default async function AdminBookingPage({
           ) : null}
         </Card>
       </div>
+
+      {booking.payoutHeld && booking.payoutReviewNote ? (
+        <HeldPayoutReview
+          bookingId={booking.id}
+          reason={booking.payoutReviewNote}
+          {...payoutReviewLimits(booking)}
+        />
+      ) : null}
 
       <BookingActions
         bookingId={booking.id}

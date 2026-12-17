@@ -225,7 +225,10 @@ the review follows it. The NORMAL/EMERGENCY classification is set at
 creation and never changes, so every booking stays reportable by type through to
 payout.
 
-The customer's address is withheld from the provider until `ADDRESS_UNLOCKED`.
+The customer's address is withheld from the provider until `ADDRESS_UNLOCKED`,
+and that step only opens three hours before the appointment
+(`src/lib/domain/address-unlock.ts`), so a vendor can't read a client's home
+address days ahead and then cancel.
 
 ---
 

@@ -6,10 +6,14 @@ import { PAGE_SIZE, Pager, pageFrom } from "../_components/pager";
 import { ENQUIRER_ROLES, categoryByValue } from "@/lib/domain/support-enquiry";
 import { ResolveButton } from "./resolve-button";
 import { ReplyBox } from "./reply-box";
+import { bookingReference } from "@/lib/domain/booking-reference";
+import { isSendersBooking } from "@/lib/server/booking-reference";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Support inbox" };
+
+const partySelect = { select: { email: true, appUserId: true } } as const;
 
 const TABS = [
   { key: "OPEN", label: "Open" },
@@ -33,7 +37,10 @@ export default async function AdminSupportPage({
       orderBy: status === "OPEN" ? [{ urgent: "desc" }, { createdAt: "asc" }] : [{ resolvedAt: "desc" }],
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { replies: { orderBy: { createdAt: "asc" } } },
+      include: {
+        replies: { orderBy: { createdAt: "asc" } },
+        booking: { select: { id: true, customer: partySelect, provider: partySelect } },
+      },
     }),
     prisma.supportEnquiry.count({ where: { status } }),
     prisma.supportEnquiry.count({ where: { status: "OPEN" } }),
@@ -101,12 +108,21 @@ export default async function AdminSupportPage({
                     </p>
                     <p className="text-xs text-ink-muted">
                       {when.format(enquiry.createdAt)}
-                      {enquiry.bookingRef ? (
+                      {enquiry.booking ? (
                         <>
                           {" · booking "}
-                          <Link href={`/admin/bookings/${enquiry.bookingRef}`} className="font-mono text-accent-700 hover:underline">
-                            {enquiry.bookingRef}
+                          <Link href={`/admin/bookings/${enquiry.booking.id}`} className="font-mono text-accent-700 hover:underline">
+                            {bookingReference(enquiry.booking.id)}
                           </Link>
+                          {isSendersBooking(enquiry.booking, enquiry) ? null : (
+                            <span className="text-warning"> (not one of the sender&apos;s bookings)</span>
+                          )}
+                        </>
+                      ) : enquiry.bookingRef ? (
+                        <>
+                          {" · booking "}
+                          <span className="font-mono">&ldquo;{enquiry.bookingRef}&rdquo;</span>
+                          <span className="text-warning"> (no booking matches this)</span>
                         </>
                       ) : null}
                       {enquiry.resolvedAt ? ` · resolved ${when.format(enquiry.resolvedAt)} by ${enquiry.resolvedBy}` : ""}

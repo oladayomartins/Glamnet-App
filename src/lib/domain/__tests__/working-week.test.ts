@@ -4,7 +4,15 @@ import {
   weekFromWindows,
   weekProblem,
   weekToWindows,
+  windowsProblem,
+  nextShift,
+  type WorkingDay,
 } from "@/lib/domain/working-week";
+
+/** The default week with one day's shifts replaced. */
+function withShifts(label: string, shifts: WorkingDay["shifts"]): WorkingDay[] {
+  return defaultWorkingWeek().map((d) => (d.label === label ? { ...d, working: true, shifts } : d));
+}
 
 describe("defaultWorkingWeek", () => {
   it("runs Monday first, the way a vendor reads their own week", () => {
@@ -31,7 +39,7 @@ describe("defaultWorkingWeek", () => {
       "Friday",
       "Saturday",
     ]);
-    expect(week.every((d) => d.start === "09:00" && d.end === "18:00")).toBe(true);
+    expect(week.every((d) => d.shifts.length === 1 && d.shifts[0].start === "09:00" && d.shifts[0].end === "18:00")).toBe(true);
   });
 
   it("leaves Sunday off rather than advertising hours nobody keeps", () => {
@@ -50,20 +58,28 @@ describe("weekFromWindows", () => {
     ]);
     expect(week.filter((d) => d.working).map((d) => d.label)).toEqual(["Tuesday"]);
     const tuesday = week.find((d) => d.label === "Tuesday")!;
-    expect(tuesday.start).toBe("10:00");
-    expect(tuesday.end).toBe("20:00");
+    expect(tuesday.shifts).toEqual([{ start: "10:00", end: "20:00" }]);
   });
 
-  it("shows the widest span for a day saved as two shifts", () => {
-    // Half a day silently disappearing is worse than showing the break as
-    // worked — the editor says the same thing.
-    const week = weekFromWindows([
+  it("keeps a split day as its shifts, so saving it doesn't offer the break", () => {
+    const saved = [
+      { dayOfWeek: 6, startMinute: 840, endMinute: 1_200 },
+      { dayOfWeek: 6, startMinute: 480, endMinute: 720 },
+    ];
+    const week = weekFromWindows(saved);
+    expect(week.find((d) => d.label === "Saturday")!.shifts).toEqual([
+      { start: "08:00", end: "12:00" },
+      { start: "14:00", end: "20:00" },
+    ]);
+    expect(weekToWindows(week)).toEqual([
       { dayOfWeek: 6, startMinute: 480, endMinute: 720 },
       { dayOfWeek: 6, startMinute: 840, endMinute: 1_200 },
     ]);
-    const saturday = week.find((d) => d.label === "Saturday")!;
-    expect(saturday.start).toBe("08:00");
-    expect(saturday.end).toBe("20:00");
+  });
+
+  it("shows a shift that runs to midnight in a form a time field can hold", () => {
+    const week = weekFromWindows([{ dayOfWeek: 5, startMinute: 1_080, endMinute: 1_440 }]);
+    expect(week.find((d) => d.label === "Friday")!.shifts).toEqual([{ start: "18:00", end: "23:59" }]);
   });
 });
 
@@ -98,22 +114,73 @@ describe("weekProblem", () => {
 
   it("names the day that finishes before it starts", () => {
     const week = defaultWorkingWeek().map((d) =>
-      d.label === "Thursday" ? { ...d, start: "18:00", end: "09:00" } : d,
+      d.label === "Thursday" ? { ...d, shifts: [{ start: "18:00", end: "09:00" }] } : d,
     );
     expect(weekProblem(week)).toBe("Thursday finishes before it starts.");
   });
 
   it("rejects a zero-length day", () => {
     const week = defaultWorkingWeek().map((d) =>
-      d.label === "Monday" ? { ...d, start: "09:00", end: "09:00" } : d,
+      d.label === "Monday" ? { ...d, shifts: [{ start: "09:00", end: "09:00" }] } : d,
     );
     expect(weekProblem(week)).toMatch(/Monday/);
   });
 
   it("ignores a broken day that is not worked", () => {
     const week = defaultWorkingWeek().map((d) =>
-      d.label === "Sunday" ? { ...d, start: "20:00", end: "06:00" } : d,
+      d.label === "Sunday" ? { ...d, shifts: [{ start: "20:00", end: "06:00" }] } : d,
     );
     expect(weekProblem(week)).toBeNull();
+  });
+
+  it("passes a split day and refuses overlapping shifts", () => {
+    expect(weekProblem(withShifts("Wednesday", [{ start: "08:00", end: "12:00" }, { start: "14:00", end: "20:00" }]))).toBeNull();
+    expect(weekProblem(withShifts("Wednesday", [{ start: "08:00", end: "12:00" }, { start: "12:00", end: "20:00" }]))).toBeNull();
+    expect(weekProblem(withShifts("Wednesday", [{ start: "14:00", end: "20:00" }, { start: "08:00", end: "15:00" }]))).toMatch(
+      /Wednesday's shifts overlap/,
+    );
+  });
+
+  it("names the split shift that finishes before it starts", () => {
+    expect(weekProblem(withShifts("Friday", [{ start: "08:00", end: "12:00" }, { start: "20:00", end: "14:00" }]))).toBe(
+      "Friday finishes before it starts.",
+    );
+  });
+});
+
+describe("windowsProblem (what the API enforces)", () => {
+  it("refuses an empty week, pointing at blocking dates for a break", () => {
+    expect(windowsProblem([])).toMatch(/at least one day.*block the dates/i);
+  });
+
+  it("refuses overlaps and too many shifts on a day", () => {
+    expect(
+      windowsProblem([
+        { dayOfWeek: 1, startMinute: 540, endMinute: 1_080 },
+        { dayOfWeek: 1, startMinute: 540, endMinute: 1_080 },
+      ]),
+    ).toMatch(/Monday's shifts overlap/);
+    const four = [0, 1, 2, 3].map((at) => ({ dayOfWeek: 2, startMinute: at * 120, endMinute: at * 120 + 60 }));
+    expect(windowsProblem(four)).toMatch(/Tuesday has more than 3 shifts/);
+  });
+
+  it("allows the same hours on different days", () => {
+    expect(
+      windowsProblem([
+        { dayOfWeek: 1, startMinute: 540, endMinute: 1_080 },
+        { dayOfWeek: 2, startMinute: 540, endMinute: 1_080 },
+      ]),
+    ).toBeNull();
+  });
+});
+
+describe("nextShift", () => {
+  it("starts an hour after the day's last shift, without overlapping it", () => {
+    const [monday] = defaultWorkingWeek();
+    expect(nextShift(monday)).toEqual({ start: "19:00", end: "22:00" });
+    const late = { ...monday, shifts: [{ start: "18:00", end: "23:30" }] };
+    const added = nextShift(late);
+    expect(added).toEqual({ start: "23:30", end: "23:59" });
+    expect(weekProblem(withShifts("Monday", [...late.shifts, added]))).toBeNull();
   });
 });

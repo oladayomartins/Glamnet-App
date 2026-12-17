@@ -7,6 +7,8 @@ import {
   type BookingStatus,
 } from "@/lib/domain/types";
 import { voidPaymentForBooking } from "./escrow";
+import { addressUnlockOpensAt, canUnlockAddressAt } from "@/lib/domain/address-unlock";
+import { formatDayTime } from "@/lib/format";
 
 /** Statuses a booking may be cancelled from. */
 const CANCELLABLE: AnyBookingStatus[] = [
@@ -87,6 +89,16 @@ export async function transitionBooking(
       );
     }
 
+    // The address is for travelling, not for reading days ahead: it opens a
+    // set time before the appointment (see lib/domain/address-unlock).
+    if (to === "ADDRESS_UNLOCKED" && !canUnlockAddressAt(booking.appointmentStartAt, new Date())) {
+      throw new BookingError(
+        `You can unlock the address from ${formatDayTime(addressUnlockOpensAt(booking.appointmentStartAt))}, when it's nearly time to set off.`,
+        "INVALID_TRANSITION",
+        409,
+      );
+    }
+
     // Guarded on the status just read. A plain update let a step that lost a
     // race win anyway — a vendor tapping "On my way" as the customer
     // cancelled put the booking back to PROVIDER_EN_ROUTE, hold already gone.
@@ -157,6 +169,12 @@ export async function reviewBooking(
 ) {
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     throw new BookingError("Rating must be a whole number from 1 to 5.", "INVALID_TRANSITION");
+  }
+  // Say so plainly rather than "Cannot move a booking from REVIEWED to
+  // REVIEWED", which is what the transition check would report.
+  const current = await prisma.booking.findUnique({ where: { id: bookingId }, select: { status: true } });
+  if (current?.status === "REVIEWED") {
+    throw new BookingError("You've already reviewed this booking — thank you.", "INVALID_TRANSITION", 409);
   }
   await transitionBooking(bookingId, "REVIEWED", actor, `Rated ${rating}/5.`);
   return prisma.booking.update({

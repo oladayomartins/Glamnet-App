@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { inSequence } from "./in-sequence";
-import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
+import { HAS_BOOKABLE_SERVICE, LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 import { prisma } from "./prisma";
 import {
   TOP_RATED_MIN_RATING,
@@ -19,6 +19,7 @@ import type { DiscoveryRowKey } from "@/lib/domain/discovery-rows";
 /** Only vendors a customer could actually book right now. */
 const LIVE = {
   ...LISTED_VENDOR,
+  ...HAS_BOOKABLE_SERVICE,
   isAcceptingWork: true,
   slug: { not: null },
 } as const;

@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { inSequence } from "./in-sequence";
-import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
+import { HAS_BOOKABLE_SERVICE, LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 import { prisma } from "./prisma";
 import {
   addDays,
@@ -30,7 +30,7 @@ export async function getMarketingData() {
   // own could take the whole connection pool (see inSequence).
   const [providers, services, hubs, managed, configuredCities, hiddenCities] = await inSequence([
     () => prisma.provider.findMany({
-      where: { ...LISTED_VENDOR, isAcceptingWork: true },
+      where: { ...LISTED_VENDOR, ...HAS_BOOKABLE_SERVICE, isAcceptingWork: true },
       // Admin-featured vendors lead the rail.
       orderBy: [{ isFeatured: "desc" }, { rating: "desc" }, { completedBookings: "desc" }],
       select: {

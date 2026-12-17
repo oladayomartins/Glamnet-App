@@ -5,6 +5,7 @@ import { runPaymentSweep } from "@/lib/server/payment-flow";
 import { sendCancellationReminders } from "@/lib/server/cancellations";
 import { retryHeldPayouts } from "@/lib/server/held-payouts";
 import { sendSetupReminders } from "@/lib/server/setup-reminders";
+import { pruneRateLimits } from "@/lib/server/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,8 @@ export const dynamic = "force-dynamic";
  *   - remind customers the day before free cancellation ends;
  *   - retry payouts still held for verified vendors (a refused transfer, a
  *     dispute since ruled, or a bank that started working unnoticed);
- *   - remind unverified vendors of their setup percentage and what's left.
+ *   - remind unverified vendors of their setup percentage and what's left;
+ *   - delete rate-limit counters past every window.
  *
  * Automatic releases and closing dispute windows run hourly instead, from
  * /api/cron/releases, so a vendor is paid within the hour the 24 hours end.
@@ -37,7 +39,8 @@ export async function GET(request: Request) {
     const reminders = await sendCancellationReminders();
     const heldPayouts = await retryHeldPayouts();
     const setupReminders = await sendSetupReminders();
-    return NextResponse.json({ payments, reminders, heldPayouts, setupReminders });
+    const rateLimitRowsPruned = await pruneRateLimits();
+    return NextResponse.json({ payments, reminders, heldPayouts, setupReminders, rateLimitRowsPruned });
   } catch (error) {
     return errorResponse(error);
   }
