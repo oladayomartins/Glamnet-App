@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CheckCircle, Clock, Lightning, Plus } from "@phosphor-icons/react";
 import { CardHold } from "@/components/card-hold";
 import { CancellationTerms } from "@/components/cancellation-terms";
+import { BookingAccountNotice } from "@/components/booking-account-notice";
 import { ImageUpload, type UploadedImage } from "@/components/image-upload";
 import {
   BookingTypeTag,
@@ -113,6 +114,8 @@ export function BookingFlow({
   surchargeType,
   surchargeValue,
   initialServiceId,
+  signedInAs = null,
+  returnTo,
 }: {
   hub: Hub;
   services: Service[];
@@ -123,6 +126,10 @@ export function BookingFlow({
   surchargeType: string | null;
   surchargeValue: number | null;
   initialServiceId?: string;
+  /** The role of someone signed in who can't book (a vendor or the team). */
+  signedInAs?: string | null;
+  /** This page again, for after they switch to a client account. */
+  returnTo: string;
 }) {
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
     initialServiceId && services.some((s) => s.id === initialServiceId)
@@ -450,6 +457,10 @@ export function BookingFlow({
           <span data-numeric>{formatMoney(hub.travelFeeMinor)} travel fee</span>
         </p>
       </div>
+
+      {/* Said up front: otherwise a vendor builds a whole basket and meets a
+          Confirm button that never wakes up. */}
+      {signedInAs ? <BookingAccountNotice role={signedInAs} returnTo={returnTo} /> : null}
 
       <StepRail
         current={activeStep}
@@ -800,6 +811,8 @@ export function BookingFlow({
                     Your request goes out to vendors as soon as your card is in place.
                   </p>
                 </Card>
+              ) : !customerId ? (
+                <BookingAccountNotice role={signedInAs ?? "UNKNOWN"} returnTo={returnTo} />
               ) : (
                 <Button
                   variant={quote.isEmergency ? "emergency" : "primary"}

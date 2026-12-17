@@ -403,6 +403,7 @@ export default async function StorefrontPage({
         noShowFeeBps={feeRates.noShowFeeBps}
         nearbyNails={store.nearbyNails}
         signedInAsCustomer={viewer?.role === "CUSTOMER"}
+        signedInAs={viewer && viewer.role !== "CUSTOMER" ? viewer.role : null}
         vendorArea={area}
         resume={resume}
       />

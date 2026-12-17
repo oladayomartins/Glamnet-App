@@ -22,9 +22,10 @@ export default async function BookPage({
   // customer record, and payment is authorised against them.
   // Keep the chosen service through sign-in, or the customer comes back to
   // an empty basket.
-  const viewer = await requireUser(
-    service ? `/book/${hubId}?service=${encodeURIComponent(service)}` : `/book/${hubId}`,
-  );
+  const returnTo = service
+    ? `/book/${hubId}?service=${encodeURIComponent(service)}`
+    : `/book/${hubId}`;
+  const viewer = await requireUser(returnTo);
 
   const [hub, services, { config, thresholdMinutes }] =
     await Promise.all([
@@ -57,6 +58,9 @@ export default async function BookPage({
       // Search hands over the service that matched, so the builder opens on
       // the thing the customer was looking for rather than an empty basket.
       initialServiceId={service}
+      // A vendor or team account has no customer record to book against.
+      signedInAs={viewer.customerId ? null : viewer.role}
+      returnTo={returnTo}
     />
   );
 }
