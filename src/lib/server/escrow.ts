@@ -2,8 +2,8 @@ import { randomInt } from "node:crypto";
 import type { Booking } from "@prisma/client";
 import { prisma } from "./prisma";
 import { BookingError } from "./booking-service";
-import { isUnknownAccountError, paymentGateway, PaymentError, TransferAfterCaptureError } from "./payments";
-import { holdSavedCard } from "./payment-flow";
+import { HoldGoneError, isUnknownAccountError, paymentGateway, PaymentError, TransferAfterCaptureError } from "./payments";
+import { holdGoneAtRelease, holdSavedCard } from "./payment-flow";
 import { forgetForeignAccount, mustHoldPayout } from "./held-payouts";
 import { CALENDAR_HOLDING_STATUSES } from "./schedules";
 import {
@@ -332,6 +332,14 @@ export async function releaseWithPin(
         completionPin: pinAtClaim,
       },
     });
+    if (error instanceof HoldGoneError) {
+      await holdGoneAtRelease(bookingId);
+      throw new BookingError(
+        "The client's card hold expired before payment. We've asked them to add a card; the PIN will work once they have.",
+        "INVALID_TRANSITION",
+        402,
+      );
+    }
     if (error instanceof PaymentError) {
       throw new BookingError(`Payment could not be released: ${error.message}`, "INVALID_TRANSITION", 502);
     }
@@ -467,6 +475,17 @@ export async function finishInterruptedReleases(
       });
       finished += 1;
     } catch (error) {
+      if (error instanceof HoldGoneError) {
+        // Nothing was taken: put the job back to waiting for payment. The PIN
+        // was spent by the claim, so the vendor issues a new one, or the
+        // automatic release pays them once the customer's new card is in.
+        await prisma.booking.updateMany({
+          where: { id: booking.id, status: { in: ["PAYMENT_RELEASED", "REVIEWED"] }, paymentStatus: "AUTHORISED", transferId: "" },
+          data: { status: "COMPLETED", settlementStatus: "OPEN", escrowReleasedAt: null, disputeWindowClosesAt: null },
+        });
+        await holdGoneAtRelease(booking.id);
+        continue;
+      }
       console.error(`Could not finish the interrupted release of booking ${booking.id}`, error);
     }
   }
@@ -689,6 +708,11 @@ async function autoRelease(candidate: Booking, now: Date): Promise<boolean> {
         completionPin: pinAtClaim,
       },
     });
+    if (error instanceof HoldGoneError) {
+      // Not a failure to retry hourly: it waits on the customer's new card.
+      await holdGoneAtRelease(booking.id);
+      return false;
+    }
     throw error;
   }
   const { payoutHeld } = money;

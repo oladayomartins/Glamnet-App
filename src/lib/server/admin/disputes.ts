@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prisma } from "../prisma";
-import { paymentGateway, PaymentError, TransferAfterCaptureError } from "../payments";
+import { HoldGoneError, paymentGateway, PaymentError, TransferAfterCaptureError } from "../payments";
 import { holdSavedCard } from "../payment-flow";
 import { mustHoldPayout, releaseHeldPayouts } from "../held-payouts";
 import { deliverBookingNotice } from "../notifications";
@@ -181,6 +181,12 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
       }
     }
   } catch (error) {
+    if (error instanceof HoldGoneError) {
+      throw new AdminError(
+        "The customer's card hold has expired, so nothing can be captured. Refund in full, or contact the customer to pay.",
+        409,
+      );
+    }
     if (error instanceof PaymentError) throw new AdminError(`Stripe refused: ${error.message}`, 502);
     throw error;
   }

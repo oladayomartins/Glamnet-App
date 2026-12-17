@@ -263,6 +263,18 @@ export class TransferAfterCaptureError extends PaymentError {
 }
 
 /**
+ * The card hold behind a booking is gone: Stripe dropped it (after about
+ * seven days) or it was cancelled, so there is nothing left to capture. The
+ * customer has to put a card in again; see payment-flow's holdGoneAtRelease.
+ */
+export class HoldGoneError extends PaymentError {
+  constructor(message = "The hold on the client's card has expired, so it can't be charged.") {
+    super(message);
+    this.name = "HoldGoneError";
+  }
+}
+
+/**
  * Stripe saying a vendor's connected account isn't ours: it was made with
  * other keys (test mode, or before the live keys went in), by the simulated
  * gateway, or has since been deleted.
@@ -478,6 +490,62 @@ class StripeGateway implements PaymentGateway {
     return mapIntentStatus(intent.status);
   }
 
+  /**
+   * Capture a hold, recovering from a refusal that only says it was already
+   * done. A retry outliving its idempotency key (24 hours) is refused with
+   * "unexpected state" rather than replayed: if the payment was in fact
+   * captured, for the amount asked, that is success and the payout must still
+   * go out. A hold that is gone is reported as such ({@link HoldGoneError}).
+   */
+  private async capture(input: {
+    bookingId: string;
+    paymentIntentId: string;
+    captureMinor?: number;
+  }): Promise<{ latestCharge: string | null; alreadyCaptured: boolean }> {
+    const path = `/payment_intents/${encodeURIComponent(input.paymentIntentId)}`;
+    try {
+      const captured = await this.call<{ latest_charge: string | null }>(
+        "POST",
+        `${path}/capture`,
+        input.captureMinor !== undefined ? { amount_to_capture: input.captureMinor } : {},
+        `capture-${input.bookingId}`,
+      );
+      return { latestCharge: captured.latest_charge, alreadyCaptured: false };
+    } catch (error) {
+      if (!(error instanceof PaymentError)) throw error;
+      const intent = await this.call<{ status: string; latest_charge: string | null; amount_received: number }>(
+        "GET",
+        path,
+      ).catch(() => null);
+      if (!intent) throw error;
+      if (
+        intent.status === "succeeded" &&
+        (input.captureMinor === undefined || intent.amount_received === input.captureMinor)
+      ) {
+        console.warn(`[payments] booking ${input.bookingId}: hold was already captured; carrying on.`);
+        return { latestCharge: intent.latest_charge, alreadyCaptured: true };
+      }
+      if (intent.status === "canceled") throw new HoldGoneError();
+      throw error;
+    }
+  }
+
+  /**
+   * The booking's payout transfer, if one was already made: a release that
+   * captured and paid but never recorded it, retried after its idempotency
+   * key ran out, must find it rather than pay the vendor a second time. Tips
+   * are separate transfers in the same group and don't count.
+   */
+  private async existingPayoutTransfer(bookingId: string, destination: string): Promise<string | null> {
+    const transfers = await this.call<{
+      data: { id: string; destination: string; metadata?: Record<string, string> }[];
+    }>("GET", "/transfers", { transfer_group: `booking_${bookingId}`, limit: 100 });
+    const payout = transfers.data.find(
+      (transfer) => transfer.destination === destination && transfer.metadata?.tip !== "true",
+    );
+    return payout?.id ?? null;
+  }
+
   async captureAndTransfer(input: {
     bookingId: string;
     paymentIntentId: string;
@@ -485,13 +553,12 @@ class StripeGateway implements PaymentGateway {
     payoutMinor: number;
     captureMinor?: number;
   }) {
-    const captured = await this.call<{ latest_charge: string | null }>(
-      "POST",
-      `/payment_intents/${encodeURIComponent(input.paymentIntentId)}/capture`,
-      input.captureMinor !== undefined ? { amount_to_capture: input.captureMinor } : {},
-      `capture-${input.bookingId}`,
-    );
+    const captured = await this.capture(input);
     if (input.payoutMinor <= 0) return { transferId: "" };
+    if (captured.alreadyCaptured) {
+      const existing = await this.existingPayoutTransfer(input.bookingId, input.destinationAccountId);
+      if (existing) return { transferId: existing };
+    }
     let transfer: { id: string };
     try {
       transfer = await this.call<{ id: string }>(
@@ -502,7 +569,7 @@ class StripeGateway implements PaymentGateway {
           currency: "gbp",
           destination: input.destinationAccountId,
           transfer_group: `booking_${input.bookingId}`,
-          source_transaction: captured.latest_charge ?? undefined,
+          source_transaction: captured.latestCharge ?? undefined,
           metadata: { bookingId: input.bookingId },
         },
         `transfer-${input.bookingId}`,
