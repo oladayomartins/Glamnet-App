@@ -2,7 +2,10 @@ import { randomBytes } from "node:crypto";
 import { giftVoucherEmail, giftVoucherReceiptEmail } from "@/lib/email/templates";
 import { formatMoney } from "@/lib/domain/pricing";
 import {
+  applyVoucher,
+  normaliseVoucherCode,
   purchaseProblems,
+  redemptionProblem,
   voucherCodeFrom,
   voucherExpiry,
   type VoucherPurchase,
@@ -210,4 +213,141 @@ async function deliver(voucherId: string, now: Date): Promise<void> {
       }),
     },
   ]);
+}
+
+/* ------------------------------------------------------------------------ *
+ * Redemption
+ * ------------------------------------------------------------------------ */
+
+export interface VoucherForCheckout {
+  id: string;
+  code: string;
+  balanceMinor: number;
+  expiresAt: Date;
+}
+
+/**
+ * Look a code up for someone at the checkout.
+ *
+ * Reports the same refusal whether a code is unknown or unusable, so the form
+ * cannot be used to discover which codes exist.
+ */
+export async function findVoucherForCheckout(
+  rawCode: string,
+  now = new Date(),
+): Promise<VoucherForCheckout> {
+  const code = normaliseVoucherCode(rawCode);
+  const voucher = code
+    ? await prisma.giftVoucher.findUnique({ where: { code } })
+    : null;
+
+  if (!voucher) throw new VoucherError("We do not recognise that voucher code.", 404);
+
+  const problem = redemptionProblem(voucher, now);
+  if (problem) throw new VoucherError(problem);
+
+  return {
+    id: voucher.id,
+    code: voucher.code,
+    balanceMinor: voucher.balanceMinor,
+    expiresAt: voucher.expiresAt,
+  };
+}
+
+export interface ClaimedVoucher {
+  voucherId: string;
+  code: string;
+  appliedMinor: number;
+  /** What the card must be charged once the voucher is applied. */
+  cardChargeMinor: number;
+  /** True when no card is charged at all — see applyVoucher. */
+  fullyCovered: boolean;
+}
+
+/**
+ * Take value off a voucher for a booking.
+ *
+ * The decrement and the ledger row go in one transaction, and the decrement
+ * is conditional on the balance still covering the claim, so two checkouts
+ * racing on the same code cannot both spend it: the second finds the balance
+ * already gone and is refused rather than quietly charging the card less than
+ * the vendor is owed.
+ */
+export async function claimVoucher(
+  input: { code: string; bookingId: string; chargeMinor: number },
+  now = new Date(),
+): Promise<ClaimedVoucher> {
+  const voucher = await findVoucherForCheckout(input.code, now);
+  const application = applyVoucher({
+    chargeMinor: input.chargeMinor,
+    balanceMinor: voucher.balanceMinor,
+  });
+
+  if (application.appliedMinor <= 0) {
+    throw new VoucherError("That voucher has nothing to put towards this booking.");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const taken = await tx.giftVoucher.updateMany({
+      where: {
+        id: voucher.id,
+        balanceMinor: { gte: application.appliedMinor },
+        paidAt: { not: null },
+        cancelledAt: null,
+        expiresAt: { gt: now },
+      },
+      data: { balanceMinor: { decrement: application.appliedMinor } },
+    });
+    if (taken.count === 0) {
+      throw new VoucherError("That voucher was used elsewhere a moment ago. Try again.", 409);
+    }
+    await tx.voucherRedemption.create({
+      data: {
+        voucherId: voucher.id,
+        bookingId: input.bookingId,
+        amountMinor: application.appliedMinor,
+      },
+    });
+  });
+
+  return {
+    voucherId: voucher.id,
+    code: voucher.code,
+    appliedMinor: application.appliedMinor,
+    cardChargeMinor: application.cardChargeMinor,
+    fullyCovered: application.fullyCovered,
+  };
+}
+
+/**
+ * Put a booking's voucher value back.
+ *
+ * For a cancellation or refund. Marked reversed rather than deleted, so the
+ * ledger still shows that it happened, and conditional on not already being
+ * reversed, so running it twice gives the value back once.
+ */
+export async function reverseVoucherClaim(
+  bookingId: string,
+  now = new Date(),
+): Promise<{ restoredMinor: number }> {
+  const claim = await prisma.voucherRedemption.findUnique({ where: { bookingId } });
+  if (!claim || claim.reversedAt) return { restoredMinor: 0 };
+
+  const marked = await prisma.voucherRedemption.updateMany({
+    where: { bookingId, reversedAt: null },
+    data: { reversedAt: now },
+  });
+  if (marked.count === 0) return { restoredMinor: 0 };
+
+  await prisma.giftVoucher.update({
+    where: { id: claim.voucherId },
+    data: { balanceMinor: { increment: claim.amountMinor } },
+  });
+  return { restoredMinor: claim.amountMinor };
+}
+
+/** What a booking paid by voucher, if anything. */
+export async function voucherAppliedToBooking(bookingId: string): Promise<number> {
+  const claim = await prisma.voucherRedemption.findUnique({ where: { bookingId } });
+  return claim && !claim.reversedAt ? claim.amountMinor : 0;
 }

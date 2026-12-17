@@ -1143,10 +1143,39 @@ model GiftVoucher {
   /// Set once the voucher has been emailed, so a retry cannot send it twice.
   deliveredAt     DateTime?
 
+  redemptions VoucherRedemption[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([purchaserEmail])
   @@index([recipientEmail])
   @@index([paidAt, expiresAt])
+}
+
+/// One booking paid for, in part or in full, with a gift voucher.
+///
+/// The amount lives here rather than on Booking on purpose. Adding a column
+/// to Booking means DDL on the busiest table, which timed out against the
+/// live site in 20261216040000_pin_withheld and blocked every deploy until it
+/// was withdrawn. A booking's voucher amount is a join, not a column.
+///
+/// bookingId is a plain string with no foreign key for the same reason: a
+/// foreign key would have to take a lock on Booking to validate. The unique
+/// index still guarantees one redemption per booking.
+model VoucherRedemption {
+  id        String      @id @default(cuid())
+  voucherId String
+  voucher   GiftVoucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  /// The booking this paid for. Unique: a booking redeems at most once.
+  bookingId String      @unique
+  /// Taken off the voucher. Always positive.
+  amountMinor Int
+  /// Set when the booking was cancelled or refunded and the value put back,
+  /// so the row stays as a record rather than being deleted.
+  reversedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([voucherId])
 }

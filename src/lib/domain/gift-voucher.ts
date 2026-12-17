@@ -161,3 +161,76 @@ export function voucherState(voucher: VoucherRecord, now: Date): VoucherState {
 export function isSpendable(voucher: VoucherRecord, now: Date): boolean {
   return voucherState(voucher, now) === "ACTIVE";
 }
+
+/* ------------------------------------------------------------------------ *
+ * Redemption
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Why a voucher cannot be spent right now, or null if it can.
+ *
+ * Worded for the person at the checkout, not the log.
+ */
+export function redemptionProblem(voucher: VoucherRecord, now: Date): string | null {
+  switch (voucherState(voucher, now)) {
+    case "ACTIVE":
+      return null;
+    case "PENDING_PAYMENT":
+      return "That voucher has not been paid for yet.";
+    case "SPENT":
+      return "That voucher has nothing left on it.";
+    case "EXPIRED":
+      return "That voucher has expired.";
+    case "CANCELLED":
+      return "That voucher has been cancelled.";
+  }
+}
+
+export interface VoucherApplication {
+  /** Taken off the voucher for this booking. */
+  appliedMinor: number;
+  /** What the card is charged once the voucher is applied. */
+  cardChargeMinor: number;
+  /** Left on the voucher afterwards. */
+  remainingBalanceMinor: number;
+  /**
+   * True when the voucher covers everything and no card is charged at all.
+   *
+   * This is the case that matters to the payment path, not a detail: with
+   * nothing to authorise there is no hold to capture, so the vendor's payout
+   * has to come from the platform balance, where the voucher money already
+   * sits. Stripe cannot authorise £0.
+   */
+  fullyCovered: boolean;
+}
+
+/**
+ * How much of a voucher a charge uses.
+ *
+ * Deliberately NOT settlement.ts's `discountMinor`. That is a GLAMNET-funded
+ * promo, clamped to GLAMNET's own share of the booking so the vendor's payout
+ * never moves. A voucher is the customer's money, already taken: it can cover
+ * the whole charge, and the vendor is still owed in full either way. Applying
+ * it through the promo path would both refuse most of its value and charge it
+ * to our margin twice over.
+ *
+ * So this runs after settle(), on the charge it produced, and touches nothing
+ * else in the split.
+ */
+export function applyVoucher(input: {
+  chargeMinor: number;
+  balanceMinor: number;
+}): VoucherApplication {
+  const charge = Math.max(0, Math.round(input.chargeMinor));
+  const balance = Math.max(0, Math.round(input.balanceMinor));
+  const appliedMinor = Math.min(charge, balance);
+
+  return {
+    appliedMinor,
+    cardChargeMinor: charge - appliedMinor,
+    remainingBalanceMinor: balance - appliedMinor,
+    // A charge of nothing is not "fully covered" by a voucher; nothing was
+    // covered. Without this an empty basket would read as a paid one.
+    fullyCovered: charge > 0 && appliedMinor === charge,
+  };
+}

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyVoucher,
+  redemptionProblem,
   VOUCHER_MAX_MINOR,
   VOUCHER_MESSAGE_MAX,
   VOUCHER_MIN_MINOR,
@@ -159,5 +161,92 @@ describe("voucherState", () => {
   it("puts cancelled ahead of everything, including an unpaid one", () => {
     const cancelled = { ...base, paidAt: null, cancelledAt: new Date("2026-12-17T11:30:00Z") };
     expect(voucherState(cancelled, now)).toBe("CANCELLED");
+  });
+});
+
+
+describe("redemptionProblem", () => {
+  const now = new Date("2026-12-17T12:00:00Z");
+  const base = {
+    balanceMinor: 5_000,
+    expiresAt: new Date("2028-12-17T12:00:00Z"),
+    paidAt: new Date("2026-12-17T11:00:00Z"),
+    cancelledAt: null,
+  };
+
+  it("has nothing to say about a good voucher", () => {
+    expect(redemptionProblem(base, now)).toBeNull();
+  });
+
+  it("explains each refusal in words a client would read", () => {
+    expect(redemptionProblem({ ...base, paidAt: null }, now)).toMatch(/not been paid/);
+    expect(redemptionProblem({ ...base, balanceMinor: 0 }, now)).toMatch(/nothing left/);
+    expect(redemptionProblem({ ...base, expiresAt: new Date("2026-01-01") }, now)).toMatch(/expired/);
+    expect(redemptionProblem({ ...base, cancelledAt: now }, now)).toMatch(/cancelled/);
+  });
+});
+
+describe("applyVoucher", () => {
+  it("covers part of a charge when the voucher is smaller", () => {
+    expect(applyVoucher({ chargeMinor: 12_000, balanceMinor: 5_000 })).toEqual({
+      appliedMinor: 5_000,
+      cardChargeMinor: 7_000,
+      remainingBalanceMinor: 0,
+      fullyCovered: false,
+    });
+  });
+
+  it("leaves the rest on the voucher when it is bigger than the charge", () => {
+    expect(applyVoucher({ chargeMinor: 4_500, balanceMinor: 10_000 })).toEqual({
+      appliedMinor: 4_500,
+      cardChargeMinor: 0,
+      remainingBalanceMinor: 5_500,
+      fullyCovered: true,
+    });
+  });
+
+  it("covers a charge exactly, charging the card nothing", () => {
+    const applied = applyVoucher({ chargeMinor: 5_000, balanceMinor: 5_000 });
+    expect(applied.cardChargeMinor).toBe(0);
+    expect(applied.remainingBalanceMinor).toBe(0);
+    expect(applied.fullyCovered).toBe(true);
+  });
+
+  it("never reports a charge of nothing as covered", () => {
+    // Otherwise an empty basket would look like a paid one.
+    expect(applyVoucher({ chargeMinor: 0, balanceMinor: 5_000 })).toEqual({
+      appliedMinor: 0,
+      cardChargeMinor: 0,
+      remainingBalanceMinor: 5_000,
+      fullyCovered: false,
+    });
+  });
+
+  it("takes nothing off for an empty voucher", () => {
+    expect(applyVoucher({ chargeMinor: 5_000, balanceMinor: 0 })).toEqual({
+      appliedMinor: 0,
+      cardChargeMinor: 5_000,
+      remainingBalanceMinor: 0,
+      fullyCovered: false,
+    });
+  });
+
+  it("refuses to turn a negative into money", () => {
+    expect(applyVoucher({ chargeMinor: -500, balanceMinor: -500 })).toEqual({
+      appliedMinor: 0,
+      cardChargeMinor: 0,
+      remainingBalanceMinor: 0,
+      fullyCovered: false,
+    });
+  });
+
+  it("keeps the books straight: applied plus card equals the charge", () => {
+    for (const charge of [1, 999, 4_500, 5_000, 12_345, 50_000]) {
+      for (const balance of [0, 1, 2_500, 5_000, 99_999]) {
+        const a = applyVoucher({ chargeMinor: charge, balanceMinor: balance });
+        expect(a.appliedMinor + a.cardChargeMinor).toBe(charge);
+        expect(a.appliedMinor + a.remainingBalanceMinor).toBe(balance);
+      }
+    }
   });
 });
