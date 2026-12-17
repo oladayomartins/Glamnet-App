@@ -45,6 +45,7 @@ const KEY_PAGES: [string, string, string][] = [
   ["Search services", "/search", "Search a service (e.g. knotless braids) and see real start times and prices."],
   ["How it works", "/how-it-works", "The booking, payment-hold and PIN-release process step by step."],
   ["Become a vendor", "/become-a-vendor", "How beauty professionals list their business on GLAMNET."],
+  ["Gift vouchers", "/gift-vouchers", "Buy a gift voucher to spend with any vendor on GLAMNET."],
   ["Beauty guides", "/blog", "Price guides, how-tos and booking advice."],
   ["Help centre", "/support", "Answers about booking, payments, refunds and accounts."],
   ["Cancellation policy", "/cancellations", "Cancellation and refund rules."],

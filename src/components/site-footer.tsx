@@ -27,6 +27,7 @@ export function SiteFooter({
         { href: "/search", label: "Find a service" },
         { href: "/book", label: "Book a service" },
         { href: "/how-it-works", label: "How it works" },
+        { href: "/gift-vouchers", label: "Gift vouchers" },
         { href: "/blog", label: "Beauty guides & prices" },
       ],
     },
