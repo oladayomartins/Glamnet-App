@@ -572,7 +572,7 @@ export function StorefrontBooking({
       {basket.length > 0 ? (
         <div
           data-booking-bar
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-card backdrop-blur"
+          className="fixed inset-x-0 bottom-[var(--glam-consent-h,0px)] transition-[bottom] duration-[180ms] z-30 border-t border-line bg-surface/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-card backdrop-blur"
         >
           <div className="mx-auto flex w-full max-w-[var(--glam-page-max)] items-center gap-3">
             <div className="min-w-0 flex-1">

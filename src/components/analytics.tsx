@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -113,9 +113,40 @@ export function GoogleTag({ measurementId }: { measurementId: string | null }) {
 function ConsentBanner() {
   const consent = useConsent();
   if (consent !== null) return null;
+  return <ConsentBannerShown />;
+}
+
+/**
+ * The CSS variable the page's own bottom bars sit on (search's Continue bar,
+ * the storefront's booking bar, the vendor tab bar). Without it the banner,
+ * which is on top, covered them, and a first-time visitor couldn't press
+ * Continue until they had answered the cookie question.
+ */
+export const CONSENT_HEIGHT_VAR = "--glam-consent-h";
+
+function ConsentBannerShown() {
+  const banner = useRef<HTMLDivElement>(null);
+
+  // Keep the variable equal to the banner's real height — it wraps to more
+  // lines on a phone, and changes on rotate — and clear it the moment the
+  // banner goes, so the bars drop back to the bottom edge.
+  useEffect(() => {
+    const element = banner.current;
+    if (!element) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty(CONSENT_HEIGHT_VAR, `${element.offsetHeight}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty(CONSENT_HEIGHT_VAR);
+    };
+  }, []);
 
   return (
     <div
+      ref={banner}
       role="region"
       aria-label="Cookie choices"
       className="safe-bottom fixed inset-x-0 bottom-0 z-40 p-3 sm:p-4"

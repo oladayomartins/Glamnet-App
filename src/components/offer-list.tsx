@@ -92,7 +92,7 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
   };
 
   return (
-    <div className={selected ? "pb-28" : undefined}>
+    <div className={selected ? "pb-[calc(7rem+var(--glam-consent-h,0px))]" : undefined}>
       <ul className="space-y-2">
         {offers.map((offer) => {
           const isSelected = offer.providerId === selectedId;
@@ -242,7 +242,7 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
       {/* The choice stays on screen until it is acted on, rather than being
           remembered only by a highlight halfway up a scrolled list. */}
       {selected ? (
-        <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur">
+        <div className="safe-bottom fixed inset-x-0 bottom-[var(--glam-consent-h,0px)] transition-[bottom] duration-[180ms] z-30 border-t border-line bg-surface/95 backdrop-blur">
           <div className="mx-auto flex w-full max-w-[var(--glam-page-max)] items-center justify-between gap-4 px-4 py-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-ink">
