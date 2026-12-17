@@ -82,6 +82,17 @@ function dayParts(date: string) {
  * Every figure on the price card comes back from the server; nothing is
  * summed here beyond the running basket total shown while choosing.
  */
+/**
+ * A gift voucher code typed into the promo box.
+ *
+ * The two live on the same screen once the card step opens, and both take a
+ * short code in capitals. Rather than let a voucher be rejected as an unknown
+ * promo — which reads as "your voucher is no good" — say where it belongs.
+ */
+function looksLikeVoucher(code: string): boolean {
+  return /^\s*GLAM/i.test(code);
+}
+
 export function StorefrontBooking({
   slug,
   providerName,
@@ -851,7 +862,8 @@ export function StorefrontBooking({
                     ) : (
                       <button
                         type="button"
-                        disabled={!promoInput.trim() || !request}
+                        aria-label="Apply promo code"
+                        disabled={!promoInput.trim() || !request || looksLikeVoucher(promoInput)}
                         onClick={() => setAppliedCode(promoInput.trim())}
                         className="min-h-11 rounded-full border border-accent-500 px-4 text-sm font-semibold text-accent-700 transition hover:bg-accent-100/40 disabled:opacity-40"
                       >
@@ -859,6 +871,12 @@ export function StorefrontBooking({
                       </button>
                     )}
                   </div>
+                  {looksLikeVoucher(promoInput) ? (
+                    <p className="mt-1 text-xs text-ink-muted">
+                      That looks like a gift voucher code. Gift vouchers go in their own box, with
+                      your card details at the next step.
+                    </p>
+                  ) : null}
                   {promoNote ? (
                     <p
                       role="status"
