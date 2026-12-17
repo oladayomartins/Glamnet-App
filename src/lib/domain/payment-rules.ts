@@ -60,13 +60,31 @@ export function holdIsDue(appointmentStartAt: Date, now = new Date()): boolean {
   return !needsSavedCard(appointmentStartAt, now);
 }
 
-/** What the customer's card is held for: the invoice, plus tip, less any promo. */
+/**
+ * What the customer's card is held for: the invoice, plus tip, less any promo
+ * and less whatever a gift voucher covered.
+ *
+ * The voucher is passed in rather than read off the booking: it lives in
+ * VoucherRedemption, not on Booking, so that redeeming one needs no DDL on
+ * the busiest table in the database. Callers that have no voucher to account
+ * for leave it out and get exactly what they got before.
+ *
+ * Clamped at zero: a voucher can cover a booking in full, and a negative hold
+ * is not a refund.
+ */
 export function chargeMinorOf(booking: {
   totalInvoicePriceMinor: number;
   tipMinor: number;
   discountMinor: number;
+  voucherMinor?: number;
 }): number {
-  return booking.totalInvoicePriceMinor + booking.tipMinor - booking.discountMinor;
+  return Math.max(
+    0,
+    booking.totalInvoicePriceMinor +
+      booking.tipMinor -
+      booking.discountMinor -
+      (booking.voucherMinor ?? 0),
+  );
 }
 
 /**

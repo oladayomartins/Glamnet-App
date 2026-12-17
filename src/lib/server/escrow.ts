@@ -3,6 +3,7 @@ import type { Booking } from "@prisma/client";
 import { prisma } from "./prisma";
 import { BookingError } from "./booking-service";
 import { HoldGoneError, isUnknownAccountError, paymentGateway, PaymentError } from "./payments";
+import { voucherAppliedToBooking } from "./gift-vouchers";
 import { holdGoneAtRelease, holdSavedCard } from "./payment-flow";
 import { forgetForeignAccount, mustHoldPayout } from "./held-payouts";
 import { CALENDAR_HOLDING_STATUSES } from "./schedules";
@@ -396,7 +397,20 @@ async function moveReleasedMoney(
   booking: Pick<Booking, "id" | "paymentStatus" | "paymentIntentId" | "providerPayoutMinor">,
   providerId: string,
 ): Promise<ReleasedMoney> {
-  if (booking.paymentStatus !== "AUTHORISED" || !booking.paymentIntentId) {
+  if (booking.paymentStatus !== "AUTHORISED") {
+    return { paymentStatus: booking.paymentStatus, transferId: "", payoutHeld: false };
+  }
+  // A gift voucher changes where the vendor's money comes from, not how much
+  // it is. The customer paid GLAMNET when they bought the voucher, so that
+  // part sits in the platform balance with no charge behind it — and a
+  // transfer tied to a charge (source_transaction) may not exceed it, which
+  // a voucher has made smaller than the payout, or removed entirely.
+  //
+  // So with any voucher on the booking the card is captured on its own and
+  // the whole payout goes out of the balance, rather than splitting one
+  // payout across two funding sources.
+  const voucherMinor = await voucherAppliedToBooking(booking.id);
+  if (!booking.paymentIntentId && voucherMinor <= 0) {
     return { paymentStatus: booking.paymentStatus, transferId: "", payoutHeld: false };
   }
   const provider = await prisma.provider.findUniqueOrThrow({ where: { id: providerId } });
@@ -405,13 +419,32 @@ async function moveReleasedMoney(
   // job and the client is still charged: only their share is kept back,
   // and paid the moment they're verified. See lib/server/held-payouts.ts.
   const payoutHeld = mustHoldPayout(provider, gateway.mode);
-  const release = (payoutMinor: number) =>
-    gateway.captureAndTransfer({
+  const destinationAccountId = provider.stripeAccountId || `sim_acct_${providerId}`;
+  const release = async (payoutMinor: number) => {
+    if (voucherMinor <= 0) {
+      return gateway.captureAndTransfer({
+        bookingId: booking.id,
+        paymentIntentId: booking.paymentIntentId,
+        destinationAccountId,
+        payoutMinor,
+      });
+    }
+    // Capture whatever the card was held for, paying nobody from it...
+    if (booking.paymentIntentId) {
+      await gateway.captureAndTransfer({
+        bookingId: booking.id,
+        paymentIntentId: booking.paymentIntentId,
+        destinationAccountId,
+        payoutMinor: 0,
+      });
+    }
+    // ...then pay the vendor in full from the balance.
+    return gateway.transferFromBalance({
       bookingId: booking.id,
-      paymentIntentId: booking.paymentIntentId,
-      destinationAccountId: provider.stripeAccountId || `sim_acct_${providerId}`,
-      payoutMinor,
+      destinationAccountId,
+      amountMinor: payoutMinor,
     });
+  };
   try {
     const { transferId } = await release(payoutHeld ? 0 : booking.providerPayoutMinor);
     return { paymentStatus: "ESCROW_RELEASED", transferId, payoutHeld };

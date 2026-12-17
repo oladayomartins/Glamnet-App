@@ -98,6 +98,20 @@ export interface PaymentGateway {
     destinationAccountId: string;
     amountMinor: number;
   }): Promise<{ transferId: string }>;
+  /**
+   * Pay a vendor from GLAMNET's own Stripe balance, with no charge behind it.
+   *
+   * For a booking a gift voucher covered in full: the customer paid us when
+   * they bought the voucher, so there is no hold to capture and nothing to
+   * tie the transfer to. Every other payout uses source_transaction, which
+   * Stripe will not let exceed its charge — which is exactly why a
+   * voucher-funded payout cannot go through that path.
+   */
+  transferFromBalance(input: {
+    bookingId: string;
+    destinationAccountId: string;
+    amountMinor: number;
+  }): Promise<{ transferId: string }>;
   /** Release an uncaptured hold. A hold that is already cancelled counts as released. */
   void(paymentIntentId: string): Promise<void>;
 
@@ -514,6 +528,30 @@ class StripeGateway implements PaymentGateway {
     return { transferId: transfer.id };
   }
 
+  async transferFromBalance(input: {
+    bookingId: string;
+    destinationAccountId: string;
+    amountMinor: number;
+  }) {
+    if (input.amountMinor <= 0) return { transferId: "" };
+    // No source_transaction: the funds come from the platform balance, where
+    // the voucher purchase settled. Its own idempotency key, so it can never
+    // collide with a charge-backed payout for the same booking.
+    const transfer = await this.call<{ id: string }>(
+      "POST",
+      "/transfers",
+      {
+        amount: input.amountMinor,
+        currency: "gbp",
+        destination: input.destinationAccountId,
+        transfer_group: `booking_${input.bookingId}`,
+        metadata: { bookingId: input.bookingId, fundedBy: "gift_voucher" },
+      },
+      `voucher-transfer-${input.bookingId}`,
+    );
+    return { transferId: transfer.id };
+  }
+
   async transferHeldPayout(input: {
     bookingId: string;
     paymentIntentId: string;
@@ -885,6 +923,10 @@ class SimulatedGateway implements PaymentGateway {
       state: "AUTHORISED" as const,
       failureReason: "",
     };
+  }
+
+  async transferFromBalance(input: { bookingId: string; amountMinor: number }) {
+    return { transferId: input.amountMinor > 0 ? `sim_tr_voucher_${input.bookingId}` : "" };
   }
 
   async refund(input: { bookingId: string }) {

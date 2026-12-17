@@ -12,13 +12,16 @@ const db = vi.hoisted(() => {
     provider: { findUniqueOrThrow: vi.fn() },
     bookingStatusEvent: { create: vi.fn() },
     notification: { create: vi.fn(), createMany: vi.fn() },
+    // Releasing now asks whether a gift voucher paid for the booking, since
+    // that decides where the vendor's money comes from. No voucher by default.
+    voucherRedemption: { findUnique: vi.fn().mockResolvedValue(null) },
     $transaction: vi.fn(),
   };
   db.$transaction.mockImplementation((run: (tx: typeof db) => unknown) => run(db));
   return db;
 });
 
-const gateway = vi.hoisted(() => ({ mode: "stripe", captureAndTransfer: vi.fn() }));
+const gateway = vi.hoisted(() => ({ mode: "stripe", captureAndTransfer: vi.fn(), transferFromBalance: vi.fn() }));
 
 vi.mock("@/lib/server/prisma", () => ({ prisma: db }));
 const holdGoneAtRelease = vi.hoisted(() => vi.fn());
