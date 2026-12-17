@@ -248,7 +248,10 @@ export async function retryPayment(
   if (!booking || booking.customerId !== customerId) {
     throw new BookingError("Booking not found.", "NOT_FOUND", 404);
   }
-  if (!LIVE_STATUSES.includes(booking.status) || booking.status === "COMPLETED") {
+  // A finished job takes a card only when its hold was found gone at release
+  // (holdGoneAtRelease): the work is done and still has to be paid for.
+  const finishedAwaitingCard = booking.status === "COMPLETED" && booking.paymentStatus === "AUTHORISATION_FAILED";
+  if (!LIVE_STATUSES.includes(booking.status) || (booking.status === "COMPLETED" && !finishedAwaitingCard)) {
     throw new BookingError("This booking can no longer take a card.", "INVALID_TRANSITION", 409);
   }
   if (booking.paymentStatus !== "AUTHORISATION_FAILED" && booking.paymentStatus !== "PENDING_AUTHORISATION") {
@@ -603,6 +606,86 @@ export async function markHoldFailed(
       cta: "Update my card",
     });
   }
+}
+
+/**
+ * A finished job's card hold turned out to be gone when its payment was
+ * released (Stripe drops a hold after about seven days). The job is done, so
+ * nothing is cancelled: the customer is asked to add a card, which places a
+ * fresh hold, and the PIN or the automatic release then works as normal. The
+ * team is told too, since a customer who never does leaves a vendor unpaid.
+ *
+ * Guarded on the payment still reading AUTHORISED, so a second caller (the
+ * hourly release finding the same thing) changes and notifies nothing.
+ */
+export async function holdGoneAtRelease(bookingId: string): Promise<void> {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    include: { customer: true, provider: { select: { name: true } } },
+  });
+  if (!booking) return;
+  const claimed = await prisma.booking.updateMany({
+    where: { id: bookingId, paymentStatus: "AUTHORISED" },
+    data: {
+      paymentStatus: "AUTHORISATION_FAILED",
+      paymentFailureReason: "The hold on your card expired before the payment was released.",
+    },
+  });
+  if (claimed.count === 0) return;
+
+  await prisma.$transaction([
+    prisma.bookingStatusEvent.create({
+      data: {
+        bookingId,
+        fromStatus: booking.status,
+        toStatus: booking.status,
+        actor: "SYSTEM",
+        note: "Card hold had expired when payment was released; customer asked to add a card.",
+      },
+    }),
+    prisma.notification.createMany({
+      data: [
+        {
+          bookingId,
+          audience: "CUSTOMER",
+          channel: "PUSH",
+          bookingType: booking.bookingType,
+          title: "Please add a card to pay for your appointment",
+          body: "The hold on your card expired before your payment went through. Open your booking to add a card.",
+        },
+        {
+          bookingId,
+          audience: "PROVIDER",
+          channel: "PUSH",
+          bookingType: booking.bookingType,
+          title: "Waiting on your client's card",
+          body: "Your client's card hold expired before payment was released. We've asked them to add a card; you'll be paid once they do.",
+        },
+        {
+          bookingId,
+          audience: "ADMIN",
+          channel: "IN_APP",
+          bookingType: booking.bookingType,
+          title: "Card hold expired on a finished job",
+          body: `${formatMoney(chargeMinorOf(booking))} for ${booking.provider?.name ?? "a vendor"} couldn't be taken: the hold had expired. The customer has been asked to add a card. Follow up if they don't.`,
+        },
+      ],
+    }),
+  ]);
+
+  await deliverBookingNotice({
+    to: booking.customer.email,
+    name: booking.customer.name.split(/\s+/)[0] || booking.customer.name,
+    bookingId,
+    subject: "Action needed: pay for your GLAMNET appointment",
+    heading: "Please add a card",
+    lead: "The hold on your card expired before the payment for your appointment went through, so nothing has been charged yet. Add a card so your vendor can be paid.",
+    facts: [
+      ["Appointment", formatAppointment(booking.appointmentStartAt)],
+      ["Amount", formatMoney(chargeMinorOf(booking))],
+    ],
+    cta: "Add a card",
+  }).catch((error) => console.error(`holdGoneAtRelease: email for booking ${bookingId}`, error));
 }
 
 /**

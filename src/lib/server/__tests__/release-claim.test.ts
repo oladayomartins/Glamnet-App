@@ -21,20 +21,23 @@ const db = vi.hoisted(() => {
 const gateway = vi.hoisted(() => ({ mode: "stripe", captureAndTransfer: vi.fn() }));
 
 vi.mock("@/lib/server/prisma", () => ({ prisma: db }));
-vi.mock("@/lib/server/payment-flow", () => ({ holdSavedCard: vi.fn() }));
+const holdGoneAtRelease = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/server/payment-flow", () => ({ holdSavedCard: vi.fn(), holdGoneAtRelease }));
 const forgetForeignAccount = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/server/held-payouts", () => ({ mustHoldPayout: () => false, forgetForeignAccount }));
 vi.mock("@/lib/server/payments", () => {
   class PaymentError extends Error {}
+  class HoldGoneError extends PaymentError {}
   return {
     paymentGateway: () => gateway,
     PaymentError,
+    HoldGoneError,
     isUnknownAccountError: (error: unknown) => error instanceof PaymentError && /no such destination/i.test(String((error as Error).message)),
   };
 });
 
-const { releaseWithPin, finishInterruptedReleases } = await import("@/lib/server/escrow");
-const { PaymentError } = await import("@/lib/server/payments");
+const { releaseWithPin, finishInterruptedReleases, autoReleaseUnclaimedPayouts } = await import("@/lib/server/escrow");
+const { PaymentError, HoldGoneError } = await import("@/lib/server/payments");
 
 const booking = {
   id: "b1",
@@ -116,6 +119,48 @@ describe("releasing to a vendor account Stripe doesn't recognise", () => {
       where: { id: "b1" },
       data: { paymentStatus: "ESCROW_RELEASED", transferId: "", payoutHeld: true },
     });
+  });
+});
+
+describe("a card hold that has expired by release time", () => {
+  it("hands the PIN job back, asks the client for a card, and tells the vendor why", async () => {
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+    gateway.captureAndTransfer.mockRejectedValueOnce(new HoldGoneError("gone"));
+
+    await expect(releaseWithPin("b1", "p1", "4821")).rejects.toMatchObject({
+      status: 402,
+      message: expect.stringMatching(/hold expired/),
+    });
+
+    const rollback = db.booking.updateMany.mock.calls.at(-1)![0];
+    expect(rollback.data).toMatchObject({ status: "COMPLETED", completionPin: "4821" });
+    expect(holdGoneAtRelease).toHaveBeenCalledWith("b1");
+  });
+
+  it("makes the automatic release wait for the new card rather than fail every hour", async () => {
+    const due = { ...booking, appointmentStartAt: new Date("2026-12-01T10:00:00Z"), appointmentEndAt: new Date("2026-12-01T11:00:00Z") };
+    db.booking.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([due]);
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+    gateway.captureAndTransfer.mockRejectedValueOnce(new HoldGoneError("gone"));
+
+    const result = await autoReleaseUnclaimedPayouts(new Date("2026-12-16T12:00:00Z"));
+
+    expect(result).toEqual({ released: 0, failed: 1 });
+    expect(holdGoneAtRelease).toHaveBeenCalledWith("b1");
+    expect(db.booking.updateMany.mock.calls.at(-1)![0].data).toMatchObject({ status: "COMPLETED", settlementStatus: "OPEN" });
+  });
+
+  it("puts an interrupted release back to waiting for payment", async () => {
+    db.booking.findMany.mockResolvedValue([{ ...booking, status: "PAYMENT_RELEASED" }]);
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+    gateway.captureAndTransfer.mockRejectedValueOnce(new HoldGoneError("gone"));
+
+    await expect(finishInterruptedReleases(new Date("2026-12-16T12:00:00Z"))).resolves.toBe(0);
+
+    expect(db.booking.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: "COMPLETED", settlementStatus: "OPEN" }) }),
+    );
+    expect(holdGoneAtRelease).toHaveBeenCalledWith("b1");
   });
 });
 
