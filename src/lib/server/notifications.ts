@@ -100,18 +100,25 @@ export async function deliverBookingConfirmedEmail(input: {
   appointmentStartAt: Date;
   sector: string;
   totalInvoicePriceMinor: number;
+  /** How the payment is held, if not a plain card hold. */
+  paymentNote?: string;
 }): Promise<void> {
   try {
     await sendEmail({
       to: input.customerEmail,
-      ...customerBookingConfirmedEmail(input.customerName, input.providerName, {
-        isEmergency: input.isEmergency,
-        serviceNames: input.serviceNames,
-        appointmentLabel: formatAppointment(input.appointmentStartAt),
-        amountLabel: formatMoney(input.totalInvoicePriceMinor),
-        sector: input.sector,
-        url: bookingUrl(`/bookings/${input.bookingId}`),
-      }),
+      ...customerBookingConfirmedEmail(
+        input.customerName,
+        input.providerName,
+        {
+          isEmergency: input.isEmergency,
+          serviceNames: input.serviceNames,
+          appointmentLabel: formatAppointment(input.appointmentStartAt),
+          amountLabel: formatMoney(input.totalInvoicePriceMinor),
+          sector: input.sector,
+          url: bookingUrl(`/bookings/${input.bookingId}`),
+        },
+        input.paymentNote,
+      ),
     });
   } catch (cause) {
     console.error("[notifications] confirmation email failed:", cause);

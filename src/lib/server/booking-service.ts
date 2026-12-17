@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { getActiveEmergencyConfig } from "./emergency-config";
-import { loadCandidates } from "./schedules";
+import { CALENDAR_HOLDING_STATUSES, loadCandidates } from "./schedules";
 import {
   basketDurationMinutes,
   classifyBooking,
@@ -412,6 +412,18 @@ export async function acceptBooking(
       );
     }
 
+    // The same per-vendor lock storefront checkout and reschedule take, so a
+    // storefront booking and this acceptance can't both claim the same time.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${providerId}))`;
+
+    const vendor = await tx.provider.findUnique({
+      where: { id: providerId },
+      select: { approvalStatus: true, isAcceptingWork: true },
+    });
+    if (!vendor || vendor.approvalStatus !== "APPROVED" || !vendor.isAcceptingWork) {
+      throw new BookingError("You can't take new jobs right now.", "NOT_INVITED", 403);
+    }
+
     const booking = await tx.booking.findUnique({ where: { id: bookingId } });
     if (!booking) throw new BookingError("Booking not found.", "NOT_FOUND", 404);
 
@@ -421,19 +433,7 @@ export async function acceptBooking(
       where: {
         providerId,
         id: { not: bookingId },
-        status: {
-          in: [
-            "ACCEPTED",
-            "CONFIRMED",
-            "ADDRESS_UNLOCKED",
-            "PROVIDER_EN_ROUTE",
-            "ARRIVED",
-            "IN_PROGRESS",
-            "COMPLETED",
-            "REVIEWED",
-            "PAYMENT_RELEASED",
-          ],
-        },
+        status: { in: [...CALENDAR_HOLDING_STATUSES] },
         appointmentStartAt: { lt: booking.reservedUntilAt },
         reservedUntilAt: { gt: booking.appointmentStartAt },
       },
@@ -446,10 +446,12 @@ export async function acceptBooking(
       );
     }
 
-    // The guard that makes concurrent acceptance safe.
+    // The guard that makes concurrent acceptance safe. The card was secured
+    // before the request went out, so taking the job confirms it: the same
+    // state a storefront booking reaches once its card is in place.
     const claimed = await tx.booking.updateMany({
       where: { id: bookingId, status: "BROADCAST", providerId: null },
-      data: { status: "ACCEPTED", providerId },
+      data: { status: "CONFIRMED", providerId },
     });
     if (claimed.count === 0) {
       throw new BookingError(
@@ -465,19 +467,7 @@ export async function acceptBooking(
         customerId: booking.customerId,
         providerId,
         id: { not: bookingId },
-        status: {
-          in: [
-            "ACCEPTED",
-            "CONFIRMED",
-            "ADDRESS_UNLOCKED",
-            "PROVIDER_EN_ROUTE",
-            "ARRIVED",
-            "IN_PROGRESS",
-            "COMPLETED",
-            "PAYMENT_RELEASED",
-            "REVIEWED",
-          ],
-        },
+        status: { in: [...CALENDAR_HOLDING_STATUSES] },
       },
       select: { id: true },
     });
@@ -515,7 +505,7 @@ export async function acceptBooking(
       data: {
         bookingId,
         fromStatus: "BROADCAST",
-        toStatus: "ACCEPTED",
+        toStatus: "CONFIRMED",
         actor: "PROVIDER",
         note: `Calendar reserved until ${booking.reservedUntilAt.toISOString()}.`,
       },

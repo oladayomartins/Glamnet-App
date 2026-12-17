@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { confirmPayment } from "@/lib/server/payment-flow";
 import { prisma } from "@/lib/server/prisma";
 import { requireUser } from "@/lib/auth/session";
-import { BookingTypeTag, Card, SectionTitle, LifecycleChip } from "@/components/ui";
+import { BookingTypeTag, Card, SectionTitle, LifecycleChip, lifecycleLabel } from "@/components/ui";
+import { HOLD_LEAD_DAYS } from "@/lib/domain/payment-rules";
 import {
   formatCustomerDayTime,
   formatCustomerTime,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/format";
 import { BOOKING_STATUSES, PREMISES_SKIPPED_STATUSES } from "@/lib/domain/types";
 import {
+  AUTO_RELEASE_HOURS,
   autoReleaseAt,
   canDispute,
   canDisputeService,
@@ -121,8 +123,13 @@ export default async function BookingPage({
   }
 
   const atPremises = booking.serviceLocation === "VENDOR_PREMISES";
+  // Requested and Broadcast are steps of the anyone-free request only: a
+  // booking made with a chosen vendor starts at Booked, and showing it
+  // "passing" a broadcast would tell the customer it went out to others.
   const steps = BOOKING_STATUSES.filter(
-    (status) => !atPremises || !PREMISES_SKIPPED_STATUSES.includes(status),
+    (status) =>
+      (!atPremises || !PREMISES_SKIPPED_STATUSES.includes(status)) &&
+      (booking.source === "BROADCAST" || (status !== "REQUESTED" && status !== "BROADCAST")),
   );
   const reachedIndex = steps.indexOf(booking.status as (typeof steps)[number]);
   const now = new Date();
@@ -393,7 +400,7 @@ export default async function BookingPage({
             </div>
           </dl>
           <p className="mt-3 text-xs text-ink-muted">
-            {PAYMENT_LABELS[booking.paymentStatus] ?? booking.paymentStatus}
+            {paymentLabel(booking.paymentStatus, booking.holdMethod, isTheProvider)}
             {paymentGateway().mode === "simulated" && booking.paymentStatus !== "NOT_STARTED"
               ? " · test mode, no card was charged"
               : ""}
@@ -681,7 +688,7 @@ export default async function BookingPage({
                   <span
                     className={`text-sm ${reached ? "text-ink" : "text-ink-muted/60"}`}
                   >
-                    {status.replaceAll("_", " ").toLowerCase()}
+                    {lifecycleLabel(status).toLowerCase()}
                   </span>
                 )}
               </li>
@@ -694,16 +701,42 @@ export default async function BookingPage({
 }
 
 const PAYMENT_LABELS: Record<string, string> = {
-  NOT_STARTED: "No card hold on this booking",
+  NOT_STARTED: "No payment on this booking yet",
   PENDING_AUTHORISATION: "Waiting for your card to be authorised",
-  AUTHORISED: "Held on your card — released by your PIN after the appointment",
+  AUTHORISED: `Held on your card, not taken — released to your vendor by your PIN after the appointment, or automatically ${AUTO_RELEASE_HOURS} hours after it unless you report a problem`,
   ESCROW_RELEASED: "Paid to your vendor",
   VOIDED: "Card hold released — nothing was charged",
-  CARD_SAVED: "Card saved — we'll hold the amount five days before your appointment",
+  CARD_SAVED: `Card saved, not charged — we'll hold the amount ${HOLD_LEAD_DAYS} days before your appointment`,
   AUTHORISATION_FAILED: "We couldn't hold your card — please update it",
   REFUNDED: "Refunded to your card",
   PARTIALLY_REFUNDED: "Partly refunded to your card",
 };
+
+/** The same states, for the vendor: it is the client's card, and their payout. */
+const VENDOR_PAYMENT_LABELS: Record<string, string> = {
+  NOT_STARTED: "No payment from the client yet",
+  PENDING_AUTHORISATION: "Waiting for the client's card",
+  AUTHORISED: "Client's payment held by GLAMNET — released to you when they give you their PIN",
+  ESCROW_RELEASED: "Paid out to you",
+  VOIDED: "Client's hold released — nothing was charged",
+  CARD_SAVED: `Client's card saved — held ${HOLD_LEAD_DAYS} days before the appointment`,
+  AUTHORISATION_FAILED: "The client's card couldn't be held — we've asked them to update it",
+  REFUNDED: "Refunded to the client",
+  PARTIALLY_REFUNDED: "Partly refunded to the client",
+};
+
+/** A Klarna payment is approved by Klarna, not held on a card. */
+const KLARNA_PAYMENT_LABELS: Record<string, string> = {
+  AUTHORISED: `Approved by Klarna, not taken — released to your vendor by your PIN after the appointment, or automatically ${AUTO_RELEASE_HOURS} hours after it unless you report a problem`,
+  VOIDED: "Klarna payment cancelled — nothing was charged",
+  REFUNDED: "Refunded through Klarna",
+  PARTIALLY_REFUNDED: "Partly refunded through Klarna",
+};
+
+function paymentLabel(paymentStatus: string, holdMethod: string, forVendor: boolean): string {
+  const klarna = !forVendor && holdMethod === "klarna" ? KLARNA_PAYMENT_LABELS[paymentStatus] : undefined;
+  return klarna ?? (forVendor ? VENDOR_PAYMENT_LABELS : PAYMENT_LABELS)[paymentStatus] ?? paymentStatus;
+}
 
 const SOURCE_LABELS: Record<string, string> = {
   BROADCAST: "Request broadcast",

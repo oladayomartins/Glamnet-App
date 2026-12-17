@@ -56,6 +56,13 @@ export async function hasPriorBooking(
 }
 
 /**
+ * Payment states a completed job can be released from: a live hold (or a
+ * gift voucher covering it all, which is recorded the same way), or a saved
+ * card that is held at the moment of release.
+ */
+const RELEASABLE_PAYMENT_STATUSES = new Set(["AUTHORISED", "CARD_SAVED"]);
+
+/**
  * Release the card hold on a cancelled booking. Never throws: the
  * cancellation stands either way, and an uncaptured hold lapses on its own.
  * A card only saved for later has nothing to release; it is simply not used.
@@ -268,6 +275,16 @@ export async function releaseWithPin(
       "The client's card isn't secured yet. We've asked them to update it; the PIN will work once they have.",
       "INVALID_TRANSITION",
       402,
+    );
+  }
+  // Nothing to release: no card was ever taken, or its hold has been let go
+  // or refunded. Closing the job anyway would mark the vendor paid with no
+  // money behind it.
+  if (!RELEASABLE_PAYMENT_STATUSES.has(booking.paymentStatus)) {
+    throw new BookingError(
+      "There's no payment on this booking to release. Please contact GLAMNET support.",
+      "INVALID_TRANSITION",
+      409,
     );
   }
 
@@ -614,15 +631,43 @@ export async function fileDispute(
         note: `${reason.trim().slice(0, 1_000)}${photos.length > 0 ? ` (${photos.length} photo${photos.length === 1 ? "" : "s"} attached)` : ""}`,
       },
     });
-    await tx.notification.create({
-      data: {
-        bookingId,
-        audience: "ADMIN",
-        channel: "IN_APP",
-        bookingType: booking.bookingType,
-        title: aboutFee ? "Cancellation fee disputed" : "Service dispute filed",
-        body: reason.trim().slice(0, 300),
-      },
+    await tx.notification.createMany({
+      data: [
+        {
+          bookingId,
+          audience: "ADMIN",
+          channel: "IN_APP",
+          bookingType: booking.bookingType,
+          title: aboutFee ? "Cancellation fee disputed" : "Service dispute filed",
+          body: reason.trim().slice(0, 300),
+        },
+        // Both sides hear that the money is now frozen while GLAMNET looks
+        // at it: the customer that their report arrived, the vendor why their
+        // payout hasn't come and that nobody will be paid until it's ruled on.
+        {
+          bookingId,
+          audience: "CUSTOMER",
+          channel: "PUSH",
+          bookingType: booking.bookingType,
+          title: "We've received your report",
+          body: aboutFee
+            ? "The fee is on hold while the GLAMNET team looks into it. We'll let you know the outcome."
+            : "Your payment stays held, and isn't released to the vendor, while the GLAMNET team looks into it.",
+        },
+        ...(booking.providerId
+          ? [
+              {
+                bookingId,
+                audience: "PROVIDER",
+                providerId: booking.providerId,
+                channel: "PUSH",
+                bookingType: booking.bookingType,
+                title: aboutFee ? "A client disputed the cancellation fee" : "A client reported a problem with a job",
+                body: "The payment is on hold while the GLAMNET team reviews it. We may contact you for your side.",
+              },
+            ]
+          : []),
+      ],
     });
     return tx.booking.findUniqueOrThrow({ where: { id: bookingId } });
   });
@@ -693,9 +738,7 @@ async function autoRelease(candidate: Booking, now: Date): Promise<boolean> {
     if (!(await holdSavedCard(booking.id, now))) return false;
     booking = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
   }
-  if (["NOT_STARTED", "PENDING_AUTHORISATION", "AUTHORISATION_FAILED"].includes(booking.paymentStatus)) {
-    return false;
-  }
+  if (!RELEASABLE_PAYMENT_STATUSES.has(booking.paymentStatus)) return false;
   if (!booking.providerId) return false;
 
   // Claimed before any money moves, as with the PIN (see releaseWithPin): a

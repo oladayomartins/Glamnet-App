@@ -5,6 +5,10 @@ import { deliverBookingNotice, formatAppointment } from "../notifications";
 import { disputedAmountsOf } from "@/lib/domain/payment-rules";
 import { formatMoney } from "@/lib/domain/pricing";
 import { AdminError, audit } from "./core";
+import { CALENDAR_HOLDING_STATUSES } from "../schedules";
+import { ratesForBooking } from "../fee-config";
+import { settlementFields } from "../booking-service";
+import { decideCommission } from "@/lib/domain/settlement";
 
 /**
  * What an admin can do to a booking outside a dispute: give money back, and
@@ -14,8 +18,6 @@ import { AdminError, audit } from "./core";
 
 /** Statuses a booking can be moved to another vendor from: booked, not begun. */
 export const REASSIGNABLE = ["ACCEPTED", "CONFIRMED", "ADDRESS_UNLOCKED"];
-/** Statuses that hold a vendor's time. */
-const BUSY = ["ACCEPTED", "CONFIRMED", "ADDRESS_UNLOCKED", "PROVIDER_EN_ROUTE", "ARRIVED", "IN_PROGRESS"];
 
 const firstName = (name: string) => name.split(/\s+/)[0] || name;
 
@@ -216,9 +218,14 @@ export async function reassignCandidates(bookingId: string) {
       isAcceptingWork: true,
       ...(booking.providerId ? { id: { not: booking.providerId } } : {}),
       AND: serviceIds.map((serviceId) => ({ services: { some: { serviceId } } })),
+      // The new vendor has to be able to work where the job is: travel to the
+      // client for a home visit, or have premises for a visit to them.
+      ...(booking.serviceLocation === "VENDOR_PREMISES"
+        ? { workspaceType: { not: "MOBILE" } }
+        : { travelsToClients: true }),
       bookings: {
         none: {
-          status: { in: BUSY },
+          status: { in: [...CALENDAR_HOLDING_STATUSES] },
           appointmentStartAt: { lt: booking.reservedUntilAt },
           reservedUntilAt: { gt: booking.appointmentStartAt },
         },
@@ -269,10 +276,61 @@ export async function reassignBooking(actorEmail: string, bookingId: string, raw
   const nextVendor = await prisma.provider.findUniqueOrThrow({ where: { id: next.id }, select: { id: true, name: true, email: true } });
   const when = formatAppointment(booking.appointmentStartAt);
 
+  const rates = await ratesForBooking(booking.feeConfigId);
+
   await prisma.$transaction(async (tx) => {
+    // The per-vendor lock storefront checkout and acceptance take, then the
+    // calendar checked again under it, so the new vendor can't be handed a
+    // job for a time a client has just booked with them.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${nextVendor.id}))`;
+    const clash = await tx.booking.findFirst({
+      where: {
+        providerId: nextVendor.id,
+        id: { not: bookingId },
+        status: { in: [...CALENDAR_HOLDING_STATUSES] },
+        appointmentStartAt: { lt: booking.reservedUntilAt },
+        reservedUntilAt: { gt: booking.appointmentStartAt },
+      },
+      select: { id: true },
+    });
+    if (clash) throw new AdminError(`${nextVendor.name} has just been booked at that time.`, 409);
+
+    // The payout terms were worked out for the old vendor: a direct-link
+    // booking paid them at the repeat rate. GLAMNET found the new vendor
+    // this client, so it is a discovery booking for them unless the client
+    // has booked them before. The customer's price is unchanged.
+    const prior = await tx.booking.findFirst({
+      where: {
+        customerId: booking.customerId,
+        providerId: nextVendor.id,
+        id: { not: bookingId },
+        status: { in: [...CALENDAR_HOLDING_STATUSES] },
+      },
+      select: { id: true },
+    });
+    const settlement = settlementFields(
+      {
+        totalMinor: booking.totalInvoicePriceMinor,
+        subtotalMinor: booking.subtotalMinor,
+        emergencySurchargeMinor: booking.emergencySurchargeMinor,
+        otherSurchargesMinor: booking.otherSurchargesMinor,
+        trustFeeMinor: booking.trustFeeMinor,
+      },
+      decideCommission({ source: "MARKETPLACE", hasPriorBooking: prior !== null }, rates),
+      booking.tipMinor,
+      booking.discountMinor,
+    );
+
     const moved = await tx.booking.updateMany({
       where: { id: bookingId, status: booking.status, providerId: booking.providerId },
-      data: { providerId: nextVendor.id },
+      data: {
+        providerId: nextVendor.id,
+        ...settlement,
+        // A new time the old vendor proposed is theirs, not the new vendor's.
+        rescheduleStartAt: null,
+        rescheduleBy: "",
+        rescheduleRequestedAt: null,
+      },
     });
     if (moved.count === 0) throw new AdminError("This booking has just changed. Refresh and try again.");
     await tx.bookingStatusEvent.create({

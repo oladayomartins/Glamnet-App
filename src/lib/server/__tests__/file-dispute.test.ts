@@ -11,7 +11,7 @@ const db = vi.hoisted(() => {
     booking: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), updateMany: vi.fn() },
     bookingDisputePhoto: { createMany: vi.fn() },
     bookingStatusEvent: { create: vi.fn() },
-    notification: { create: vi.fn() },
+    notification: { create: vi.fn(), createMany: vi.fn() },
     $transaction: vi.fn(),
   };
   db.$transaction.mockImplementation((run: (tx: typeof db) => unknown) => run(db));
@@ -32,6 +32,7 @@ const { fileDispute } = await import("@/lib/server/escrow");
 const job = {
   id: "b1",
   customerId: "c1",
+  providerId: "p1",
   status: "COMPLETED",
   settlementStatus: "OPEN",
   appointmentStartAt: new Date("2026-12-01T10:00:00Z"),
@@ -65,6 +66,13 @@ describe("fileDispute", () => {
     expect(db.bookingDisputePhoto.createMany).toHaveBeenCalledWith({
       data: [{ bookingId: "b1", url: photo.url, fileId: "f1", position: 0 }],
     });
+  });
+
+  it("tells the customer and the vendor that the payment is on hold", async () => {
+    await fileDispute("b1", "c1", "Half the braids were left undone", [photo], inTime);
+    const sent = db.notification.createMany.mock.calls.at(-1)?.[0].data as Array<{ audience: string; providerId?: string }>;
+    expect(sent.map((row) => row.audience)).toEqual(["ADMIN", "CUSTOMER", "PROVIDER"]);
+    expect(sent[2].providerId).toBe("p1");
   });
 
   it("refuses a service dispute without photos", async () => {

@@ -1,5 +1,6 @@
 import webpush from "web-push";
 import { prisma } from "./prisma";
+import { MESSAGE_TITLE_PREFIX } from "@/lib/domain/messaging";
 
 /**
  * Web Push: notifications on a locked phone or a closed laptop.
@@ -112,12 +113,17 @@ export async function pushForNotifications(ids: string[]): Promise<void> {
     : [];
 
   for (const row of rows) {
-    const urgent = row.bookingType === "EMERGENCY";
+    // Chat has its own tag, so a message never replaces a booking alert on
+    // the phone (a customer's "your checkout PIN is ready", say), and is never
+    // sent as urgent: an urgent push expires in minutes, which would drop a
+    // message to anyone briefly offline.
+    const isMessage = row.title.startsWith(MESSAGE_TITLE_PREFIX);
+    const urgent = row.bookingType === "EMERGENCY" && !isMessage;
     const payload = (url: string): PushPayload => ({
       title: row.title,
       body: row.body,
       url,
-      tag: `${row.audience.toLowerCase()}-${row.bookingId}`,
+      tag: `${row.audience.toLowerCase()}-${isMessage ? "msg-" : ""}${row.bookingId}`,
       urgent,
     });
     if (row.audience === "CUSTOMER" && row.booking.customer.appUserId) {
@@ -126,7 +132,7 @@ export async function pushForNotifications(ids: string[]): Promise<void> {
       const user = providerUser.get(row.providerId);
       // A broadcast is answered from the dashboard; anything else about a
       // vendor's own job opens that job.
-      const url = /request/i.test(row.title) ? "/provider" : `/bookings/${row.bookingId}`;
+      const url = !isMessage && /request/i.test(row.title) ? "/provider" : `/bookings/${row.bookingId}`;
       if (user) await pushToUsers([user], payload(url));
     } else if (row.audience === "ADMIN") {
       await pushToUsers(admins, payload(`/admin/bookings/${row.bookingId}`));

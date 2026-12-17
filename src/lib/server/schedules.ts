@@ -58,6 +58,10 @@ export async function loadCandidates(
     where: {
       isAcceptingWork: true,
       approvalStatus: "APPROVED",
+      // A broadcast is always a visit to the customer's address, so a vendor
+      // who only works from their own premises is never sent one (the
+      // storefront refuses that booking for the same reason).
+      travelsToClients: true,
       ...(box
         ? {
             OR: [

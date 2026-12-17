@@ -3,7 +3,7 @@ import { prisma } from "./prisma";
 import { paymentGateway, PaymentError } from "./payments";
 import { BookingError, servedCustomer, settlementFields } from "./booking-service";
 import { loadCandidates } from "./schedules";
-import { deliverBookingNotice, deliverBroadcastEmails, formatAppointment } from "./notifications";
+import { deliverBookingConfirmedEmail, deliverBookingNotice, deliverBroadcastEmails, formatAppointment } from "./notifications";
 import { selectBroadcastTargets } from "@/lib/domain/matching";
 import { addMinutes } from "@/lib/domain/availability";
 import { BROADCAST_ACCEPTANCE_WINDOW_MINUTES } from "@/lib/domain/constants";
@@ -347,14 +347,79 @@ export async function securePayment(
           },
         ],
       });
-      return { booking: await tx.booking.findUniqueOrThrow({ where: { id: bookingId } }), broadcast: false };
+      return {
+        booking: await tx.booking.findUniqueOrThrow({ where: { id: bookingId } }),
+        broadcast: false,
+        confirmed: true,
+      };
     }
 
-    return { booking, broadcast: booking.status === "REQUESTED" };
+    return { booking, broadcast: booking.status === "REQUESTED", confirmed: false };
   });
 
   if (result.broadcast) await dispatchBroadcast(bookingId, now);
+  if (result.confirmed) await emailStorefrontConfirmation(bookingId, update.paymentStatus);
   return result.booking;
+}
+
+/**
+ * The marketplace booking's receipt, for both sides: the customer is told
+ * how their money is held and released, the vendor that they have a new,
+ * paid-for booking. Push alone missed anyone without notifications on.
+ * Never throws: the booking is confirmed either way.
+ */
+async function emailStorefrontConfirmation(bookingId: string, paymentStatus: "AUTHORISED" | "CARD_SAVED") {
+  try {
+    const booking = await prisma.booking.findUniqueOrThrow({
+      where: { id: bookingId },
+      include: {
+        items: { select: { name: true } },
+        customer: { select: { name: true, email: true } },
+        provider: { select: { name: true, email: true } },
+      },
+    });
+    const vendorName = booking.provider?.name ?? "Your vendor";
+    const serviceNames = booking.items.map((item) => item.name);
+    const paymentNote =
+      paymentStatus === "CARD_SAVED"
+        ? "Your card is saved, not charged. We'll place a hold on it a few days before your appointment."
+        : booking.holdMethod === "klarna"
+          ? "Klarna has approved your payment, and GLAMNET holds it for you."
+          : undefined;
+    await Promise.all([
+      deliverBookingConfirmedEmail({
+        bookingId,
+        customerName: booking.customer.name.split(/\s+/)[0] || booking.customer.name,
+        customerEmail: booking.customer.email,
+        providerName: vendorName,
+        isEmergency: booking.bookingType === "EMERGENCY",
+        serviceNames,
+        appointmentStartAt: booking.appointmentStartAt,
+        sector: booking.sector,
+        totalInvoicePriceMinor: booking.totalInvoicePriceMinor,
+        paymentNote,
+      }),
+      booking.provider
+        ? deliverBookingNotice({
+            to: booking.provider.email,
+            name: booking.provider.name.split(/\s+/)[0] || booking.provider.name,
+            bookingId,
+            path: `/bookings/${bookingId}`,
+            subject: `New GLAMNET booking — ${formatAppointment(booking.appointmentStartAt)}`,
+            heading: "You have a new booking",
+            lead: "A client has booked you and their payment is secured with GLAMNET. When the job is done, mark it complete with your photos and ask the client for their 4-digit PIN to release your payout.",
+            facts: [
+              ["Service", serviceNames.join(", ")],
+              ["When", formatAppointment(booking.appointmentStartAt)],
+              ["You'll earn", formatMoney(booking.providerEarningsMinor)],
+            ],
+            cta: "View booking",
+          })
+        : Promise.resolve(),
+    ]);
+  } catch (error) {
+    console.error("[payments] confirmation emails failed", bookingId, error);
+  }
 }
 
 /**
@@ -573,6 +638,18 @@ export async function holdSavedCard(bookingId: string, now = new Date()): Promis
     });
     await prisma.bookingStatusEvent.create({
       data: { bookingId, fromStatus: booking.status, toStatus: booking.status, actor: "SYSTEM", note: "Saved card held for the appointment." },
+    });
+    // The hold shows on the customer's bank app as a pending payment days
+    // after they booked; say what it is before they wonder.
+    await prisma.notification.create({
+      data: {
+        bookingId,
+        audience: "CUSTOMER",
+        channel: "PUSH",
+        bookingType: booking.bookingType,
+        title: "Your appointment's payment is now held",
+        body: `We've placed a hold of ${formatMoney(chargeMinor)} on your saved card. It's only taken once your appointment is done and you're happy.`,
+      },
     });
     return true;
   }

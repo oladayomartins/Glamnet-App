@@ -214,6 +214,13 @@ REQUESTED → BROADCAST → ACCEPTED → CONFIRMED → ADDRESS_UNLOCKED
 → REVIEWED
 ```
 
+A storefront booking is created at `ACCEPTED` (its vendor chosen, its card
+not yet in place) and moves to `CONFIRMED` once the card is secured. A
+broadcast is only sent once its card is secured, so a vendor accepting it
+moves it straight from `BROADCAST` to `CONFIRMED`. `REQUESTED`, `BROADCAST`
+and `ACCEPTED` are set only by checkout and acceptance, never through the
+status endpoint, and no job moves forward without a secured payment.
+
 Transitions are strictly linear — no skipping, no going backwards — with two
 escapes: a booking may be `CANCELLED` any time before the provider arrives, and
 `DISPUTED` after the work is done (for 24 hours after payment release). A

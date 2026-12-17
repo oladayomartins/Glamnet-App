@@ -196,31 +196,38 @@ export function providerBroadcastEmail(
   return { subject, html, text };
 }
 
-/** Customer confirmation — sent the moment a vendor claims the booking. */
+/**
+ * Customer confirmation — sent once the booking has a vendor and its payment
+ * is secured: a storefront booking when the card is in place, a broadcast
+ * when a vendor takes it. It says how the money is held and how it is
+ * released, because that is the promise the marketplace makes.
+ */
 export function customerBookingConfirmedEmail(
   customerName: string,
   providerName: string,
   facts: BookingEmailFacts,
+  /** How the payment is held; defaults to a card hold. */
+  paymentNote = "Your payment is held securely by GLAMNET, not taken.",
 ): EmailBody {
   const subject = facts.isEmergency
     ? `EMERGENCY BOOKING confirmed — ${facts.appointmentLabel}`
     : `Your booking is confirmed — ${facts.appointmentLabel}`;
 
+  const release = `Nothing is paid to ${providerName} until your appointment is done. When you're happy, give them the 4-digit PIN from your booking page to release the payment. If something isn't right, report it from your booking page instead of giving the PIN.`;
+
   const html = shell({
-    preheader: `${providerName} is confirmed for ${facts.appointmentLabel}.`,
+    preheader: `${providerName} is booked for ${facts.appointmentLabel}.`,
     tag: facts.isEmergency
       ? { label: "EMERGENCY", color: EMERGENCY }
       : { label: "CONFIRMED", color: ROSE_DEEP },
-    heading: `${providerName} has accepted your booking`,
+    heading: `You're booked with ${providerName}`,
     body:
       paragraph(`Hi ${customerName},`) +
-      paragraph(
-        "Your request has been picked up. You will get the exact arrival details closer to the time.",
-      ) +
+      paragraph(`${paymentNote} ${release}`) +
       factList([
         ["Service", facts.serviceNames.join(", ")],
         ["When", facts.appointmentLabel],
-        ["Provider", providerName],
+        ["Vendor", providerName],
         ["Total", facts.amountLabel],
       ]),
     cta: { label: "View your booking", url: facts.url },
@@ -232,10 +239,14 @@ export function customerBookingConfirmedEmail(
       : "Your booking is confirmed",
     "",
     `Hi ${customerName},`,
-    `${providerName} has accepted your booking.`,
+    `You're booked with ${providerName}.`,
+    "",
+    paymentNote,
+    release,
     "",
     `Service: ${facts.serviceNames.join(", ")}`,
     `When: ${facts.appointmentLabel}`,
+    `Vendor: ${providerName}`,
     `Total: ${facts.amountLabel}`,
     "",
     facts.url,

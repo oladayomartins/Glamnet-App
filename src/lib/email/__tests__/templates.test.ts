@@ -67,6 +67,13 @@ describe("customerBookingConfirmedEmail", () => {
     expect(email.subject).toContain("Your booking is confirmed");
   });
 
+  it("explains that the payment is held and released by the customer's PIN", () => {
+    const email = customerBookingConfirmedEmail("Joy", "Amara", normal);
+    expect(email.text).toContain("held securely");
+    expect(email.text).toContain("4-digit PIN");
+    expect(email.text).not.toContain("picked up");
+  });
+
   it("keeps the emergency tag consistent with the broadcast", () => {
     expect(
       customerBookingConfirmedEmail("Joy", "Amara", emergency).subject,

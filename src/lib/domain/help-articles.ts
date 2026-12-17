@@ -79,7 +79,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["emergency", "urgent", "today", "tonight", "last minute"],
     body: [
       p("If you book close to the appointment time, the price may include a short-notice rate. It's always shown in the price before you confirm, never added afterwards."),
-      p("Short-notice requests go to verified vendors nearby, and the first one to accept takes the booking."),
+      p("Pick a vendor with a free slot and book them directly, even for today; your payment is held the same way as any other booking."),
+      p("If you'd rather have whoever is free, a short-notice request goes to verified vendors nearby and the first one to accept takes it. You're told who as soon as they do."),
     ],
   },
   {
@@ -91,7 +92,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       p("Cancel from your booking page at any time. What it costs depends on when:"),
       list(
-        "Before a vendor accepts — free.",
+        "A request no vendor has taken yet — free.",
         `More than ${FREE_CANCELLATION_HOURS} hours before your appointment — free.`,
         `Less than ${FREE_CANCELLATION_HOURS} hours before — a cancellation fee may apply, shown before you confirm.`,
         "Once your vendor is on their way — this counts as a missed appointment.",
@@ -246,7 +247,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["link", "commission", "fees", "bio", "instagram"],
     body: [
       p("Your storefront is your own page at glamnetapp.com/pro/your-name, with your lookbook, menu, calendar and reviews. Share it in your Instagram or TikTok bio."),
-      p("During GLAMNET's introductory launch there is 0% commission on every booking — through your own link or from the marketplace. Only the 2% payment processing allocation is taken from your payout. The exact rates in force are shown in your storefront setup."),
+      p("During GLAMNET's introductory launch there is 0% commission on every booking — through your own link or from the marketplace. Only the payment processing allocation is taken from your payout. The exact rates in force are shown in your storefront setup and on every booking."),
     ],
   },
   {
@@ -281,8 +282,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Turn on notifications to hear about bookings even with GLAMNET closed.",
     keywords: ["notifications", "push", "alerts", "emails", "app"],
     body: [
-      p("Install GLAMNET on your phone and turn on notifications to hear when a vendor accepts, when your PIN is ready, or when a request comes in."),
-      p("Booking emails are always sent. Marketing emails can be turned off at any time from the link in the email."),
+      p("Install GLAMNET on your phone and turn on notifications to hear when your booking is confirmed, when your PIN is ready, or, as a vendor, when a new booking comes in."),
+      p("Emails about your bookings, such as confirmations, receipts and payment updates, can't be turned off. Marketing emails can be turned off at any time from the link in the email."),
       link("/install", "Get the app"),
     ],
   },

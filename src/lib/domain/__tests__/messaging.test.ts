@@ -23,6 +23,11 @@ describe("messagingOpen", () => {
     expect(messagingOpen({ ...base, status: "EXPIRED" }, now)).toBe(false);
   });
 
+  it("is closed once the booking is cancelled", () => {
+    expect(messagingOpen({ ...base, status: "CANCELLED", paymentStatus: "VOIDED" }, now)).toBe(false);
+    expect(messagingOpen({ ...base, status: "CANCELLED", paymentStatus: "ESCROW_RELEASED" }, now)).toBe(false);
+  });
+
   it("stays open for a week after the appointment, then closes", () => {
     const after = { ...base, status: "PAYMENT_RELEASED", appointmentStartAt: new Date("2026-10-04T13:00:00Z") };
     expect(messagingOpen(after, now)).toBe(true);

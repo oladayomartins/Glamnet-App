@@ -34,7 +34,9 @@ export default async function ConfirmPage({
   const [{ hubId }, query] = await Promise.all([params, searchParams]);
 
   const viewer = await requireUser(
-    `/book/${hubId}/confirm?service=${query.service ?? ""}&at=${query.at ?? ""}`,
+    `/book/${hubId}/confirm?service=${query.service ?? ""}&at=${query.at ?? ""}${
+      query.provider ? `&provider=${encodeURIComponent(query.provider)}` : ""
+    }`,
   );
 
   const startAt = query.at ? new Date(query.at) : null;
@@ -115,9 +117,24 @@ export default async function ConfirmPage({
           Confirm your booking
         </h1>
         <p className="mt-1 text-[15px] text-ink-muted">
-          {quote.eligibleProviderIds.length}{" "}
-          {quote.eligibleProviderIds.length === 1 ? "vendor is" : "vendors are"}{" "}
-          free for this slot. The first to accept takes the job.
+          {provider ? (
+            // This vendor has no booking page of their own yet, so the
+            // request can't be sent to them alone: say so, rather than name
+            // them and have someone else turn up.
+            <>
+              {provider.name} doesn&apos;t take direct bookings yet, so this request goes to{" "}
+              {quote.eligibleProviderIds.length === 1
+                ? "the 1 verified vendor"
+                : `the ${quote.eligibleProviderIds.length} verified vendors`}{" "}
+              free for this slot. The first to accept takes the job, and you&apos;re told who before they arrive.
+            </>
+          ) : (
+            <>
+              {quote.eligibleProviderIds.length}{" "}
+              {quote.eligibleProviderIds.length === 1 ? "vendor is" : "vendors are"}{" "}
+              free for this slot. The first to accept takes the job.
+            </>
+          )}
         </p>
       </div>
 
@@ -125,7 +142,8 @@ export default async function ConfirmPage({
         hubId={hub.id}
         serviceId={service.id}
         serviceName={service.name}
-        providerName={provider?.name ?? null}
+        // Not shown as the vendor booked: any of the free vendors may take it.
+        providerName={null}
         sector={hub.sector}
         customerId={viewer.customerId}
         customerName={viewer.email}
