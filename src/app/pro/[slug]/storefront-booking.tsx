@@ -7,6 +7,7 @@ import { ArrowLeft, Check, Info, Lightning, Plus, Sparkle, X } from "@phosphor-i
 import { Button, SectionTitle } from "@/components/ui";
 import { AddressFields, EMPTY_ADDRESS, addressComplete, formatAddress, type AddressValue } from "@/components/address-fields";
 import { CardHold } from "@/components/card-hold";
+import { VoucherField } from "@/components/voucher-field";
 import { CancellationTerms } from "@/components/cancellation-terms";
 import { crossSellFor, menuGroup, menuGroups } from "@/lib/domain/specialty-hubs";
 import { featuredMenu } from "@/lib/domain/featured-menu";
@@ -905,6 +906,37 @@ export function StorefrontBooking({
                 )}
 
                 {startAt ? <CancellationTerms appointmentStartAt={startAt} lateFeeBps={lateCancellationFeeBps} noShowFeeBps={noShowFeeBps} /> : null}
+
+                {hold && quote ? (
+                  <VoucherField
+                    bookingId={hold.bookingId}
+                    onReprice={(payment, claim) => {
+                      if (payment.kind === "secured" || claim.fullyCovered) {
+                        // The voucher covered the lot: nothing to hold, and
+                        // the booking finishes exactly as an authorised card
+                        // would have finished it.
+                        trackBookingPlaced({
+                          bookingId: hold.bookingId,
+                          channel: "storefront",
+                          source: bookingSource,
+                          items: chosen.map(analyticsItem),
+                          totalMinor: quote.chargeMinor,
+                          bookingType: quote.bookingType,
+                          cardAuthorised: true,
+                          coupon: quote.promo?.applied ? quote.promo.code : undefined,
+                          tipMinor: quote.tipMinor,
+                        });
+                        router.push(`/bookings/${hold.bookingId}`);
+                        return;
+                      }
+                      setHold({
+                        ...hold,
+                        clientSecret: payment.clientSecret ?? hold.clientSecret,
+                        mode: payment.mode ?? hold.mode,
+                      });
+                    }}
+                  />
+                ) : null}
 
                 {hold && quote ? (
                   <CardHold

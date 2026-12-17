@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lightning } from "@phosphor-icons/react";
 import { CardHold } from "@/components/card-hold";
+import { VoucherField } from "@/components/voucher-field";
 import { SERVICE_DISPUTE_HOURS } from "@/lib/domain/completion";
 import { CancellationTerms } from "@/components/cancellation-terms";
 import { ImageUpload, type UploadedImage } from "@/components/image-upload";
@@ -300,6 +301,27 @@ export function ConfirmBooking({
       {hold ? (
         <Card className="space-y-3 p-4">
           <p className="font-display font-semibold text-ink">Add your card</p>
+          <VoucherField
+            bookingId={hold.id}
+            onReprice={(payment, claim) => {
+              if (payment.kind === "secured" || claim.fullyCovered) {
+                // Nothing left to pay: the voucher covered it, so the booking
+                // is already as secured as a held card would make it. Same
+                // finish as a card that authorised.
+                trackBookingPlaced({
+                  bookingId: hold.id,
+                  channel: "search_offer",
+                  items,
+                  totalMinor: quote.totalMinor,
+                  bookingType: hold.bookingType,
+                  cardAuthorised: true,
+                });
+                setConfirmation({ id: hold.id, bookingType: hold.bookingType });
+                return;
+              }
+              setHold({ ...hold, clientSecret: payment.clientSecret ?? hold.clientSecret, mode: payment.mode ?? hold.mode });
+            }}
+          />
           <CardHold
             bookingId={hold.id}
             clientSecret={hold.clientSecret}
