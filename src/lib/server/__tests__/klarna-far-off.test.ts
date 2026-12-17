@@ -9,6 +9,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   booking: { findUnique: vi.fn(), update: vi.fn() },
   customer: { update: vi.fn() },
+  // Taking a card now asks whether a gift voucher already covered part of
+  // the booking, because that decides what the hold is for. None here.
+  voucherRedemption: { findUnique: vi.fn().mockResolvedValue(null) },
 }));
 
 const gateway = vi.hoisted(() => ({

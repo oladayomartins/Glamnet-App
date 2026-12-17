@@ -18,6 +18,7 @@ import {
   UNSECURED_CANCEL_HOURS,
 } from "@/lib/domain/payment-rules";
 import { formatMoney } from "@/lib/domain/pricing";
+import { voucherAppliedToBooking } from "./gift-vouchers";
 
 /**
  * Taking the customer's card, for every kind of booking.
@@ -83,6 +84,21 @@ export async function startPayment(
   if (!booking) throw new BookingError("Booking not found.", "NOT_FOUND", 404);
   if ((SECURED as readonly string[]).includes(booking.paymentStatus)) return { kind: "secured" };
 
+  // What a gift voucher has already covered. It lives in VoucherRedemption
+  // rather than on the booking, so it is read once here and carried into
+  // every amount below.
+  const voucherMinor = await voucherAppliedToBooking(bookingId);
+  const chargeMinor = chargeMinorOf({ ...booking, voucherMinor });
+
+  // Covered in full: there is nothing for Stripe to hold, and it could not
+  // hold £0 anyway. The customer paid when the voucher was bought, so the
+  // booking is already as secured as it will ever be — the vendor's payout
+  // comes from the platform balance at release (see escrow.ts).
+  if (voucherMinor > 0 && chargeMinor === 0) {
+    await securePayment(bookingId, { paymentStatus: "AUTHORISED" }, now);
+    return { kind: "secured" };
+  }
+
   const gateway = paymentGateway();
   const attempt = booking.holdAttempts;
   const description = `GLAMNET — ${booking.provider?.name ?? "booking"}`;
@@ -109,7 +125,7 @@ export async function startPayment(
     if (choice.method === "klarna" && klarnaAvailable) {
       const hold = await gateway.authorise({
         bookingId,
-        amountMinor: chargeMinorOf(booking),
+        amountMinor: chargeMinor,
         customerEmail: booking.customer.email,
         description,
         attempt,
@@ -162,7 +178,7 @@ export async function startPayment(
 
     const hold = await gateway.authorise({
       bookingId,
-      amountMinor: chargeMinorOf(booking),
+      amountMinor: chargeMinor,
       customerEmail: booking.customer.email,
       description,
       attempt,
@@ -525,10 +541,19 @@ export async function holdSavedCard(bookingId: string, now = new Date()): Promis
   if (booking.paymentStatus === "AUTHORISED") return true;
   if (booking.paymentStatus !== "CARD_SAVED" || !booking.paymentMethodId) return false;
 
+  const voucherMinor = await voucherAppliedToBooking(bookingId);
+  const chargeMinor = chargeMinorOf({ ...booking, voucherMinor });
+  // A voucher claimed after the card was saved can cover the whole thing;
+  // there is then no hold to take and nothing for Stripe to authorise.
+  if (voucherMinor > 0 && chargeMinor === 0) {
+    await securePayment(bookingId, { paymentStatus: "AUTHORISED" }, now);
+    return true;
+  }
+
   const attempt = booking.holdAttempts;
   const hold = await paymentGateway().authoriseSaved({
     bookingId,
-    amountMinor: chargeMinorOf(booking),
+    amountMinor: chargeMinor,
     stripeCustomerId: booking.customer.stripeCustomerId,
     paymentMethodId: booking.paymentMethodId,
     description: `GLAMNET — ${booking.provider?.name ?? "booking"}`,

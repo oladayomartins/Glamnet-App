@@ -19,6 +19,7 @@ import {
   FREE_CANCELLATION_HOURS,
 } from "@/lib/domain/cancellation";
 import { disputeWindowClosesAt } from "@/lib/domain/completion";
+import { reverseVoucherClaim } from "./gift-vouchers";
 import { formatMoney } from "@/lib/domain/pricing";
 import { addMinutes } from "@/lib/domain/availability";
 
@@ -124,6 +125,17 @@ export async function cancelBooking(
   const fee = feeMinor > 0 ? await collectFee(booking, feeMinor, travelInFee, now) : null;
   if (!fee?.collected) await voidPaymentForBooking(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }));
   const charged = fee?.collected ? fee.feeMinor : 0;
+
+  // Put any gift voucher value back on the voucher. Only when nothing was
+  // charged: a late-cancellation fee is money the booking kept, so the
+  // voucher that paid it has been spent. Reversal is idempotent, so a retried
+  // cancellation gives the value back once.
+  if (charged === 0) {
+    const restored = await reverseVoucherClaim(booking.id, now);
+    if (restored.restoredMinor > 0) {
+      console.info(`[vouchers] returned ${restored.restoredMinor} to the voucher on ${booking.id}`);
+    }
+  }
 
   await tellEveryone(booking, by.role, { charged, payout: fee?.collected ? fee.payoutMinor : 0, reason, fee, now });
   return prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
