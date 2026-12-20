@@ -11,6 +11,7 @@ import { ActivityList } from "../../_components/activity-list";
 import { BookingTable } from "../../_components/booking-table";
 import { DocumentReview } from "../../_components/document-review";
 import { AccountActions } from "./account-actions";
+import { EmailComposer } from "../../_components/email-composer";
 import {
   PIN_WITHHOLDING_FLAG_AT,
   PIN_WITHHOLDING_LABEL,
@@ -92,6 +93,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
             suspended={Boolean(login?.suspendedAt)}
             vendor={provider ? { id: provider.id, live: vendorLive, featured: provider.isFeatured } : null}
           />
+          <EmailComposer email={email} name={name} label={provider ? "Email vendor" : "Email"} />
         </div>
       </div>
 

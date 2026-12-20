@@ -6,7 +6,7 @@ import { BookingError } from "@/lib/server/booking-service";
 import { replaceLookbook } from "@/lib/server/provider-portal";
 import { isTrustedImageUrl } from "@/lib/imagekit";
 
-/** PUT /api/provider/lookbook — the three storefront transformation photos. */
+/** PUT /api/provider/lookbook — up to six photos of the vendor's own work (4+ for Portfolio checked). */
 export async function PUT(request: Request) {
   try {
     const auth = await requireApiVendor();

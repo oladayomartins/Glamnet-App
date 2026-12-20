@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     title: `${provider.name} — beauty vendor in ${provider.city}`,
     description:
       provider.bio?.replace(/\s+/g, " ").trim().slice(0, 300) ||
-      `${provider.name} is a GLAMNET vendor in ${provider.sector}, ${provider.city}. See services, prices and reviews, and book with payment held until you're happy.`,
+      `${provider.name} is a GLAMNET vendor in ${provider.sector}, ${provider.city}. See services, prices and reviews, and book with payment held until the service is completed.`,
     alternates: { canonical: store?.slug ? `/pro/${store.slug}` : `/providers/${id}` },
   };
 }

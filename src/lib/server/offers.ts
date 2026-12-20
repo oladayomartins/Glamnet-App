@@ -532,6 +532,8 @@ export interface UnverifiedMatch {
   sector: string;
   serviceName: string;
   fromMinor: number;
+  /** Trust tier 1: own-work photos, a social link, Stripe-checked ID and bank. */
+  portfolioChecked: boolean;
   /** As Offer.distanceKm. */
   distanceKm: number | null;
   /** As Offer.serviceCount and Offer.otherServices. */
@@ -545,7 +547,7 @@ export interface UnverifiedMatch {
  *
  * The main results feed the broadcast, which only ever goes to verified
  * vendors. These are booked directly through their own storefront instead,
- * shown with their "Not verified" badge — so a search in their area for
+ * shown with their trust tier (Portfolio checked or New) — so a search in their area for
  * what they do still finds them.
  */
 export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" | "location" | "amenities" | "radiusMiles">): Promise<UnverifiedMatch[]> {
@@ -570,6 +572,7 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
       slug: true,
       avatarUrl: true,
       workspaceSector: true,
+      portfolioCheckedAt: true,
       latitude: true,
       longitude: true,
       hub: { select: { city: true, sector: true, latitude: true, longitude: true } },
@@ -611,6 +614,7 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
       sector: provider.workspaceSector || provider.hub.sector,
       serviceName: service.name,
       fromMinor: service.priceMinor,
+      portfolioChecked: provider.portfolioCheckedAt !== null,
       distanceKm: distanceFrom(place, provider),
       serviceCount: offered.length,
       otherServices: otherServices(query, offered, service.id),

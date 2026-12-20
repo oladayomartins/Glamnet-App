@@ -21,7 +21,7 @@ export interface SessionUser {
   /** Vendors only: whether an admin has approved them yet. */
   /** Listed with the basics done (verified or not): the vendor's dashboard is open. */
   providerLive: boolean;
-  /** Approved by an admin: the verified badge, urgent requests and payouts. */
+  /** Approved by an admin: the optional Verified badge and urgent requests. */
   providerVerified: boolean;
 }
 

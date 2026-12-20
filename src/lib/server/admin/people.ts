@@ -29,14 +29,14 @@ export async function decideVendor(
   if (!provider) throw new AdminError("That vendor no longer exists.", 404, "NOT_FOUND");
 
   if (decision === "APPROVED" && !provider.approvedAt) {
-    // Verified means every step is done: approval is the last item, not a
-    // shortcut past the others.
+    // The Verified badge is optional, and awarded for documents: the vendor
+    // must be fully set up (Portfolio checked) with one on file.
     const setup = await vendorSetup(providerId);
     if (!setup.readyForApproval) {
-      const missing = setup.items.filter((item) => !item.done && item.key !== "approval").map((item) => item.label);
-      throw new AdminError(
-        `This vendor is ${setup.percent}% set up. Still missing: ${missing.join("; ")}.`,
-      );
+      const missing = setup.items
+        .filter((item) => !item.done && item.key !== "approval")
+        .map((item) => (item.key === "document" ? "an insurance, licence or certificate" : item.label));
+      throw new AdminError(`The Verified badge needs every required step and a document. Still missing: ${missing.join("; ")}.`);
     }
   }
   if (decision === "APPROVED" && provider.appUser?.suspendedAt) {

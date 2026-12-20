@@ -175,6 +175,7 @@ export const getStorefront = cache(async (slug: string) => {
       id: true,
       isAcceptingWork: true,
       isVerified: true,
+      portfolioCheckedAt: true,
       slug: true,
       name: true,
       bio: true,
@@ -193,7 +194,7 @@ export const getStorefront = cache(async (slug: string) => {
       hub: {
         select: { id: true, city: true, sector: true, travelFeeMinor: true, latitude: true, longitude: true },
       },
-      lookbook: { orderBy: { position: "asc" }, take: 3 },
+      lookbook: { orderBy: { position: "asc" }, take: 6 },
       services: { select: SERVICE_SELECT },
       // The working week, for the storefront's opening hours. Read from the
       // same rows the vendor edits in their dashboard, so the two can never
@@ -697,8 +698,10 @@ export interface DirectoryVendor {
   lookbook: string[];
   /** Promoted by an admin: listed first, with a badge. */
   isFeatured: boolean;
-  /** Approved by GLAMNET; unverified vendors are listed too, marked as such. */
+  /** The optional Verified badge: insurance, licence or certificate checked. */
   isVerified: boolean;
+  /** Trust tier 1: own-work photos, a social link, and Stripe-checked ID and bank. */
+  portfolioChecked: boolean;
   /** Paid for a "Featured in your city" placement: listed first, marked Sponsored. */
   sponsored: boolean;
   /** The centre of the vendor's outward code — public and approximate. */
@@ -756,6 +759,7 @@ export async function listDirectory(input: {
       workspaceSector: true,
       isFeatured: true,
       isVerified: true,
+      portfolioCheckedAt: true,
       latitude: true,
       longitude: true,
       hub: { select: { sector: true, city: true, latitude: true, longitude: true } },
@@ -813,6 +817,7 @@ export async function listDirectory(input: {
         lookbook: provider.lookbook.map((image) => image.url),
         isFeatured: provider.isFeatured,
         isVerified: provider.isVerified,
+        portfolioChecked: provider.portfolioCheckedAt !== null,
         // A city placement, so it only lifts a vendor in a local listing,
         // not on the UK-wide page where every city's buyers would pile up.
         sponsored: (Boolean(input.city) || Boolean(input.near)) && promoted.has(provider.id),

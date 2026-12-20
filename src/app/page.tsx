@@ -102,8 +102,8 @@ function prosLabel(count: number): string | null {
 const PROMISES = [
   {
     icon: <SealCheck size={22} weight="fill" />,
-    title: "Look for the verified badge",
-    body: "Verified vendors have finished every step and had their ID, insurance or licence checked by us. New vendors say so until they have.",
+    title: "Real work, checked",
+    body: "Portfolio checked vendors show at least 4 photos of their own work, a linked Instagram or TikTok, and ID checked through Stripe. The Verified badge means we've also seen their insurance, licence or certificate.",
   },
   {
     icon: <Receipt size={22} weight="light" />,
@@ -112,7 +112,7 @@ const PROMISES = [
   },
   {
     icon: <LockKey size={22} weight="fill" />,
-    title: "Paid only when you're happy",
+    title: "PIN paid when service is completed",
     body: "Your card is held, not charged, until you give your vendor the PIN. Not right? Keep it, and report the problem with photos.",
   },
 ];
@@ -147,7 +147,7 @@ function homeFaqs(cities: string[]): { question: string; answer: string }[] {
     {
       question: "Are GLAMNET vendors verified?",
       answer:
-        "Verified vendors have completed every setup step and had their ID, insurance or licence checked by GLAMNET, and carry the verified badge. Vendors who are new and still finishing checks say so on their profile.",
+        "GLAMNET vets vendors by their real work, not paperwork. Portfolio checked vendors show at least 4 photos of their own work, a linked Instagram or TikTok, and have completed ID and bank checks through Stripe. Vendors with the optional Verified badge have also had their insurance, licence or certificate checked by GLAMNET, and licensed treatments such as massage, lash extensions, chemical relaxers and acrylic or BIAB nails always need approved insurance. Each vendor runs their own independent business.",
     },
     {
       question: "Which cities does GLAMNET cover?",
@@ -248,6 +248,7 @@ export default async function MarketingPage() {
     fromMinor: provider.fromMinor,
     travelFeeMinor: provider.travelFeeMinor,
     vetted: provider.vetted,
+    portfolioChecked: provider.portfolioChecked,
     imageUrl: provider.avatarUrl,
     freeTonight: provider.freeTonight,
     specialities: provider.specialities,
@@ -438,13 +439,13 @@ export default async function MarketingPage() {
                 label={
                   stats.verifiedCount >= SHOW_COUNTS_FROM
                     ? "Verified vendors"
-                    : "Badge = checked by us"
+                    : "Verified Badge = checked by us"
                 }
               />
               <HeroFigure
                 icon={<LockKey size={15} weight="fill" aria-hidden />}
                 value="PIN"
-                label="Paid only when you're happy"
+                label="Paid when service is completed"
               />
               <HeroFigure
                 icon={<Lightning size={15} weight="fill" aria-hidden />}

@@ -43,6 +43,7 @@ export async function getMarketingData() {
         avatarUrl: true,
         slug: true,
         isVerified: true,
+        portfolioCheckedAt: true,
         hub: {
           select: {
             id: true,
@@ -243,6 +244,7 @@ export async function getMarketingData() {
         travelFeeMinor: provider.hub.travelFeeMinor,
         fromMinor: basePrices.length > 0 ? Math.min(...basePrices) : null,
         vetted: provider.approvalStatus === "APPROVED",
+        portfolioChecked: provider.portfolioCheckedAt !== null,
         /** Set when the vendor has a live storefront to link to. */
         storefrontSlug: provider.slug ?? null,
         freeTonight: isFreeTonight(schedule, now),

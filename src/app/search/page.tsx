@@ -38,7 +38,7 @@ export async function generateMetadata({
   return {
     title: q ? `${service} near you — compare prices & book` : "Find and book a beauty service",
     description: q
-      ? `Book ${q} with verified Black and Asian beauty vendors across the UK. Compare real start times and full prices, and pay only when you're happy.`
+      ? `Book ${q} with verified Black and Asian beauty vendors across the UK. Compare real start times and full prices, and pay only when the service is completed.`
       : "Search braids, silk press, wig installs, bridal makeup, gele, nails and massage. See who is genuinely free near you and the full price before you book.",
     alternates: { canonical: q ? `/search?q=${encodeURIComponent(q)}` : "/search" },
     ...(filtered ? { robots: { index: false, follow: true } } : {}),
@@ -389,7 +389,7 @@ function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 font-semibold text-ink">
                   <span className="truncate">{vendor.name}</span>
-                  <VerifiedBadge verified={false} />
+                  <VerifiedBadge verified={false} portfolioChecked={vendor.portfolioChecked} />
                 </span>
                 <span className="block truncate text-sm text-ink">{vendor.serviceName}</span>
                 <span className="block truncate text-xs text-ink-muted">

@@ -18,7 +18,7 @@ export const LEGAL = {
   /** Where customers, vendors and data requests go. */
   contactEmail: "support@glamnetapp.com",
   /** When the policies last changed. Update with any change to the text. */
-  lastUpdated: "16 December 2026",
+  lastUpdated: "20 December 2026",
 } as const;
 
 /**

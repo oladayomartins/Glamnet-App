@@ -173,7 +173,7 @@ export const lookbookSchema = z.object({
         caption: z.string().max(120).default(""),
       }),
     )
-    .max(3),
+    .max(6),
 });
 
 export const documentSchema = z.object({

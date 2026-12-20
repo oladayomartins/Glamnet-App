@@ -243,9 +243,10 @@ export default async function BecomeVendorPage() {
             Only clients who actually had an appointment can review you, and reviews can&rsquo;t be
             edited afterwards — so your rating means something.
           </Feature>
-          <Feature icon={<SealCheck size={20} weight="light" />} title="A verified, trusted profile">
-            We review every storefront before it goes live, and you get the verified badge. Add your
-            insurance, licence or certificate if you have them — it&rsquo;s optional.
+          <Feature icon={<SealCheck size={20} weight="light" />} title="A trusted profile, no certificates needed">
+            Go live straight away. Show 4 photos of your own work, link your Instagram or TikTok
+            and your bank, and you&rsquo;re Portfolio checked. Add your insurance, licence or
+            certificate for the Verified badge if you have them — it&rsquo;s optional.
           </Feature>
         </div>
       </Band>
@@ -422,9 +423,12 @@ export default async function BecomeVendorPage() {
           </Faq>
           <Faq q="How long does it take to set up?">
             The storefront takes a few minutes, and you can go live as soon as your menu, link,
-            area and hours are in. Until you&rsquo;ve finished every step and we&rsquo;ve checked your
-            ID or insurance, you&rsquo;re shown as &ldquo;Not verified&rdquo; and your earnings are kept
-            safe for you. Once you&rsquo;re verified you get the badge, and everything held is paid out.
+            area and hours are in — no certificates or diplomas needed. Add 4 photos of your own
+            work, your Instagram or TikTok and your bank (Stripe checks your ID) and you&rsquo;re shown
+            as &ldquo;Portfolio checked&rdquo;. Have insurance or a certificate? Upload it for the
+            optional Verified badge. Massage, chemical relaxers and bleaching, lash extensions, and
+            acrylic or BIAB nails need UK public liability and treatment insurance before you can
+            list them.
           </Faq>
           <Faq q="Do I need my own website?">
             No. Your storefront is your website — a link you can share anywhere, with your lookbook,

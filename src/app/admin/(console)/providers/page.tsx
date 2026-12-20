@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Vendors" };
 
 const TABS = [
-  { key: "PENDING", label: "Not verified" },
+  { key: "PENDING", label: "Live (no badge)" },
   { key: "APPROVED", label: "Verified" },
   { key: "SUSPENDED", label: "Suspended" },
   { key: "REJECTED", label: "Rejected" },
@@ -94,6 +94,8 @@ export default async function AdminProvidersPage({
       lookbookCount: p._count.lookbook,
       documentCount: p._count.documents,
       payoutsEnabled: p.payoutsEnabled,
+      instagramHandle: p.instagramHandle,
+      tiktokHandle: p.tiktokHandle,
       declarationAccepted: hasCurrentDeclaration(p),
       approvalStatus: p.approvalStatus,
     });
@@ -115,7 +117,8 @@ export default async function AdminProvidersPage({
     isFeatured: p.isFeatured,
     setupPercent: setup.percent,
     readyForApproval: setup.readyForApproval,
-    missing: setup.items.filter((item) => !item.done && item.key !== "approval").map((item) => item.label),
+    portfolioChecked: setup.portfolioChecked,
+    missing: setup.items.filter((item) => !item.done && !item.optional).map((item) => item.label),
     documents: p.documents.map((document) => ({
       id: document.id,
       kind: document.kind,
@@ -138,7 +141,7 @@ export default async function AdminProvidersPage({
     <div>
       <AdminHeader
         title="Vendors"
-        lede="Vendors go live with the basics, marked “Not verified”. Verify them once every step is done and their documents check out — that gives them the badge, urgent requests and their held payouts. Suspend a vendor who breaks the rules, and feature the best."
+        lede="Vendors go live with the basics — no certificates needed — and become “Portfolio checked” automatically with 4+ photos of their own work, a linked Instagram or TikTok and a Stripe-verified bank. The Verified badge is optional: award it once their insurance, licence or certificate checks out. Approve insurance before a vendor can offer licensed treatments (massage, chemical relaxers and bleaching, lash extensions, acrylic and BIAB nails). Suspend a vendor who breaks the rules, and feature the best."
       />
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
