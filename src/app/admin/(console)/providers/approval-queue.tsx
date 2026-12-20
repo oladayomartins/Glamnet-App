@@ -57,7 +57,7 @@ export function ApprovalQueue({ providers, emptyMessage }: { providers: QueuePro
     }
     const question =
       decision === "APPROVED"
-        ? `Award ${name} the Verified badge? Check their documents first. They get the gold seal and urgent requests.`
+        ? `Award ${name} the Verified badge? Check their documents first. They get the gold seal.`
         : decision === "REJECTED"
           ? `Reject ${name}'s application? They are emailed your note.`
           : decision === "SUSPENDED"

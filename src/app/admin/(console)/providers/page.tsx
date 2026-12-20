@@ -141,7 +141,7 @@ export default async function AdminProvidersPage({
     <div>
       <AdminHeader
         title="Vendors"
-        lede="Vendors go live with the basics — no certificates needed — and become “Portfolio checked” automatically with 4+ photos of their own work, a linked Instagram or TikTok and a Stripe-verified bank. The Verified badge is optional: award it once their insurance, licence or certificate checks out. Approve insurance before a vendor can offer licensed treatments (massage, chemical relaxers and bleaching, lash extensions, acrylic and BIAB nails). Suspend a vendor who breaks the rules, and feature the best."
+        lede="Vendors go live with the basics — no certificates needed — and become “Portfolio checked” automatically with 4+ photos of their own work, a linked Instagram or TikTok and a Stripe-verified bank — from then on they get urgent requests and appear in the main search results. The Verified badge is optional: award it once their insurance, licence or certificate checks out. Approve insurance before a vendor can offer licensed treatments (massage, chemical relaxers and bleaching, lash extensions, acrylic and BIAB nails). Suspend a vendor who breaks the rules, and feature the best."
       />
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { meetsPortfolioCheck, setupProgress, trustTier, type SetupFacts } from "../vendor-setup";
+import { MATCHABLE_VENDOR, meetsPortfolioCheck, setupProgress, trustTier, type SetupFacts } from "../vendor-setup";
 
 const basics: SetupFacts = {
   name: "Ada Braids",
@@ -105,5 +105,16 @@ describe("trustTier", () => {
     expect(trustTier({ isVerified: true, portfolioChecked: false })).toBe("VERIFIED");
     expect(trustTier({ isVerified: false, portfolioChecked: true })).toBe("PORTFOLIO_CHECKED");
     expect(trustTier({ isVerified: false, portfolioChecked: false })).toBe("NEW");
+  });
+});
+
+describe("MATCHABLE_VENDOR", () => {
+  it("offers urgent requests and main results to Verified and to listed Portfolio checked vendors only", () => {
+    expect(MATCHABLE_VENDOR).toEqual({
+      OR: [
+        { approvalStatus: "APPROVED" },
+        { approvalStatus: "PENDING", onboardedAt: { not: null }, portfolioCheckedAt: { not: null } },
+      ],
+    });
   });
 });

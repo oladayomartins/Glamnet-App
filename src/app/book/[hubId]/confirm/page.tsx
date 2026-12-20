@@ -9,6 +9,7 @@ import { isImageKitConfigured } from "@/lib/imagekit";
 import { formatNotice } from "@/lib/domain/classification";
 import { EmptyState } from "@/components/ui";
 import { ConfirmBooking, type ConfirmQuote } from "./confirm-booking";
+import { MATCHABLE_VENDOR } from "@/lib/domain/vendor-setup";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +56,7 @@ export default async function ConfirmPage({
         ? prisma.provider.findFirst({
             where: {
               id: query.provider,
-              approvalStatus: "APPROVED",
+              AND: [MATCHABLE_VENDOR],
               isAcceptingWork: true,
             },
             select: { name: true },

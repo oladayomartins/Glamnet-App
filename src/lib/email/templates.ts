@@ -261,7 +261,7 @@ export function providerApprovalEmail(
     APPROVED: {
       subject: "You're verified on GLAMNET",
       heading: "You're verified",
-      lead: "We've checked your insurance, licence or certificate and you've earned the Verified badge. Clients see it on your storefront, you'll receive urgent requests in your area, and you can offer licensed treatments your insurance covers.",
+      lead: "We've checked your insurance, licence or certificate and you've earned the Verified badge. Clients see the gold seal on your storefront, and you can offer licensed treatments your insurance covers.",
       tag: "VERIFIED",
       cta: "Open your dashboard",
     },

@@ -222,6 +222,23 @@ export const LISTED_VENDOR: { approvalStatus: { in: string[] }; onboardedAt: { n
 };
 
 /**
+ * The Prisma filter for vendors the matching engine may offer: the main
+ * search results, short-notice broadcasts and hub bookings. Verified vendors,
+ * and listed vendors who are Portfolio checked. "New" vendors are still
+ * listed and bookable on their own storefront, but aren't broadcast jobs.
+ *
+ * It holds an OR, so use it inside AND (`AND: [MATCHABLE_VENDOR]`) wherever
+ * the query has, or may gain, an OR of its own — spreading it would let one
+ * silently replace the other.
+ */
+export const MATCHABLE_VENDOR = {
+  OR: [
+    { approvalStatus: "APPROVED" },
+    { approvalStatus: "PENDING", onboardedAt: { not: null }, portfolioCheckedAt: { not: null } },
+  ],
+} satisfies { OR: object[] };
+
+/**
  * Cookie holding the percentage a vendor collapsed their dashboard setup
  * banner at. Read by the layout on the server, written by the banner.
  */

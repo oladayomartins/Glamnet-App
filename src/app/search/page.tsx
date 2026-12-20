@@ -231,7 +231,7 @@ export default async function SearchPage({
           {location ? ` in ${location}` : " near you"}
         </h1>
         <p className="mt-1 text-[15px] text-ink-muted" data-numeric>
-          {rows.length} verified {rows.length === 1 ? "vendor" : "vendors"}
+          {rows.length} checked {rows.length === 1 ? "vendor" : "vendors"}
           {q ? " offering this" : " taking bookings"}
           {rows.length > 1 ? ` · sorted by ${sortLabel}` : ""}
           {sponsoredIds.size > 0 ? " · Sponsored vendors pay to be shown at the top" : ""}
@@ -291,7 +291,7 @@ export default async function SearchPage({
       <div className="pt-5">
         {rows.length === 0 && unverified.length > 0 ? (
           <p className="text-[15px] text-ink-muted">
-            No verified vendor matches{q ? ` “${q}”` : ""}
+            No Verified or Portfolio checked vendor matches{q ? ` “${q}”` : ""}
             {location ? ` in ${location}` : ""} with these filters yet — but these vendors do this work.
           </p>
         ) : rows.length === 0 ? (
@@ -352,8 +352,9 @@ function categoryChipClass(on: boolean) {
 }
 
 /**
- * Vendors who match but aren't verified yet. They're kept out of the main
- * results, which feed the verified-only broadcast, and booked directly on
+ * Vendors who match but are still New (not yet Portfolio checked or
+ * Verified). They're kept out of the main results, which feed the
+ * broadcast, and booked directly on
  * their own storefront instead — said plainly, with their badge.
  */
 function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {

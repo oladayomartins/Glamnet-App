@@ -4,6 +4,7 @@ import { CALENDAR_HOLDING_STATUSES } from "./schedules";
 import { isFreeTonight, nextOpening, NEXT_OPENING_HORIZON_DAYS } from "./openings";
 import { openUntil, weeklyHours, type DayHours } from "@/lib/domain/opening-hours";
 import { summariseReputation, type Reputation } from "@/lib/domain/reputation";
+import { MATCHABLE_VENDOR } from "@/lib/domain/vendor-setup";
 
 export interface ProviderProfile {
   id: string;
@@ -67,7 +68,7 @@ export async function getProviderProfile(
   const horizonEnd = addDays(dayStart, NEXT_OPENING_HORIZON_DAYS);
 
   const provider = await prisma.provider.findFirst({
-    where: { id, approvalStatus: "APPROVED", isAcceptingWork: true },
+    where: { id, AND: [MATCHABLE_VENDOR], isAcceptingWork: true },
     select: {
       id: true,
       name: true,

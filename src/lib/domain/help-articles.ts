@@ -74,7 +74,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       ),
       p("Licensed treatments — massage, chemical relaxers and bleaching, lash extensions, acrylic and BIAB nails — can only be offered once we've seen the vendor's UK public liability and treatment insurance."),
       p("Whoever you book, your card is only held until the service is completed and you give your vendor your PIN. Every vendor runs their own independent business and is responsible for their own work."),
-      p("Short-notice requests only ever go to Verified vendors."),
+      p("Short-notice requests only go to Portfolio checked and Verified vendors."),
     ],
   },
   {
@@ -85,7 +85,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["emergency", "urgent", "today", "tonight", "last minute"],
     body: [
       p("If you book close to the appointment time, the price may include a short-notice rate. It's always shown in the price before you confirm, never added afterwards."),
-      p("Short-notice requests go to verified vendors nearby, and the first one to accept takes the booking."),
+      p("Short-notice requests go to Portfolio checked and Verified vendors nearby, and the first one to accept takes the booking."),
     ],
   },
   {
@@ -205,7 +205,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       p("Your setup percentage shows how far you are. At 100% you're Portfolio checked — this happens automatically once you have, as well as the basics:"),
       list("A profile photo", "A short bio", "At least 4 photos of your own work", "Your Instagram or TikTok linked", "Your bank linked through Stripe, which checks your ID"),
-      p("The Verified badge is optional. If you have insurance, a licence or a certificate, upload it and our team will check it. Verified vendors get the gold seal and short-notice requests."),
+      p("The Verified badge is optional. If you have insurance, a licence or a certificate, upload it and our team will check it. Verified vendors get the gold seal. Portfolio checked and Verified vendors both receive short-notice requests and appear in the main search results."),
       p("Offering massage, chemical relaxers or bleaching, lash extensions, or acrylic or BIAB nails? Those need UK public liability and treatment insurance, approved by us, before you can add them to your menu."),
       link("/provider/onboarding?step=review", "See your checklist"),
     ],
