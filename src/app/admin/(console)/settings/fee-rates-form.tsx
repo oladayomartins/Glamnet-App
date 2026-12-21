@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Card } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { formatMoney } from "@/lib/domain/pricing";
 import { decideCommission, settle, trustFeeFor } from "@/lib/domain/settlement";
+import { Panel } from "../_components/bits";
 import {
   COMMISSION_CHANGE_NOTICE_DAYS,
   costsVendorsMore,
@@ -17,7 +18,7 @@ const ukDay = (value: Date) =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" }).format(value);
 
 const INPUT =
-  "mt-1 min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400";
+  "mt-1 min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-ink";
 
 type Field = {
   key: keyof FeeRates;
@@ -163,7 +164,7 @@ export function FeeRatesForm({ current, locked = false }: { current: FeeRates; /
   };
 
   return (
-    <Card className="space-y-6 p-4">
+    <Panel className="space-y-6 p-4">
       {GROUPS.map((group) => (
         <fieldset key={group.title}>
           <legend className="text-sm font-semibold text-ink">{group.title}</legend>
@@ -197,7 +198,7 @@ export function FeeRatesForm({ current, locked = false }: { current: FeeRates; /
       ))}
 
       {example ? (
-        <div className="rounded-glam-sm bg-sunken p-3 text-sm">
+        <div className="rounded-glam-sm bg-sunken [.bg-sunken_&]:bg-surface p-3 text-sm">
           <p className="font-semibold text-ink">On a £100 service, with these rates</p>
           <dl className="mt-2 grid gap-3 sm:grid-cols-2">
             {(
@@ -231,7 +232,7 @@ export function FeeRatesForm({ current, locked = false }: { current: FeeRates; /
       </label>
 
       {rise ? (
-        <p className="rounded-glam-sm border-l-4 border-warning bg-sunken p-3 text-sm text-ink">
+        <p className="rounded-glam-sm border-l-4 border-warning bg-sunken [.bg-sunken_&]:bg-surface p-3 text-sm text-ink">
           This raises what vendors pay. Our terms promise {COMMISSION_CHANGE_NOTICE_DAYS} days&rsquo; written notice, so
           it will start on {ukDay(earliestVendorRiseAt(new Date()))} and every vendor will be emailed when you publish.
         </p>
@@ -259,7 +260,7 @@ export function FeeRatesForm({ current, locked = false }: { current: FeeRates; /
           <span className="text-sm text-ink-muted">Change a rate to publish.</span>
         ) : null}
       </div>
-    </Card>
+    </Panel>
   );
 }
 
@@ -284,7 +285,7 @@ export function ScheduledFeeChange({ startsOn, summary, notified }: { startsOn: 
     }
   };
   return (
-    <Card className="mb-3 border-warning/60 p-4">
+    <Panel className="mb-3 border-l-4 border-warning p-4">
       <p className="text-sm font-semibold text-ink">Scheduled for {ukDay(new Date(startsOn))}</p>
       <p className="mt-1 text-sm text-ink">{summary}</p>
       <p className="mt-1 text-xs text-ink-muted">
@@ -301,6 +302,6 @@ export function ScheduledFeeChange({ startsOn, summary, notified }: { startsOn: 
           </span>
         ) : null}
       </div>
-    </Card>
+    </Panel>
   );
 }

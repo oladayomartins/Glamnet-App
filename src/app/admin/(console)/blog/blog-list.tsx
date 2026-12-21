@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Article, ArrowSquareOut } from "@phosphor-icons/react";
-import { Button, Card, EmptyState } from "@/components/ui";
-import { ErrorNote } from "../_components/bits";
+import { Button, EmptyState } from "@/components/ui";
+import { ErrorNote, Panel } from "../_components/bits";
 import { shortDate } from "../_components/date-input";
 import { ListFilter, matches } from "../_components/list-filter";
 import { useAdminAction } from "../_components/use-admin-action";
@@ -24,8 +24,8 @@ export interface BlogRow {
 
 const STATE_STYLE: Record<BlogRow["state"], string> = {
   LIVE: "bg-normal/15 text-normal",
-  SCHEDULED: "bg-sunken text-ink",
-  DRAFT: "bg-sunken text-ink-muted",
+  SCHEDULED: "bg-sunken [.bg-sunken_&]:bg-surface text-ink",
+  DRAFT: "bg-sunken [.bg-sunken_&]:bg-surface text-ink-muted",
 };
 
 export function scoreTone(score: number): string {
@@ -50,7 +50,7 @@ export function BlogList({ posts }: { posts: BlogRow[] }) {
       <ErrorNote>{error}</ErrorNote>
       <ListFilter value={query} onChange={setQuery} placeholder="Find a post" count={shown.length} />
       {shown.map((post) => (
-        <Card key={post.id} className="p-4">
+        <Panel key={post.id} className="p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -58,7 +58,7 @@ export function BlogList({ posts }: { posts: BlogRow[] }) {
                   {post.state === "LIVE" ? "Live" : post.state === "SCHEDULED" ? "Scheduled" : "Draft"}
                 </span>
                 {post.noindex ? (
-                  <span className="rounded-full bg-sunken px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink-muted">
+                  <span className="rounded-full bg-sunken [.bg-sunken_&]:bg-surface px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink-muted">
                     Hidden from search
                   </span>
                 ) : null}
@@ -84,7 +84,7 @@ export function BlogList({ posts }: { posts: BlogRow[] }) {
           <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
             <Link
               href={`/admin/blog/${post.id}`}
-              className="inline-flex min-h-11 items-center rounded-full bg-surface px-5 text-sm font-semibold text-ink ring-1 ring-line hover:bg-sunken"
+              className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-ink bg-sunken transition ease-glam hover:bg-line [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line"
             >
               Edit
             </Link>
@@ -93,7 +93,7 @@ export function BlogList({ posts }: { posts: BlogRow[] }) {
                 href={`/blog/${post.slug}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-ink bg-sunken hover:bg-line [.bg-sunken_&]:bg-surface"
               >
                 View <ArrowSquareOut size={14} aria-hidden />
               </a>
@@ -121,7 +121,7 @@ export function BlogList({ posts }: { posts: BlogRow[] }) {
               Delete
             </Button>
           </div>
-        </Card>
+        </Panel>
       ))}
     </div>
   );

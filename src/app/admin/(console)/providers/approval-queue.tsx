@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowSquareOut, Star } from "@phosphor-icons/react";
-import { Button, Card, EmptyState, Pill } from "@/components/ui";
-import { ErrorNote, fieldClass } from "../_components/bits";
+import { Button, EmptyState, Pill } from "@/components/ui";
+import { ErrorNote, fieldClass, Panel } from "../_components/bits";
 import { useAdminAction } from "../_components/use-admin-action";
 import { DocumentReview, type ReviewDocument } from "../_components/document-review";
 import { EmailComposer } from "../_components/email-composer";
@@ -91,7 +91,7 @@ export function ApprovalQueue({ providers, emptyMessage }: { providers: QueuePro
         );
 
         return (
-          <Card key={provider.id} className="p-4">
+          <Panel key={provider.id} className="p-4">
             <div className="flex flex-wrap items-start gap-4">
               {provider.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- ImageKit thumbnail
@@ -101,7 +101,7 @@ export function ApprovalQueue({ providers, emptyMessage }: { providers: QueuePro
                   className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-line"
                 />
               ) : (
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sunken font-display font-bold text-ink-muted">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sunken [.bg-sunken_&]:bg-surface font-display font-bold text-ink-muted">
                   {provider.name.charAt(0)}
                 </span>
               )}
@@ -114,7 +114,7 @@ export function ApprovalQueue({ providers, emptyMessage }: { providers: QueuePro
                   </h3>
                   <Pill tone={TONE[provider.status] ?? "neutral"}>{provider.status.toLowerCase()}</Pill>
                   {provider.isFeatured ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-sunken px-2 py-0.5 text-[11px] font-semibold text-ink">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-sunken [.bg-sunken_&]:bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink">
                       <Star size={11} weight="fill" aria-hidden /> Featured
                     </span>
                   ) : null}
@@ -220,7 +220,7 @@ export function ApprovalQueue({ providers, emptyMessage }: { providers: QueuePro
               )}
               <EmailComposer email={provider.email} name={provider.name} label="Email vendor" />
             </div>
-          </Card>
+          </Panel>
         );
       })}
     </div>

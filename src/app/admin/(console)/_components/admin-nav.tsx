@@ -66,10 +66,10 @@ export function AdminNav({ email }: { email: string }) {
               // so it fetches the shell, not every section's data: a click
               // then shows the skeleton at once instead of the old page.
               aria-current={current ? "page" : undefined}
-              className={`flex min-h-10 shrink-0 items-center gap-2.5 rounded-full px-3.5 text-sm font-medium transition duration-[180ms] ease-glam lg:rounded-glam-sm ${
+              className={`flex min-h-10 shrink-0 items-center gap-2.5 rounded-full px-4 text-sm font-semibold transition duration-[180ms] ease-glam ${
                 current
                   ? "bg-cta text-on-cta"
-                  : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink lg:bg-transparent lg:ring-0 lg:hover:bg-sunken"
+                  : "bg-sunken text-ink-muted hover:bg-line hover:text-ink lg:bg-transparent lg:hover:bg-sunken"
               }`}
             >
               <Icon size={16} weight={current ? "fill" : "regular"} aria-hidden />

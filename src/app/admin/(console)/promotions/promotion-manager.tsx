@@ -3,9 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Megaphone } from "@phosphor-icons/react";
-import { Button, Card, EmptyState, Pill, SectionTitle } from "@/components/ui";
+import { Button, EmptyState, Pill, SectionTitle } from "@/components/ui";
 import { formatMoney } from "@/lib/format";
-import { ErrorNote, LiveSwitch, fieldClass } from "../_components/bits";
+import { ErrorNote, LiveSwitch, fieldClass, Panel } from "../_components/bits";
 import { shortDate } from "../_components/date-input";
 import { useAdminAction } from "../_components/use-admin-action";
 
@@ -76,7 +76,7 @@ export function PromotionManager({ products, purchases }: { products: Product[];
                 }}
               />
             ) : (
-              <Card key={product.key} className="flex flex-col gap-2 p-4">
+              <Panel key={product.key} className="flex flex-col gap-2 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink">{product.where}</p>
@@ -101,7 +101,7 @@ export function PromotionManager({ products, purchases }: { products: Product[];
                     Edit prices
                   </Button>
                 </div>
-              </Card>
+              </Panel>
             ),
           )}
         </div>
@@ -112,7 +112,7 @@ export function PromotionManager({ products, purchases }: { products: Product[];
         {purchases.length === 0 ? (
           <EmptyState icon={<Megaphone size={22} weight="light" />}>No vendor has bought a promotion yet.</EmptyState>
         ) : (
-          <Card className="divide-y divide-line overflow-hidden p-0">
+          <Panel className="divide-y divide-line overflow-hidden p-0">
             {purchases.map((purchase) => {
               const cancellable = purchase.state === "LIVE" || purchase.state === "SCHEDULED";
               return (
@@ -120,7 +120,7 @@ export function PromotionManager({ products, purchases }: { products: Product[];
                   <div className="min-w-0">
                     <p className="font-semibold text-ink">
                       {purchase.vendorSlug ? (
-                        <Link href={`/pro/${purchase.vendorSlug}`} className="hover:text-brand-700">
+                        <Link href={`/pro/${purchase.vendorSlug}`} className="underline decoration-line underline-offset-4 hover:decoration-ink">
                           {purchase.vendor}
                         </Link>
                       ) : (
@@ -169,7 +169,7 @@ export function PromotionManager({ products, purchases }: { products: Product[];
                 </div>
               );
             })}
-          </Card>
+          </Panel>
         )}
       </section>
     </div>
@@ -197,7 +197,7 @@ function ProductForm({
   const toMinor = (value: string) => Math.round((Number(value) || 0) * 100);
 
   return (
-    <Card className="rise-in space-y-3 border-line p-4">
+    <Panel className="rise-in space-y-3 p-4 sm:p-5">
       <label className="block">
         <span className="text-xs text-ink-muted">Name vendors see</span>
         <input value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} maxLength={60} />
@@ -242,6 +242,6 @@ function ProductForm({
           Cancel
         </Button>
       </div>
-    </Card>
+    </Panel>
   );
 }

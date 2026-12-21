@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button, Card, SectionTitle } from "@/components/ui";
+import { Button, SectionTitle } from "@/components/ui";
 import { formatMoney } from "@/lib/format";
 import { planDisputeRuling, type DisputeStage } from "@/lib/domain/payment-rules";
-import { ErrorNote, fieldClass } from "../../_components/bits";
+import { ErrorNote, fieldClass, Panel } from "../../_components/bits";
 import { useAdminAction } from "../../_components/use-admin-action";
 
 const STAGE_LABEL: Record<DisputeStage, string> = {
@@ -87,7 +87,7 @@ export function DisputeResolver({
   };
 
   return (
-    <Card className="space-y-4 border-warning/60 p-4">
+    <Panel className="space-y-4 border-l-4 border-warning p-4">
       <div>
         <SectionTitle>Resolve this dispute</SectionTitle>
         <p className="text-sm text-ink">
@@ -100,11 +100,11 @@ export function DisputeResolver({
       </div>
 
       <dl className="grid grid-cols-2 gap-3 text-sm">
-        <div className="rounded-glam-sm bg-sunken p-3">
+        <div className="rounded-glam-sm bg-sunken [.bg-sunken_&]:bg-surface p-3">
           <dt className="text-xs text-ink-muted">{feeOnly ? "Fee charged" : "Customer paid"}</dt>
           <dd className="font-mono font-semibold text-ink">{formatMoney(chargeMinor)}</dd>
         </div>
-        <div className="rounded-glam-sm bg-sunken p-3">
+        <div className="rounded-glam-sm bg-sunken [.bg-sunken_&]:bg-surface p-3">
           <dt className="text-xs text-ink-muted">{feeOnly ? "Vendor's share" : "Vendor payout"}</dt>
           <dd className="font-mono font-semibold text-ink">{formatMoney(payoutMinor)}</dd>
         </div>
@@ -131,7 +131,7 @@ export function DisputeResolver({
       ) : null}
 
       {preview.plan ? (
-        <dl className="space-y-1 rounded-glam-sm border border-line p-3 text-sm">
+        <dl className="space-y-1 rounded-glam-lg bg-sunken p-4 text-sm [.bg-sunken_&]:bg-surface">
           <div className="flex justify-between gap-4">
             <dt className="text-ink-muted">Customer gets back</dt>
             <dd className="font-mono text-ink">{formatMoney(preview.plan.refundMinor)}</dd>
@@ -179,6 +179,6 @@ export function DisputeResolver({
       <Button onClick={submit} disabled={!preview.plan || note.trim().length < 5 || busy === "resolve"} className="w-full">
         {busy === "resolve" ? "Resolving…" : "Resolve dispute"}
       </Button>
-    </Card>
+    </Panel>
   );
 }

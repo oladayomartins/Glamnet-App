@@ -2,13 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/server/prisma";
 import { requireRole } from "@/lib/auth/session";
-import {
-  BookingTypeTag,
-  Card,
-  LifecycleChip,
-  Pill,
-  SectionTitle,
-} from "@/components/ui";
+import { BookingTypeTag, LifecycleChip, Pill, SectionTitle } from "@/components/ui";
 import {
   formatDayTime,
   formatDuration,
@@ -25,6 +19,7 @@ import { REASSIGNABLE, reassignCandidates, refundability } from "@/lib/server/ad
 import { voucherAppliedToBooking } from "@/lib/server/gift-vouchers";
 import { pinWithholdingRecord } from "@/lib/server/pin-withholding";
 import { PIN_WITHHOLDING_LABEL, PIN_WITHHOLDING_WINDOW_DAYS } from "@/lib/domain/pin-withholding";
+import { Panel } from "../../_components/bits";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +80,7 @@ export default async function AdminBookingPage({
       <div>
         <Link
           href="/admin/bookings"
-          className="tap-44 text-sm text-ink-muted hover:text-brand-700"
+          className="tap-44 text-sm text-ink-muted hover:text-ink"
         >
           ← Booking list
         </Link>
@@ -114,7 +109,7 @@ export default async function AdminBookingPage({
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* --- The classification audit trail --------------------------- */}
-        <Card className="p-4">
+        <Panel className="p-4">
           <SectionTitle>Classification</SectionTitle>
           <dl className="space-y-1.5 text-sm">
             <Field name="booking_created_at">
@@ -143,10 +138,10 @@ export default async function AdminBookingPage({
             that moment, and immutable since. Changing the config today does not
             reclassify this row.
           </p>
-        </Card>
+        </Panel>
 
         {/* --- Duration and the calendar lock --------------------------- */}
-        <Card className="p-4">
+        <Panel className="p-4">
           <SectionTitle>Duration</SectionTitle>
           <dl className="space-y-1.5 text-sm">
             <Field name="service_duration_minutes">
@@ -160,7 +155,7 @@ export default async function AdminBookingPage({
             </Field>
             <Field name="sector">{booking.sector}</Field>
             <Field name="customer">
-              <Link href={`/admin/accounts/${booking.customerId}`} className="text-brand-700 hover:underline">
+              <Link href={`/admin/accounts/${booking.customerId}`} className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
                 {booking.customer.name}
               </Link>{" "}
               · {booking.customer.email}
@@ -175,7 +170,7 @@ export default async function AdminBookingPage({
               {booking.provider ? (
                 <Link
                   href={`/admin/accounts/${booking.provider.id}`}
-                  className="text-brand-700 hover:underline"
+                  className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink"
                 >
                   {booking.provider.name}
                 </Link>
@@ -187,10 +182,10 @@ export default async function AdminBookingPage({
               {booking.addressUnlocked ? "yes" : "no"}
             </Field>
           </dl>
-        </Card>
+        </Panel>
 
         {/* --- Price breakdown ------------------------------------------ */}
-        <Card className="p-4">
+        <Panel className="p-4">
           <SectionTitle>Price breakdown</SectionTitle>
           <dl className="space-y-1.5 text-sm">
             {booking.items.map((item) => (
@@ -235,10 +230,10 @@ export default async function AdminBookingPage({
               }
             />
           </dl>
-        </Card>
+        </Panel>
 
         {/* --- Payment --------------------------------------------------- */}
-        <Card className="p-4">
+        <Panel className="p-4">
           <SectionTitle hint={paymentGateway().mode === "simulated" ? "test mode" : "Stripe"}>Payment</SectionTitle>
           <dl className="space-y-1.5 text-sm">
             <Field name="payment_status">{booking.paymentStatus}</Field>
@@ -270,7 +265,7 @@ export default async function AdminBookingPage({
               Open in Stripe →
             </a>
           ) : null}
-        </Card>
+        </Panel>
       </div>
 
       <BookingActions
@@ -302,7 +297,7 @@ export default async function AdminBookingPage({
 
       {/* --- Dispute ----------------------------------------------------- */}
       {booking.status === "DISPUTED" && booking.settlementStatus === "DISPUTED" && withholding.incidents > 0 ? (
-        <p className="rounded-glam border-l-4 border-warning bg-sunken p-3 text-sm text-ink">
+        <p className="rounded-glam border-l-4 border-warning bg-sunken [.bg-sunken_&]:bg-surface p-3 text-sm text-ink">
           This client has withheld their PIN {withholding.incidents} time{withholding.incidents === 1 ? "" : "s"} in the last{" "}
           {PIN_WITHHOLDING_WINDOW_DAYS} days ({withholding.autoReleased} released automatically,{" "}
           {withholding.rejectedDisputes} dispute{withholding.rejectedDisputes === 1 ? "" : "s"} ruled with no refund).{" "}
@@ -325,7 +320,7 @@ export default async function AdminBookingPage({
       ) : null}
 
       {booking.settlementStatus === "RESOLVED" ? (
-        <Card className="p-4">
+        <Panel className="p-4">
           <SectionTitle hint={booking.disputeResolvedAt ? formatDayTime(booking.disputeResolvedAt) : undefined}>
             Dispute resolved
           </SectionTitle>
@@ -336,7 +331,7 @@ export default async function AdminBookingPage({
             <Field name="resolved_by">{booking.disputeResolvedBy}</Field>
             <Field name="note">{booking.disputeResolution}</Field>
           </dl>
-        </Card>
+        </Panel>
       ) : null}
 
       {booking.disputePhotos.length > 0 ? (
@@ -390,11 +385,11 @@ export default async function AdminBookingPage({
         </SectionTitle>
 
         {booking.broadcasts.length === 0 ? (
-          <Card className="p-4 text-sm text-ink-muted">
+          <Panel className="p-4 text-sm text-ink-muted">
             This booking was never broadcast.
-          </Card>
+          </Panel>
         ) : (
-          <Card className="overflow-x-auto">
+          <Panel className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-[13px]">
               <thead>
                 <tr className="border-b border-line text-left">
@@ -435,7 +430,7 @@ export default async function AdminBookingPage({
                 ))}
               </tbody>
             </table>
-          </Card>
+          </Panel>
         )}
       </section>
 
@@ -444,7 +439,7 @@ export default async function AdminBookingPage({
         <SectionTitle hint={`${booking.events.length} events`}>
           Status timeline
         </SectionTitle>
-        <Card className="divide-y divide-line">
+        <Panel className="divide-y divide-line">
           {booking.events.map((event) => (
             <div
               key={event.id}
@@ -464,7 +459,7 @@ export default async function AdminBookingPage({
               </span>
             </div>
           ))}
-        </Card>
+        </Panel>
       </section>
     </div>
   );

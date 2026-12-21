@@ -4,8 +4,8 @@ import { requireRole } from "@/lib/auth/session";
 import { financeSummary } from "@/lib/server/admin/insights";
 import { RANGES, resolveRange, type RangeKey } from "@/lib/server/admin/ranges";
 import { formatMoney } from "@/lib/domain/pricing";
-import { Card, EmptyState, SectionTitle } from "@/components/ui";
-import { AdminHeader, Stat } from "../_components/bits";
+import { EmptyState, SectionTitle } from "@/components/ui";
+import { AdminHeader, Stat, Panel } from "../_components/bits";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,7 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
         action={
           <a
             href={`/api/admin/finance/export?range=${range.key}`}
-            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-surface px-4 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-sunken"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-ink bg-sunken transition ease-glam hover:bg-line [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line"
           >
             <DownloadSimple size={16} aria-hidden /> Export CSV
           </a>
@@ -45,7 +45,7 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
             href={`/admin/finance?range=${key}`}
             aria-current={range.key === key ? "page" : undefined}
             className={`inline-flex min-h-10 items-center rounded-full px-3.5 text-sm font-medium transition ${
-              range.key === key ? "bg-cta text-on-cta" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+              range.key === key ? "bg-cta text-on-cta" : "bg-sunken text-ink-muted hover:bg-line hover:text-ink"
             }`}
           >
             {RANGES[key]}
@@ -95,7 +95,7 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
         {summary.bySource.length === 0 ? (
           <EmptyState>No bookings in this period.</EmptyState>
         ) : (
-          <Card className="divide-y divide-line">
+          <Panel className="divide-y divide-line">
             {summary.bySource.map((row) => (
               <div key={row.source} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-4 py-3 text-sm">
                 <span className="flex-1 font-medium text-ink">{SOURCE_LABEL[row.source] ?? row.source}</span>
@@ -106,7 +106,7 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
                 </span>
               </div>
             ))}
-          </Card>
+          </Panel>
         )}
       </section>
 
@@ -115,7 +115,7 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
         {summary.vendors.length === 0 ? (
           <EmptyState>No vendor earnings in this period.</EmptyState>
         ) : (
-          <Card className="overflow-x-auto">
+          <Panel className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-[13px]">
               <thead>
                 <tr className="border-b border-line text-left font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
@@ -146,7 +146,7 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
                 ))}
               </tbody>
             </table>
-          </Card>
+          </Panel>
         )}
       </section>
     </div>

@@ -10,7 +10,8 @@ import { prisma } from "@/lib/server/prisma";
 import { requireRole } from "@/lib/auth/session";
 import { buildEmergencyReport } from "@/lib/server/reporting";
 import { ListMagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
-import { BookingTypeTag, Card, EmptyState, SectionTitle, LifecycleChip } from "@/components/ui";
+import { BookingTypeTag, EmptyState, SectionTitle, LifecycleChip } from "@/components/ui";
+import { Panel } from "../_components/bits";
 import {
   formatDay,
   formatDayTime,
@@ -86,7 +87,7 @@ export default async function AdminBookingsPage({
       {/* --- Reporting (spec §10) --------------------------------------- */}
       <section>
         <SectionTitle>Emergency performance</SectionTitle>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Metric label="Total bookings" value={String(report.totalBookings)} />
           <Metric label="Normal" value={String(report.normalBookings)} />
           <Metric
@@ -167,9 +168,9 @@ export default async function AdminBookingsPage({
             defaultValue={q}
             placeholder="Search booking id, customer or vendor name or email"
             aria-label="Search bookings"
-            className="min-h-11 w-full max-w-md rounded-glam-sm border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-ink"
+            className="min-h-11 w-full max-w-md rounded-full border border-transparent bg-sunken px-4 text-sm text-ink outline-none transition ease-glam hover:border-line focus:border-ink focus:bg-surface"
           />
-          <button type="submit" className="min-h-11 rounded-full bg-surface px-4 text-sm font-semibold text-ink ring-1 ring-line hover:bg-sunken">
+          <button type="submit" className="min-h-11 rounded-full px-4 text-sm font-semibold text-ink bg-sunken transition ease-glam hover:bg-line [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line">
             Search
           </button>
           {q ? (
@@ -187,8 +188,8 @@ export default async function AdminBookingsPage({
               aria-current={filter === option ? "page" : undefined}
               className={`inline-flex min-h-11 items-center rounded-full px-4 font-mono text-xs font-medium uppercase tracking-wider transition duration-[180ms] ease-glam ${
                 filter === option
-                  ? "bg-brand-50 text-brand-700 ring-1 ring-brand-200"
-                  : "bg-surface text-ink-muted ring-1 ring-line hover:bg-sunken"
+                  ? "bg-cta text-on-cta"
+                  : "text-ink-muted bg-sunken transition ease-glam hover:bg-line [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line"
               }`}
             >
               {option === "NO_SHOW" ? "No-show" : option}
@@ -217,7 +218,7 @@ export default async function AdminBookingsPage({
            * density beats comfort — the job here is comparing a hundred rows,
            * and 13px is acceptable here and nowhere in the customer PWA.
            */
-          <Card className="overflow-x-auto">
+          <Panel className="overflow-x-auto">
             <table className="w-full min-w-[1040px] text-[13px]">
               <thead>
                 <tr className="border-b border-line text-left">
@@ -242,7 +243,7 @@ export default async function AdminBookingsPage({
                     <Td mono>
                       <Link
                         href={`/admin/bookings/${booking.id}`}
-                        className="font-medium text-ink hover:text-brand-700"
+                        className="font-medium text-ink underline-offset-4 hover:underline"
                       >
                         {booking.id.slice(-8)}
                       </Link>
@@ -288,13 +289,13 @@ export default async function AdminBookingsPage({
                 ))}
               </tbody>
             </table>
-          </Card>
+          </Panel>
         )}
 
         {pages > 1 ? (
           <nav aria-label="Booking pages" className="mt-3 flex items-center justify-between gap-3 text-sm">
             {page > 1 ? (
-              <Link href={hrefFor({ page: page - 1 })} className="inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-ink ring-1 ring-line hover:bg-sunken">
+              <Link href={hrefFor({ page: page - 1 })} className="inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-ink bg-sunken transition ease-glam hover:bg-line [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line">
                 ← Newer
               </Link>
             ) : (
@@ -304,7 +305,7 @@ export default async function AdminBookingsPage({
               Page {page} of {pages}
             </span>
             {page < pages ? (
-              <Link href={hrefFor({ page: page + 1 })} className="inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-ink ring-1 ring-line hover:bg-sunken">
+              <Link href={hrefFor({ page: page + 1 })} className="inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-ink bg-sunken transition ease-glam hover:bg-line [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line">
                 Older →
               </Link>
             ) : (
@@ -373,7 +374,7 @@ function Metric({
   tone?: "emergency";
 }) {
   return (
-    <Card className="p-3">
+    <Panel className="p-3">
       <p className="text-[11px] uppercase tracking-wider text-ink-muted">
         {label}
       </p>
@@ -384,6 +385,6 @@ function Metric({
       >
         {value}
       </p>
-    </Card>
+    </Panel>
   );
 }

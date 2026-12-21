@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, SectionTitle } from "@/components/ui";
+import { Button, SectionTitle } from "@/components/ui";
 import { formatMoney } from "@/lib/domain/pricing";
-import { ErrorNote, fieldClass } from "../../_components/bits";
+import { ErrorNote, fieldClass, Panel } from "../../_components/bits";
 import { useAdminAction } from "../../_components/use-admin-action";
 
 type Panel = "cancel" | "refund" | "reassign" | null;
@@ -72,7 +72,7 @@ export function BookingActions({
   const recoverMinor = toPence(recoverPounds);
 
   return (
-    <Card className="space-y-4 p-4">
+    <Panel className="space-y-4 p-4">
       <SectionTitle>Step in</SectionTitle>
       <div className="flex flex-wrap items-start gap-3">
         {option("cancel", "Cancel booking", { allowed: cancel.allowed, why: cancel.why })}
@@ -200,6 +200,6 @@ export function BookingActions({
           </Button>
         </div>
       ) : null}
-    </Card>
+    </Panel>
   );
 }

@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { ArrowSquareOut } from "@phosphor-icons/react/dist/ssr";
 import { requireRole } from "@/lib/auth/session";
 import { accountDetail } from "@/lib/server/admin/account-detail";
-import { Card, Pill, SectionTitle } from "@/components/ui";
+import { Pill, SectionTitle } from "@/components/ui";
 import { formatMoney } from "@/lib/format";
 import { signedFileUrl } from "@/lib/server/private-files";
-import { Stat } from "../../_components/bits";
+import { Stat, Panel } from "../../_components/bits";
 import { ActivityList } from "../../_components/activity-list";
 import { BookingTable } from "../../_components/booking-table";
 import { DocumentReview } from "../../_components/document-review";
@@ -97,7 +97,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
         </div>
       </div>
 
-      <Card className="p-4">
+      <Panel className="p-4">
         <SectionTitle>Login</SectionTitle>
         <Facts
           rows={[
@@ -107,7 +107,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
             ["Marketing email", login ? (login.marketingOptOutAt ? `Opted out ${day(login.marketingOptOutAt)}` : "Subscribed") : "—"],
           ]}
         />
-      </Card>
+      </Panel>
 
       {provider && asVendor ? (
         <section className="space-y-4">
@@ -143,7 +143,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card className="p-4">
+            <Panel className="p-4">
               <SectionTitle>Storefront</SectionTitle>
               <Facts
                 rows={[
@@ -157,8 +157,8 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
                   ["Opening hours", provider._count.availability > 0 ? "Set" : "Not set"],
                 ]}
               />
-            </Card>
-            <Card className="p-4">
+            </Panel>
+            <Panel className="p-4">
               <SectionTitle>Vetting and payouts</SectionTitle>
               <Facts
                 rows={[
@@ -170,7 +170,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
                   ["Payouts", provider.payoutsEnabled ? "Enabled" : "Not enabled — can't be paid yet"],
                 ]}
               />
-            </Card>
+            </Panel>
           </div>
 
           <div>
@@ -196,7 +196,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
             {provider.services.length === 0 ? (
               <p className="text-sm text-ink-muted">No services on the menu yet.</p>
             ) : (
-              <Card className="divide-y divide-line">
+              <Panel className="divide-y divide-line">
                 {provider.services.map((row) => (
                   <div key={row.serviceId} className="flex flex-wrap items-baseline gap-x-3 px-4 py-2 text-sm">
                     <span className="font-medium text-ink">{row.service.name}</span>
@@ -210,7 +210,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
                     </span>
                   </div>
                 ))}
-              </Card>
+              </Panel>
             )}
           </div>
 
@@ -233,7 +233,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
             <Stat label="Disputes" value={String(asCustomer.disputes)} tone={asCustomer.disputes ? "warning" : undefined} hint={`${formatMoney(asCustomer.refundedMinor)} refunded`} />
           </div>
           {pinWithholding && pinWithholding.incidents > 0 ? (
-            <Card className={`p-4 ${pinWithholding.level === "REPEAT" ? "border-l-4 border-l-warning" : ""}`}>
+            <Panel className={`p-4 ${pinWithholding.level === "REPEAT" ? "border-l-4 border-l-warning" : ""}`}>
               <SectionTitle hint={`last ${PIN_WITHHOLDING_WINDOW_DAYS} days`}>
                 {pinWithholding.level === "NONE" ? "Withheld PINs" : PIN_WITHHOLDING_LABEL[pinWithholding.level]}
               </SectionTitle>
@@ -259,9 +259,9 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
                 Flagged at {PIN_WITHHOLDING_WATCH_AT} (watch) and {PIN_WITHHOLDING_FLAG_AT} (repeat). One alone is often a
                 forgotten PIN. The Terms allow suspension for repeated misuse; that decision is yours.
               </p>
-            </Card>
+            </Panel>
           ) : null}
-          <Card className="p-4">
+          <Panel className="p-4">
             <Facts
               rows={[
                 ["Phone", customer.phone],
@@ -276,7 +276,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
                 ],
               ]}
             />
-          </Card>
+          </Panel>
           <div>
             <SectionTitle hint={asCustomer.total > detail.customerBookings.length ? `latest ${detail.customerBookings.length} of ${asCustomer.total}` : undefined}>
               Bookings they made

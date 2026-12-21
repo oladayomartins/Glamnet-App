@@ -55,7 +55,7 @@ export default async function AdminSupportPage({
             href={`/admin/support?status=${tab.key}`}
             aria-current={status === tab.key ? "page" : undefined}
             className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium ${
-              status === tab.key ? "bg-cta text-on-cta" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+              status === tab.key ? "bg-cta text-on-cta" : "bg-sunken text-ink-muted hover:bg-line hover:text-ink"
             }`}
           >
             {tab.label}
@@ -65,7 +65,7 @@ export default async function AdminSupportPage({
       </nav>
 
       {enquiries.length === 0 ? (
-        <p className="rounded-glam border border-line bg-surface p-6 text-sm text-ink-muted">
+        <p className="rounded-glam-lg bg-sunken p-6 text-sm text-ink-muted">
           {status === "OPEN" ? "Nothing waiting. Inbox zero." : "Nothing resolved yet."}
         </p>
       ) : (
@@ -114,7 +114,7 @@ export default async function AdminSupportPage({
                   </div>
                   <ResolveButton id={enquiry.id} status={enquiry.status} />
                 </div>
-                <p className="mt-3 whitespace-pre-wrap rounded-glam bg-sunken p-3 text-sm text-ink">{enquiry.message}</p>
+                <p className="mt-3 whitespace-pre-wrap rounded-glam bg-sunken [.bg-sunken_&]:bg-surface p-3 text-sm text-ink">{enquiry.message}</p>
                 {enquiry.replies.length > 0 ? (
                   <ol className="mt-2 space-y-2" aria-label="Replies">
                     {enquiry.replies.map((reply) => (

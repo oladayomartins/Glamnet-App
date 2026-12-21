@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Card } from "@/components/ui";
+import { Button } from "@/components/ui";
+import { Panel } from "../_components/bits";
 
 /**
  * Emergency pricing configuration (spec §5): threshold, surcharge type, amount,
@@ -75,7 +76,7 @@ export function EmergencyConfigForm({
   };
 
   return (
-    <Card className="space-y-4 p-4">
+    <Panel className="space-y-4 p-4">
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="block">
           <span className="text-sm font-medium text-ink">
@@ -87,7 +88,7 @@ export function EmergencyConfigForm({
             step={0.25}
             value={thresholdHours}
             onChange={(event) => setThresholdHours(event.target.value)}
-            className="mt-1 min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400"
+            className="mt-1 min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-ink"
           />
           <span className="mt-1 block text-xs text-ink-muted">
             Bookings placed within this window are tagged EMERGENCY.
@@ -99,7 +100,7 @@ export function EmergencyConfigForm({
           <select
             value={surchargeType}
             onChange={(event) => setSurchargeType(event.target.value)}
-            className="mt-1 min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400"
+            className="mt-1 min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-ink"
           >
             <option value="PERCENTAGE">Percentage of services</option>
             <option value="FIXED">Fixed amount</option>
@@ -116,7 +117,7 @@ export function EmergencyConfigForm({
             step={surchargeType === "FIXED" ? 0.5 : 0.25}
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
-            className="mt-1 min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400"
+            className="mt-1 min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-ink"
           />
         </label>
 
@@ -129,7 +130,7 @@ export function EmergencyConfigForm({
             type="datetime-local"
             value={effectiveFrom}
             onChange={(event) => setEffectiveFrom(event.target.value)}
-            className="mt-1 min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400"
+            className="mt-1 min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-ink"
           />
           <span className="mt-1 block text-xs text-ink-muted">
             Leave blank to apply immediately.
@@ -142,7 +143,7 @@ export function EmergencyConfigForm({
             value={note}
             onChange={(event) => setNote(event.target.value)}
             placeholder="Why this rate changed"
-            className="mt-1 min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-brand-400"
+            className="mt-1 min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-ink"
           />
         </label>
 
@@ -173,6 +174,6 @@ export function EmergencyConfigForm({
           </span>
         ) : null}
       </div>
-    </Card>
+    </Panel>
   );
 }

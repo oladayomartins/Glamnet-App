@@ -41,7 +41,7 @@ export function LiveSwitch({
     >
       <span
         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition ${
-          shown ? "bg-cta" : "bg-sunken ring-1 ring-line"
+          shown ? "bg-cta" : "bg-sunken [.bg-sunken_&]:bg-surface ring-1 ring-line"
         }`}
       >
         <span

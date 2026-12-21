@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { requireRole } from "@/lib/auth/session";
 import { prisma } from "@/lib/server/prisma";
 import { signedFileUrl } from "@/lib/server/private-files";
-import { AdminHeader, fieldClass } from "../_components/bits";
+import { AdminHeader } from "../_components/bits";
 import { ApprovalQueue, type QueueProvider } from "./approval-queue";
 import { setupProgress } from "@/lib/domain/vendor-setup";
 import { PAGE_SIZE, Pager, listHref, pageFrom } from "../_components/pager";
@@ -152,7 +152,7 @@ export default async function AdminProvidersPage({
               href={href(key)}
               aria-current={tab === key ? "page" : undefined}
               className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition duration-[180ms] ease-glam ${
-                tab === key ? "bg-cta text-on-cta" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+                tab === key ? "bg-cta text-on-cta" : "bg-sunken text-ink-muted hover:bg-line hover:text-ink"
               }`}
             >
               {label}
@@ -171,13 +171,13 @@ export default async function AdminProvidersPage({
         <a
           href={`/api/admin/exports/vendors?${new URLSearchParams({ status: tab === "ALL" ? "" : tab, q }).toString()}`}
           download
-          className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-ink ring-1 ring-line hover:bg-sunken"
+          className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-ink bg-sunken transition ease-glam hover:bg-line [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line"
         >
           Download CSV
         </a>
         <form className="w-full sm:w-64">
           <input type="hidden" name="status" value={tab} />
-          <input name="q" defaultValue={q} placeholder="Search name, email or link" className={`${fieldClass} mt-0`} />
+          <input name="q" defaultValue={q} placeholder="Search name, email or link" className="min-h-11 w-full rounded-full border border-transparent bg-sunken px-4 text-sm text-ink outline-none transition ease-glam hover:border-line focus:border-ink focus:bg-surface" />
         </form>
       </div>
 

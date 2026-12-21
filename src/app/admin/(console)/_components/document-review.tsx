@@ -58,7 +58,7 @@ export function DocumentReview({ providerId, documents }: { providerId: string; 
   return (
     <div className="space-y-2">
       <ErrorNote>{error}</ErrorNote>
-      <ul className="divide-y divide-line rounded-glam border border-line bg-surface">
+      <ul className="divide-y divide-line rounded-glam-lg bg-sunken [.bg-sunken_&]:bg-surface">
         {documents.map((doc) => {
           const expires = expiryState(doc.expiresAt);
           return (

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ChartBar, Copy, Link as LinkIcon, Plus, Television } from "@phosphor-icons/react";
 import { ImageUpload, type UploadedImage } from "@/components/image-upload";
 import { AdView } from "@/components/ad-view";
-import { Button, Card, EmptyState, SectionTitle } from "@/components/ui";
+import { Button, EmptyState, SectionTitle } from "@/components/ui";
 import {
   AD_ALIGNS,
   AD_DEVICES,
@@ -25,7 +25,7 @@ import {
   type AdSize,
   type AdTextPosition,
 } from "@/lib/domain/ad-layout";
-import { ErrorNote, fieldClass } from "../_components/bits";
+import { ErrorNote, fieldClass, Panel } from "../_components/bits";
 import { fromLocalInput, shortDate, toLocalInput } from "../_components/date-input";
 import { SchedulePill } from "../_components/schedule-pill";
 import { useAdminAction } from "../_components/use-admin-action";
@@ -106,21 +106,21 @@ export function AdManager({ slots, ads, cities }: { slots: Slot[]; ads: Ad[]; ci
       <ErrorNote>{error}</ErrorNote>
 
       <section className="grid grid-cols-3 gap-3">
-        <Card className="p-4">
+        <Panel className="p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">Live now</p>
           <p data-numeric className="mt-1 font-display text-2xl font-extrabold tracking-[-0.02em] text-ink">{totals.live}</p>
-        </Card>
-        <Card className="p-4">
+        </Panel>
+        <Panel className="p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">Views, all time</p>
           <p data-numeric className="mt-1 font-display text-2xl font-extrabold tracking-[-0.02em] text-ink">{totals.views.toLocaleString("en-GB")}</p>
-        </Card>
-        <Card className="p-4">
+        </Panel>
+        <Panel className="p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">Clicks · CTR</p>
           <p data-numeric className="mt-1 font-display text-2xl font-extrabold tracking-[-0.02em] text-ink">
             {totals.clicks.toLocaleString("en-GB")}
             {totals.views > 0 ? <span className="ml-2 text-base text-ink-muted">{((totals.clicks / totals.views) * 100).toFixed(1)}%</span> : null}
           </p>
-        </Card>
+        </Panel>
       </section>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -251,10 +251,10 @@ function FilterChips({
           type="button"
           aria-pressed={value === option.key}
           onClick={() => onChange(option.key)}
-          className={`min-h-8 rounded-full border px-3 text-xs font-semibold transition ${
+          className={`min-h-9 rounded-full px-3.5 text-xs font-semibold transition ease-glam ${
             value === option.key
-              ? "border-cta bg-cta text-on-cta"
-              : "border-line bg-surface text-ink-muted hover:border-ink hover:text-ink"
+              ? "bg-cta text-on-cta"
+              : "bg-sunken text-ink-muted hover:bg-line hover:text-ink"
           }`}
         >
           {option.label}
@@ -305,7 +305,7 @@ function AdRow({
   };
 
   return (
-    <Card className="flex flex-wrap gap-4 p-4">
+    <Panel className="flex flex-wrap gap-4 p-4">
       {ad.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- ImageKit thumbnail
         <img src={`${ad.imageUrl}?tr=w-320,h-120,fo-auto`} alt="" className="h-16 w-40 shrink-0 rounded-glam-sm object-cover" />
@@ -340,7 +340,7 @@ function AdRow({
           href={`/ad-report/${ad.reportToken}`}
           target="_blank"
           rel="noopener"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-ink ring-1 ring-line hover:bg-sunken"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-ink bg-sunken transition ease-glam hover:bg-line [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line"
         >
           <ChartBar size={14} aria-hidden /> Report
         </a>
@@ -362,7 +362,7 @@ function AdRow({
           Delete
         </Button>
       </div>
-    </Card>
+    </Panel>
   );
 }
 
@@ -470,7 +470,7 @@ function AdForm({
                   : null;
 
   return (
-    <Card className="rise-in mb-3 space-y-5 border-line p-4">
+    <Panel className="rise-in mb-3 space-y-5 p-4">
       <fieldset className="space-y-3">
         <legend className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-ink">Content</legend>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -625,7 +625,7 @@ function AdForm({
           <p className="mb-2 text-xs text-ink-muted">
             Preview{widthOk && heightOk ? ` · ${width}×${height}, shown here at up to the width of this panel` : ""}
           </p>
-          <div className="rounded-glam border border-dashed border-line bg-sunken p-3">
+          <div className="rounded-glam border border-dashed border-line bg-sunken [.bg-sunken_&]:bg-surface p-3">
             {widthOk && heightOk ? (
               <AdView
                 preview
@@ -746,6 +746,6 @@ function AdForm({
           Cancel
         </Button>
       </div>
-    </Card>
+    </Panel>
   );
 }

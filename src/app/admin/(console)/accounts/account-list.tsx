@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Button, Card, EmptyState, Pill } from "@/components/ui";
-import { ErrorNote } from "../_components/bits";
+import { Button, EmptyState, Pill } from "@/components/ui";
+import { ErrorNote, Panel } from "../_components/bits";
 import { useAdminAction } from "../_components/use-admin-action";
 
 export interface AccountRow {
@@ -40,7 +40,7 @@ export function AccountList({ rows }: { rows: AccountRow[] }) {
   return (
     <div className="space-y-3">
       <ErrorNote>{error}</ErrorNote>
-      <Card className="divide-y divide-line">
+      <Panel className="divide-y divide-line">
         {rows.map((row) => (
           <div key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
             <div className="min-w-0 flex-1">
@@ -86,7 +86,7 @@ export function AccountList({ rows }: { rows: AccountRow[] }) {
             )}
           </div>
         ))}
-      </Card>
+      </Panel>
     </div>
   );
 }

@@ -11,8 +11,8 @@ import { requireRole } from "@/lib/auth/session";
 import { prisma } from "@/lib/server/prisma";
 import { overviewStats } from "@/lib/server/admin/insights";
 import { formatMoney } from "@/lib/domain/pricing";
-import { Card, EmptyState, SectionTitle } from "@/components/ui";
-import { AdminHeader, Stat } from "./_components/bits";
+import { EmptyState, SectionTitle } from "@/components/ui";
+import { AdminHeader, Stat, Panel } from "./_components/bits";
 import { ActivityList } from "./_components/activity-list";
 
 export const dynamic = "force-dynamic";
@@ -65,11 +65,15 @@ export default async function AdminOverviewPage() {
               <li key={href}>
                 <Link
                   href={href}
-                  className="group flex items-center gap-3 rounded-glam border border-line bg-surface p-4 text-sm text-ink transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-ink hover:shadow-card"
+                  className="group flex items-center gap-3 rounded-glam-lg bg-sunken p-4 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line"
                 >
-                  <Icon size={20} className="text-ink" aria-hidden />
+                  <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface">
+                    <Icon size={18} className="text-ink" />
+                  </span>
                   <span className="flex-1">{text}</span>
-                  <ArrowRight size={14} className="text-ink transition group-hover:translate-x-0.5" aria-hidden />
+                  <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink">
+                    <ArrowRight size={14} className="transition group-hover:translate-x-0.5" />
+                  </span>
                 </Link>
               </li>
             ))}
@@ -78,8 +82,8 @@ export default async function AdminOverviewPage() {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2">
-        <Card className="flex items-center gap-4 p-4">
-          <Megaphone size={24} className="text-ink" aria-hidden />
+        <Panel className="flex items-center gap-4 p-4 sm:p-5">
+          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface"><Megaphone size={18} className="text-ink" /></span>
           <div className="flex-1">
             <p className="text-sm font-semibold text-ink">{stats.liveCampaigns} live campaign{stats.liveCampaigns === 1 ? "" : "s"}</p>
             <p className="text-xs text-ink-muted">Site banners and email</p>
@@ -87,9 +91,9 @@ export default async function AdminOverviewPage() {
           <Link href="/admin/campaigns" className="text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
             Manage
           </Link>
-        </Card>
-        <Card className="flex items-center gap-4 p-4">
-          <Television size={24} className="text-ink" aria-hidden />
+        </Panel>
+        <Panel className="flex items-center gap-4 p-4 sm:p-5">
+          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface"><Television size={18} className="text-ink" /></span>
           <div className="flex-1">
             <p className="text-sm font-semibold text-ink">{stats.liveAds} live ad{stats.liveAds === 1 ? "" : "s"}</p>
             <p className="text-xs text-ink-muted">Home, directory and storefront slots</p>
@@ -97,7 +101,7 @@ export default async function AdminOverviewPage() {
           <Link href="/admin/ads" className="text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
             Manage
           </Link>
-        </Card>
+        </Panel>
       </section>
 
       <section>
