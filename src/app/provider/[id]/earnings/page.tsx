@@ -78,16 +78,16 @@ export default async function EarningsPage({
         </p>
       </div>
 
-      <nav className="flex flex-wrap gap-2" aria-label="Period">
+      <nav className="inline-flex max-w-full flex-wrap gap-1 rounded-[1.75rem] bg-sunken p-1" aria-label="Period">
         {(Object.keys(PERIOD_LABELS) as PeriodKey[]).map((key) => (
           <Link
             key={key}
             href={`/provider/${provider.id}/earnings?period=${key}`}
             aria-current={period === key ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition duration-[180ms] ease-glam ${
+            className={`inline-flex min-h-10 items-center whitespace-nowrap rounded-full px-3 text-sm font-semibold transition duration-[180ms] ease-glam sm:px-4 ${
               period === key
                 ? "bg-cta text-on-cta"
-                : "bg-sunken text-ink hover:bg-line"
+                : "text-ink-muted hover:text-ink"
             }`}
           >
             {PERIOD_LABELS[key]}
@@ -95,8 +95,9 @@ export default async function EarningsPage({
         ))}
       </nav>
 
-      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
-        <Summary label="Total net" value={formatMoney(sumNet(rows))} count={rows.length} tone="hero" />
+      <Summary label="Total net" value={formatMoney(sumNet(rows))} count={rows.length} tone="hero" />
+
+      <div className="grid gap-3 sm:grid-cols-2">
         <Summary
           label="Normal"
           value={formatMoney(sumNet(normalRows))}
@@ -236,19 +237,19 @@ function Summary({
   tone?: "emergency" | "hero";
 }) {
   return (
-    <div className={`rounded-glam-lg p-5 ${tone === "hero" ? "on-dark bg-black ring-1 ring-line" : "bg-sunken"}`}>
+    <div className={`rounded-glam-lg p-5 sm:p-6 ${tone === "hero" ? "on-dark bg-black ring-1 ring-line" : "bg-sunken"}`}>
       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
         {label}
       </p>
       <p
         data-numeric
-        className={`mt-2 font-display text-[2rem] font-extrabold leading-none tracking-[-0.04em] ${
-          tone === "emergency" ? "text-emergency-ink" : "text-ink"
-        }`}
+        className={`font-display font-extrabold leading-none tracking-[-0.04em] ${
+          tone === "hero" ? "mt-4 text-5xl sm:text-7xl" : "mt-3 text-[2.25rem] sm:text-[2.5rem]"
+        } ${tone === "emergency" ? "text-emergency-ink" : "text-ink"}`}
       >
         {value}
       </p>
-      <p className="mt-2 text-xs text-ink-muted">
+      <p className={`text-xs text-ink-muted ${tone === "hero" ? "mt-3" : "mt-2"}`}>
         {count} {count === 1 ? "job" : "jobs"}
       </p>
     </div>
