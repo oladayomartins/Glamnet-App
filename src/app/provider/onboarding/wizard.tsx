@@ -512,8 +512,8 @@ export function OnboardingWizard(props: {
                       style={{ animationDelay: `${at * 50}ms` }}
                       className={`rise-in group relative overflow-hidden rounded-glam-lg border text-left transition duration-[240ms] ease-glam hover:-translate-y-0.5 ${
                         selected
-                          ? "border-ink shadow-raised ring-2 ring-line"
-                          : "border-line hover:border-ink"
+                          ? "border-ink ring-2 ring-ink"
+                          : "border-transparent hover:border-ink"
                       }`}
                     >
                       <span className="relative block aspect-[4/3] overflow-hidden bg-placeholder sm:aspect-[16/9]">
@@ -548,7 +548,7 @@ export function OnboardingWizard(props: {
                           {selected ? <Check size={15} weight="bold" className="pop-in" /> : <Plus size={14} weight="bold" />}
                         </span>
                       </span>
-                      <span className="block bg-surface p-3 sm:p-4">
+                      <span className={`block p-3 transition duration-[240ms] ease-glam sm:p-4 ${selected ? "bg-surface" : "bg-sunken"}`}>
                         <span className="block font-display text-sm font-bold leading-tight text-ink sm:text-[15px]">{hub.name}</span>
                         <span className="mt-0.5 hidden text-xs text-ink-muted sm:block">{hub.blurb}</span>
                         <span className="mt-1.5 block text-[11px] font-medium text-ink sm:mt-2">
@@ -585,8 +585,8 @@ export function OnboardingWizard(props: {
                         return (
                           <li
                             key={item.id}
-                            className={`rounded-glam border bg-surface transition duration-[240ms] ease-glam ${
-                              entry ? "border-ink shadow-card" : "border-line hover:border-ink"
+                            className={`rounded-glam-lg border transition duration-[240ms] ease-glam ${
+                              entry ? "border-ink bg-surface ring-1 ring-ink" : "border-transparent bg-sunken hover:border-ink"
                             }`}
                           >
                             <button
@@ -599,7 +599,7 @@ export function OnboardingWizard(props: {
                               <span
                                 aria-hidden
                                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition duration-[240ms] ease-glam ${
-                                  entry ? "bg-cta text-on-cta" : "ring-1 ring-line"
+                                  entry ? "bg-cta text-on-cta" : "bg-surface ring-1 ring-line"
                                 }`}
                               >
                                 {entry ? <Check size={13} weight="bold" className="pop-in" /> : null}
@@ -768,13 +768,13 @@ export function OnboardingWizard(props: {
                         role="radio"
                         aria-checked={selected}
                         onClick={() => set("workspaceType", value)}
-                        className={`flex items-center gap-4 rounded-glam border p-4 text-left transition duration-[240ms] ease-glam hover:-translate-y-0.5 ${
-                          selected ? "border-ink bg-sunken shadow-card" : "border-line bg-surface hover:border-ink"
+                        className={`flex items-center gap-4 rounded-glam-lg border p-4 text-left transition duration-[240ms] ease-glam hover:-translate-y-0.5 sm:p-5 ${
+                          selected ? "border-ink bg-surface ring-1 ring-ink" : "border-transparent bg-sunken hover:border-ink"
                         }`}
                       >
                         <span
                           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition duration-[240ms] ease-glam ${
-                            selected ? "bg-cta text-on-cta" : "bg-sunken text-ink-muted"
+                            selected ? "bg-cta text-on-cta" : "bg-surface text-ink-muted"
                           }`}
                         >
                           <Icon size={20} weight={selected ? "fill" : "regular"} aria-hidden />
@@ -844,10 +844,10 @@ export function OnboardingWizard(props: {
                                 : [...profile.amenities, value],
                             )
                           }
-                          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition duration-[180ms] ease-glam ${
+                          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition duration-[180ms] ease-glam ${
                             on
-                              ? "border-ink bg-sunken text-ink"
-                              : "border-line bg-surface text-ink-muted hover:border-ink"
+                              ? "bg-cta text-on-cta"
+                              : "bg-sunken text-ink hover:bg-line"
                           }`}
                         >
                           {on ? <Check size={14} weight="bold" aria-hidden /> : null}
@@ -1040,7 +1040,7 @@ export function OnboardingWizard(props: {
                       onClick={() => setDocKind(kind)}
                       aria-pressed={docKind === kind}
                       className={`min-h-10 rounded-full px-3.5 text-xs font-semibold transition duration-[180ms] ease-glam ${
-                        docKind === kind ? "bg-sunken text-ink ring-1 ring-ink" : "text-ink-muted ring-1 ring-line hover:text-ink"
+                        docKind === kind ? "bg-cta text-on-cta" : "bg-sunken text-ink hover:bg-line"
                       }`}
                     >
                       {label}
