@@ -90,12 +90,12 @@ export function SignUpForm({
 
   if (checkEmail) {
     return (
-      <div className="rounded-glam border border-line bg-surface p-5 text-center">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-cta text-on-cta">
-          <EnvelopeSimple size={22} weight="fill" aria-hidden />
+      <div className="rounded-glam-lg bg-sunken p-6 text-center sm:p-8">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-cta text-on-cta">
+          <EnvelopeSimple size={24} weight="fill" aria-hidden />
         </span>
-        <h2 className="mt-3 font-display text-lg font-semibold text-ink">Confirm your email</h2>
-        <p className="mt-1.5 text-sm text-ink-muted">
+        <h2 className="mt-5 font-display text-2xl font-extrabold tracking-[-0.03em] text-ink">Confirm your email</h2>
+        <p className="mt-2 text-[15px] text-ink-muted">
           We sent a link to <strong className="text-ink">{email}</strong>. Open it to{" "}
           {isVendor ? "start building your storefront" : "finish setting up your account"}.
         </p>
@@ -106,7 +106,7 @@ export function SignUpForm({
   return (
     <div>
       {/* Which side of GLAMNET. Two big targets rather than a radio list. */}
-      <div role="radiogroup" aria-label="I want to" className="mb-6 grid grid-cols-2 gap-2 rounded-full bg-sunken p-1 ring-1 ring-line">
+      <div role="radiogroup" aria-label="I want to" className="mb-6 grid grid-cols-2 gap-1 rounded-full bg-sunken p-1">
         {(
           [
             ["CUSTOMER", "I'm a customer", <ShoppingBag key="c" size={16} aria-hidden />],
@@ -119,8 +119,8 @@ export function SignUpForm({
             role="radio"
             aria-checked={intent === value}
             onClick={() => setIntent(value)}
-            className={`flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-semibold transition duration-[180ms] ease-glam ${
-              intent === value ? "bg-metal text-metal-ink shadow-card" : "text-ink-muted hover:text-ink"
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-bold transition duration-[180ms] ease-glam ${
+              intent === value ? "bg-cta text-on-cta" : "text-ink-muted hover:text-ink"
             }`}
           >
             {icon}
@@ -199,7 +199,7 @@ export function SignUpForm({
 
         <FormError>{error}</FormError>
 
-        <Button type="submit" disabled={busy} className="w-full min-h-12">
+        <Button type="submit" disabled={busy} className="w-full min-h-12 rounded-full font-bold">
           {busy ? "Creating account…" : isVendor ? "Create my storefront" : "Create account"}
         </Button>
 
@@ -212,11 +212,11 @@ export function SignUpForm({
         {/* Applies to the Google button above too: either way, an account is made. */}
         <p className="text-center text-xs text-ink-muted">
           By creating an account you agree to our{" "}
-          <Link href="/terms" className="font-semibold text-ink underline-offset-4 hover:underline">
+          <Link href="/terms" className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
             terms
           </Link>{" "}
           and{" "}
-          <Link href="/privacy" className="font-semibold text-ink underline-offset-4 hover:underline">
+          <Link href="/privacy" className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
             privacy policy
           </Link>
           .

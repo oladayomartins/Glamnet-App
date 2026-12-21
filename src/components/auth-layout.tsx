@@ -33,20 +33,22 @@ export function AuthLayout({
       <div className="flex items-center">
         <div className="mx-auto w-full max-w-[26rem] py-6">
           {eyebrow ? (
-            <p className="text-sm font-semibold text-ink-muted">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
               {eyebrow}
             </p>
           ) : null}
-          <h1 className="mt-2 font-display text-[2rem] font-bold leading-tight tracking-[-0.025em] text-ink">
+          <h1 className="mt-3 font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[2.75rem]">
             {title}
           </h1>
-          <p className="mt-2 text-[15px] text-ink-muted">{lede}</p>
+          <p className="mt-3 text-[15px] text-ink-muted">{lede}</p>
 
           <div className="mt-8">{children}</div>
 
-          <p className="mt-6 flex items-center gap-1.5 text-xs text-ink-muted">
-            <ShieldCheck size={14} weight="light" aria-hidden />
-            {reassurance}
+          <p className="mt-6 flex items-start gap-3 rounded-glam-lg bg-sunken p-4 text-xs leading-relaxed text-ink-muted">
+            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-ink">
+              <ShieldCheck size={16} weight="bold" />
+            </span>
+            <span className="self-center">{reassurance}</span>
           </p>
 
           <div className="mt-6 border-t border-line pt-5 text-center text-sm text-ink-muted">
