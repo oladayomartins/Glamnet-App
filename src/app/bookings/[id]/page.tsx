@@ -277,10 +277,10 @@ export default async function BookingPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/" className="tap-44 text-sm text-ink-muted hover:text-brand-700">
+        <Link href="/" className="tap-44 text-sm text-ink-muted hover:text-ink">
           ← Home
         </Link>
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-[-0.02em] text-ink">
+        <h1 className="mt-2 font-display text-[2.25rem] font-extrabold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[3rem]">
           {formatCustomerDayTime(booking.appointmentStartAt)}
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
@@ -315,11 +315,11 @@ export default async function BookingPage({
       </div>
 
       {gettingThere ? (
-        <Card className="p-4">
+        <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
           <SectionTitle>Getting there</SectionTitle>
           <p className="text-[15px] font-medium text-ink">{gettingThere.line}</p>
           {gettingThere.directions ? (
-            <div className="mt-2 rounded-glam-sm bg-sunken p-3">
+            <div className="mt-2 rounded-glam-sm bg-surface p-3">
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
                 From {booking.provider?.name.split(/\s+/)[0] ?? "your vendor"}
               </p>
@@ -327,11 +327,11 @@ export default async function BookingPage({
             </div>
           ) : null}
           <Directions address={gettingThere.line} />
-        </Card>
+        </div>
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="p-4">
+        <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
           <SectionTitle>Your appointment</SectionTitle>
           <ul className="space-y-1 text-sm text-ink">
             {booking.items.map((item) => (
@@ -365,7 +365,7 @@ export default async function BookingPage({
             ) : null}
           </dl>
           {place && !gettingThere ? (
-            <div className="mt-3 rounded-glam-sm bg-sunken p-3">
+            <div className="mt-3 rounded-glam-sm bg-surface p-3">
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
                 {atPremises ? "Where to go" : "Your address"}
               </p>
@@ -378,16 +378,16 @@ export default async function BookingPage({
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.line)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"
+                  className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
                 >
                   Open in maps
                 </a>
               ) : null}
             </div>
           ) : null}
-        </Card>
+        </div>
 
-        <Card className="p-4">
+        <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
           <SectionTitle>What you paid</SectionTitle>
           <dl className="space-y-1.5">
             {priceRows.map((row) => (
@@ -434,7 +434,7 @@ export default async function BookingPage({
               <Row label="Vendor payout">{formatMoney(booking.providerPayoutMinor)}</Row>
             </dl>
           ) : null}
-        </Card>
+        </div>
       </div>
 
       {isTheCustomer &&
@@ -456,7 +456,7 @@ export default async function BookingPage({
       ) : null}
 
       {ended && booking.status !== "EXPIRED" ? (
-        <Card className="p-4">
+        <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
           <SectionTitle hint={booking.cancelledAt ? formatAppointment(booking.cancelledAt) : undefined}>
             {booking.status === "NO_SHOW" ? "Missed appointment" : "Booking cancelled"}
           </SectionTitle>
@@ -485,7 +485,7 @@ export default async function BookingPage({
           {booking.cancelledBy === "PROVIDER" && isTheCustomer && booking.cancelledReason ? (
             <p className="mt-2 text-sm text-ink-muted">{booking.cancelledReason.replace(/^Cancelled by the vendor: /, "")}</p>
           ) : null}
-        </Card>
+        </div>
       ) : null}
 
       {party && (rescheduleOffer || mayReschedule) ? (
@@ -510,7 +510,7 @@ export default async function BookingPage({
       ) : null}
 
       {booking.settlementStatus === "RESOLVED" && (isTheCustomer || isTheProvider) ? (
-        <Card className="p-4">
+        <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
           <SectionTitle>Dispute resolved</SectionTitle>
           <p className="text-sm text-ink">
             {isTheCustomer
@@ -524,7 +524,7 @@ export default async function BookingPage({
           {booking.disputeResolution ? (
             <p className="mt-2 text-sm text-ink-muted">&ldquo;{booking.disputeResolution}&rdquo;</p>
           ) : null}
-        </Card>
+        </div>
       ) : null}
 
       {isTheCustomer && booking.status === "COMPLETED" && booking.completionPin ? (
@@ -537,7 +537,7 @@ export default async function BookingPage({
       ) : null}
 
       {booking.completionPhotos.length > 0 ? (
-        <Card className="p-4">
+        <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
           <SectionTitle hint="Taken by the vendor at checkout">Finished work</SectionTitle>
           <div className="grid grid-cols-3 gap-2">
             {booking.completionPhotos.map((photo, index) => (
@@ -551,7 +551,7 @@ export default async function BookingPage({
               />
             ))}
           </div>
-        </Card>
+        </div>
       ) : null}
 
       {isTheProvider ? (
@@ -572,10 +572,10 @@ export default async function BookingPage({
       ) : null}
 
       {isTheProvider && clientNote !== null && !ended ? (
-        <Card className="p-4">
+        <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
           <SectionTitle
             hint={
-              <Link href={`/provider/${booking.providerId}/clients/${booking.customerId}`} className="hover:text-brand-700">
+              <Link href={`/provider/${booking.providerId}/clients/${booking.customerId}`} className="hover:text-ink">
                 Client history →
               </Link>
             }
@@ -588,7 +588,7 @@ export default async function BookingPage({
             initialNote={clientNote}
             compact
           />
-        </Card>
+        </div>
       ) : null}
 
       {showThread ? (
@@ -644,7 +644,7 @@ export default async function BookingPage({
       ) : null}
 
       {booking.rating ? (
-        <Card className="p-4">
+        <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
           <SectionTitle hint={`${booking.rating}/5`}>{isTheCustomer ? "Your review" : "Client's review"}</SectionTitle>
           {booking.reviewNote ? (
             <p className="text-[15px] text-ink">{booking.reviewNote}</p>
@@ -656,26 +656,26 @@ export default async function BookingPage({
           {isTheProvider ? (
             <ReviewReplyForm bookingId={booking.id} initialReply={booking.reviewReply} />
           ) : booking.reviewReply ? (
-            <div className="mt-3 rounded-glam-sm border-l-2 border-ink bg-sunken p-3">
+            <div className="mt-3 rounded-glam-sm border-l-2 border-ink bg-surface p-3">
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
                 Reply from {booking.provider?.name ?? "your vendor"}
               </p>
               <p className="mt-1 whitespace-pre-line text-sm text-ink">{booking.reviewReply}</p>
             </div>
           ) : null}
-        </Card>
+        </div>
       ) : null}
 
       {isTheCustomer && booking.provider?.slug && ["REVIEWED", "PAYMENT_RELEASED"].includes(booking.status) ? (
         <Link
           href={`/pro/${booking.provider.slug}`}
-          className="flex min-h-12 items-center justify-center rounded-full bg-surface px-6 text-sm font-bold text-ink ring-1 ring-line transition duration-[180ms] hover:bg-sunken active:scale-[0.98]"
+          className="flex min-h-12 items-center justify-center rounded-full bg-cta px-6 text-[15px] font-bold text-on-cta transition duration-[180ms] ease-glam active:scale-[0.98]"
         >
           Book {booking.provider.name.split(/\s+/)[0]} again
         </Link>
       ) : null}
 
-      <Card className="p-4">
+      <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
         <SectionTitle hint={`${booking.events.length} events`}>Progress</SectionTitle>
         <ol className="grid gap-1 sm:grid-cols-2">
           {steps.map((status, index) => {
@@ -690,7 +690,7 @@ export default async function BookingPage({
                 <span
                   aria-hidden
                   className={`h-2 w-2 shrink-0 rounded-full ${
-                    reached ? "bg-brand-700" : "bg-line"
+                    reached ? "bg-cta" : "bg-line"
                   }`}
                 />
                 {current ? (
@@ -706,7 +706,7 @@ export default async function BookingPage({
             );
           })}
         </ol>
-      </Card>
+      </div>
     </div>
   );
 }

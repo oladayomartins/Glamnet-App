@@ -94,12 +94,12 @@ export function JobActions({
 
   if (paymentStatus === "PENDING_AUTHORISATION") {
     return (
-      <Card className="p-4">
+      <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
         <SectionTitle>Your next step</SectionTitle>
         <p className="text-sm text-ink-muted">
           Waiting for the client to authorise their card. The slot is held for 30 minutes.
         </p>
-      </Card>
+      </div>
     );
   }
 
@@ -128,17 +128,17 @@ export function JobActions({
   };
 
   return (
-    <Card className="p-4">
+    <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
       <SectionTitle>Your next step</SectionTitle>
 
       {/* The address exists on the booking from the moment it is placed, but
           the vendor does not see it until the lifecycle says so. */}
       {atPremises ? (
-        <p className="mb-4 rounded-glam-sm bg-sunken p-3 text-sm text-ink-muted">
+        <p className="mb-4 rounded-glam-sm bg-surface p-3 text-sm text-ink-muted">
           The client is coming to your workspace.
         </p>
       ) : addressUnlocked && addressLine ? (
-        <div className="mb-4 rounded-glam-sm bg-sunken p-3">
+        <div className="mb-4 rounded-glam-sm bg-surface p-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
             Address
           </p>
@@ -147,14 +147,14 @@ export function JobActions({
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressLine)}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"
+            className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
           >
             <NavigationArrow size={16} weight="light" aria-hidden />
             Open in maps
           </a>
         </div>
       ) : (
-        <p className="mb-4 rounded-glam-sm bg-sunken p-3 text-sm text-ink-muted">
+        <p className="mb-4 rounded-glam-sm bg-surface p-3 text-sm text-ink-muted">
           The street address is released when you unlock it, just before you set
           off. Until then you have the sector.
         </p>
@@ -193,7 +193,7 @@ export function JobActions({
       {mayCancel ? (
         <VendorCancel bookingId={bookingId} unsafeHome={status === "ARRIVED"} onDone={() => router.refresh()} />
       ) : null}
-    </Card>
+    </div>
   );
 }
 
