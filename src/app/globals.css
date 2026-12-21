@@ -547,8 +547,8 @@ body:has([data-booking-bar]) {
   .hatch-transition {
     background: repeating-linear-gradient(
       45deg,
-      var(--glam-rose-700) 0 4px,
-      var(--glam-rose-50) 4px 8px
+      var(--glam-ink-muted) 0 4px,
+      var(--glam-surface-sunken) 4px 8px
     );
   }
   .hatch-transition-emergency {
@@ -561,7 +561,7 @@ body:has([data-booking-bar]) {
 
   /*
    * A period the provider blocked out themselves. Neutral, because it is not
-   * a booking and must not read as one — only reserved time earns the rose
+   * a booking and must not read as one — only reserved time earns the ink
    * hatch. [§09]
    */
   .hatch-blocked {

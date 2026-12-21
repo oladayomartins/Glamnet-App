@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowClockwise } from "@phosphor-icons/react";
-import { Card, SectionTitle } from "@/components/ui";
+import { SectionTitle } from "@/components/ui";
 import { toDateInputValue } from "@/lib/format";
 import { ProviderCalendar, type CalendarPayload } from "./calendar";
 import { requestVendorRefresh, useVendorRefresh } from "./vendor-events";
@@ -53,7 +53,7 @@ export function CalendarPanel({
         {heading}
       </SectionTitle>
 
-      <Card className="p-4">
+      <div className="rounded-glam-lg bg-sunken p-4 sm:p-5">
         <div className="mb-4 flex items-end gap-2">
           <label className="block min-w-0 flex-1 sm:flex-none">
             <span className="text-xs font-medium text-ink-muted">Date</span>
@@ -61,12 +61,12 @@ export function CalendarPanel({
               type="date"
               value={date}
               onChange={(event) => setDate(event.target.value)}
-              className="mt-1 block min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-1.5 text-sm outline-none focus:border-brand-400"
+              className="mt-1 block min-h-11 w-full rounded-glam-sm border border-line bg-surface px-3 py-1.5 text-sm outline-none focus:border-ink"
             />
           </label>
 
           <div
-            className="inline-flex shrink-0 overflow-hidden rounded-glam-sm border border-line"
+            className="inline-flex shrink-0 gap-1 rounded-full bg-surface p-1"
             role="group"
             aria-label="Calendar view"
           >
@@ -76,10 +76,10 @@ export function CalendarPanel({
                 type="button"
                 onClick={() => setView(option)}
                 aria-pressed={view === option}
-                className={`min-h-11 px-4 text-sm font-semibold capitalize transition duration-[180ms] ease-glam ${
+                className={`min-h-9 rounded-full px-4 text-sm font-semibold capitalize transition duration-[180ms] ease-glam ${
                   view === option
-                    ? "bg-brand-50 text-brand-700"
-                    : "bg-surface text-ink-muted hover:bg-sunken"
+                    ? "bg-cta text-on-cta"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 {option}
@@ -92,14 +92,14 @@ export function CalendarPanel({
             onClick={requestVendorRefresh}
             aria-label="Refresh"
             title="Refresh"
-            className="ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-glam-sm border border-line bg-surface text-ink transition duration-[180ms] hover:bg-sunken"
+            className="ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink transition duration-[180ms] hover:bg-line"
           >
             <ArrowClockwise size={18} aria-hidden />
           </button>
         </div>
 
         {error ? (
-          <p role="alert" className="mb-3 rounded-glam border-l-4 border-warning bg-sunken p-3 text-sm text-ink">
+          <p role="alert" className="mb-3 rounded-glam border-l-4 border-warning bg-surface p-3 text-sm text-ink">
             {error}
           </p>
         ) : null}
@@ -112,7 +112,7 @@ export function CalendarPanel({
         ) : (
           <p className="text-sm text-ink-muted">Loading calendar…</p>
         )}
-      </Card>
+      </div>
     </section>
   );
 }

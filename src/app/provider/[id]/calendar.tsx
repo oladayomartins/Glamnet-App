@@ -120,7 +120,7 @@ function DayView({
             Not a working day ·{" "}
             <Link
               href={availabilityHref}
-              className="font-semibold text-brand-700 hover:underline"
+              className="font-semibold text-ink underline underline-offset-4"
             >
               Set your hours
             </Link>
@@ -199,7 +199,7 @@ function DayView({
                 className={`absolute left-12 right-2 overflow-hidden rounded-glam-sm border-l-[3px] px-2 py-0.5 text-[11px] leading-tight transition duration-[180ms] hover:brightness-[0.98] ${
                   isEmergency
                     ? "border-l-emergency bg-emergency-soft text-emergency-ink"
-                    : "border-l-brand-700 bg-brand-50 text-brand-700"
+                    : "border-l-ink bg-cta text-on-cta"
                 }`}
                 style={{
                   top: `${percent(minutesInto(dayStart, entry.appointmentStartAt))}%`,
@@ -231,7 +231,7 @@ function DayView({
                 className={`absolute left-12 right-2 overflow-hidden rounded-b-glam-sm border-b border-l-[3px] border-r ${
                   isEmergency
                     ? "border-emergency/50 border-l-emergency hatch-transition-emergency"
-                    : "border-brand-700/40 border-l-brand-700 hatch-transition"
+                    : "border-ink/30 border-l-ink hatch-transition"
                 }`}
                 style={{
                   top: `${percent(minutesInto(dayStart, entry.appointmentEndAt))}%`,
@@ -291,7 +291,7 @@ function DayAgenda({
         action={
           <Link
             href={availabilityHref}
-            className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-ink ring-1 ring-line hover:bg-sunken"
+            className="inline-flex min-h-11 items-center rounded-full bg-surface px-5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98]"
           >
             {working ? "Edit your hours" : "Set your hours"}
           </Link>
@@ -320,7 +320,7 @@ function DayAgenda({
               className={`min-h-11 min-w-0 flex-1 rounded-glam-sm border-l-[3px] px-3 py-2.5 transition hover:brightness-[0.98] ${
                 row.entry.bookingType === "EMERGENCY"
                   ? "border-l-emergency bg-emergency-soft"
-                  : "border-l-brand-700 bg-brand-50"
+                  : "border-l-ink bg-surface"
               }`}
             >
               <span className="flex items-center justify-between gap-2">
@@ -407,7 +407,7 @@ function WeekView({
           <div
             key={day.date.toISOString()}
             className={`min-h-28 rounded-glam-sm border p-2 ${
-              day.isWorking ? "border-line bg-surface" : "border-line bg-sunken"
+              day.isWorking ? "border-transparent bg-surface" : "border-dashed border-line bg-transparent"
             }`}
           >
             <p className="text-xs font-semibold text-ink">
@@ -429,7 +429,7 @@ function WeekView({
                   className={`block rounded-glam-sm border-l-[3px] px-1.5 py-1 text-[10px] font-semibold ${
                     entry.bookingType === "EMERGENCY"
                       ? "border-l-emergency bg-emergency-soft text-emergency-ink"
-                      : "border-l-brand-700 bg-brand-50 text-brand-700"
+                      : "border-l-ink bg-cta text-on-cta"
                   }`}
                 >
                   <span className="flex items-center gap-0.5" data-numeric>
@@ -477,7 +477,7 @@ function Legend({ bufferMinutes }: { bufferMinutes: number }) {
       <span className="flex items-center gap-1.5">
         <span
           aria-hidden
-          className="h-2.5 w-4 rounded-[3px] border-l-[3px] border-l-brand-700 bg-brand-50"
+          className="h-2.5 w-4 rounded-[3px] border-l-[3px] border-l-ink bg-cta"
         />{" "}
         Normal
       </span>
@@ -498,7 +498,7 @@ function Legend({ bufferMinutes }: { bufferMinutes: number }) {
       <span className="flex items-center gap-1.5">
         <span
           aria-hidden
-          className="hatch-transition h-2.5 w-2.5 rounded opacity-75 ring-1 ring-brand-700/40"
+          className="hatch-transition h-2.5 w-2.5 rounded opacity-75 ring-1 ring-ink/30"
         />{" "}
         {bufferMinutes}-minute transition period
       </span>
@@ -521,7 +521,7 @@ function EntryList({
           action={
             <Link
               href={availabilityHref}
-              className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-ink ring-1 ring-line hover:bg-sunken"
+              className="inline-flex min-h-11 items-center rounded-full bg-surface px-5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98]"
             >
               Check your hours
             </Link>
@@ -540,7 +540,7 @@ function EntryList({
         <li key={entry.id}>
           <Link
             href={`/bookings/${entry.id}`}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-glam-sm border border-line bg-surface p-3 transition hover:border-brand-400"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-glam-sm border border-line bg-surface p-3 transition hover:border-ink"
           >
             <div>
               <div className="flex flex-wrap items-center gap-2">

@@ -18,7 +18,7 @@ export default async function VendorCalendarPage({ params }: PageProps<"/provide
       <CalendarPanel providerId={id} heading="Calendar" />
       <Link
         href={`/provider/${id}/availability`}
-        className="flex min-h-14 items-center justify-between gap-3 rounded-glam border border-line bg-surface px-4 py-3 transition duration-[180ms] hover:bg-sunken"
+        className="flex min-h-14 items-center justify-between gap-3 rounded-glam-lg bg-sunken px-5 py-4 transition duration-[180ms] ease-glam hover:bg-line"
       >
         <span>
           <span className="block font-semibold text-ink">Working hours and time off</span>

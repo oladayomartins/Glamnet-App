@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { AppleLogo, ArrowsClockwise, CalendarCheck, Check, Copy, GoogleLogo, MicrosoftOutlookLogo } from "@phosphor-icons/react";
-import { Button, Card, SectionTitle } from "@/components/ui";
+import { Button, SectionTitle } from "@/components/ui";
 
 type Urls = { https: string; webcal: string; google: string; outlook: string };
 
 const LINK =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-surface px-4 text-sm font-semibold text-ink ring-1 ring-line transition duration-[180ms] hover:bg-sunken";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-surface px-4 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98]";
 
 /**
  * Calendar sync: subscribe a phone or laptop calendar to the vendor's
@@ -72,7 +72,7 @@ export function CalendarSync({ initialUrls }: { initialUrls: Urls | null }) {
   };
 
   return (
-    <Card className="p-4">
+    <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
       <SectionTitle hint={urls ? "On" : undefined}>Sync to your phone&rsquo;s calendar</SectionTitle>
       {!urls ? (
         <>
@@ -103,14 +103,14 @@ export function CalendarSync({ initialUrls }: { initialUrls: Urls | null }) {
             </a>
           </div>
 
-          <div className="mt-3 flex items-center gap-2 rounded-glam-sm bg-sunken p-2 pl-3">
+          <div className="mt-3 flex items-center gap-2 rounded-glam-sm bg-surface p-2 pl-3">
             <span className="min-w-0 flex-1 truncate font-mono text-xs text-ink-muted" title={urls.https}>
               {urls.https}
             </span>
             <button
               type="button"
               onClick={copy}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink hover:bg-surface"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink hover:bg-sunken"
             >
               {copied ? <Check size={14} weight="bold" aria-hidden /> : <Copy size={14} aria-hidden />}
               {copied ? "Copied" : "Copy link"}
@@ -123,7 +123,7 @@ export function CalendarSync({ initialUrls }: { initialUrls: Urls | null }) {
           </p>
 
           <div className="mt-3 flex flex-wrap gap-x-4">
-            <button type="button" onClick={reset} disabled={busy} className="tap-44 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline disabled:opacity-50">
+            <button type="button" onClick={reset} disabled={busy} className="tap-44 inline-flex items-center gap-1.5 text-sm font-semibold text-ink underline-offset-4 hover:underline disabled:opacity-50">
               <ArrowsClockwise size={14} aria-hidden />
               Reset link
             </button>
@@ -143,6 +143,6 @@ export function CalendarSync({ initialUrls }: { initialUrls: Urls | null }) {
           {error}
         </p>
       ) : null}
-    </Card>
+    </div>
   );
 }
