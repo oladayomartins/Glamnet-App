@@ -335,14 +335,13 @@ export function StorefrontBooking({
         ? {
             serviceIds: basket,
             appointmentStartAt: startAt,
-            source,
             serviceLocation: location,
             addressLine,
             notes,
             ...(appliedCode ? { promoCode: appliedCode } : {}),
           }
         : null,
-    [basket, startAt, source, location, addressLine, notes, appliedCode],
+    [basket, startAt, location, addressLine, notes, appliedCode],
   );
 
   // The card step belongs to the booking made from one exact request. Change

@@ -1,8 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  DISCOVERY_COOKIE,
+  DISCOVERY_MAX_AGE_SECONDS,
+  discoveryTarget,
+  withDiscovered,
+} from "@/lib/server/booking-attribution";
 
 /**
- * Refreshes the Supabase session cookie on each request.
+ * Refreshes the Supabase session cookie on each request, and remembers
+ * vendors the visitor found through a GLAMNET listing.
  *
  * Session refresh only — deliberately not the authorisation layer. Next's own
  * guidance is that proxy should not be used for authorisation, and it would be
@@ -12,6 +19,31 @@ import { NextResponse, type NextRequest } from "next/server";
  * removing this file would cost users a re-login, not a security boundary.
  */
 export async function proxy(request: NextRequest) {
+  const response = await refreshSession(request);
+  rememberDiscovery(request, response);
+  return response;
+}
+
+/**
+ * A storefront opened from a GLAMNET listing (`?via=directory`) is recorded
+ * in an HttpOnly cookie, which checkout reads to decide the booking source.
+ * See booking-attribution.ts.
+ */
+function rememberDiscovery(request: NextRequest, response: NextResponse) {
+  const slug = discoveryTarget(request.nextUrl.pathname, request.nextUrl.searchParams);
+  if (!slug) return;
+  const value = withDiscovered(request.cookies.get(DISCOVERY_COOKIE)?.value, slug);
+  if (!value) return;
+  response.cookies.set(DISCOVERY_COOKIE, value, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: DISCOVERY_MAX_AGE_SECONDS,
+  });
+}
+
+async function refreshSession(request: NextRequest): Promise<NextResponse> {
   let response = NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

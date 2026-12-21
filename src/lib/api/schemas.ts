@@ -64,7 +64,8 @@ export const disputeSchema = z.object({
 export const storefrontCheckoutSchema = z.object({
   serviceIds: z.array(z.string().min(1)).min(1, "Select at least one service."),
   appointmentStartAt: isoDateTime,
-  source: z.enum(["MARKETPLACE", "DIRECT_LINK"]),
+  // No `source`: the server decides it from the discovery cookie (see
+  // booking-attribution.ts). Older pages still send one; it is dropped.
   serviceLocation: z.enum(["CUSTOMER_ADDRESS", "VENDOR_PREMISES"]),
   tipMinor: z.number().int().min(0).max(50_000).default(0),
   addressLine: z.string().max(300).optional(),
