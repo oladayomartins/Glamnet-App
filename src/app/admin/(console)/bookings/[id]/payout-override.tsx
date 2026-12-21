@@ -20,7 +20,7 @@ export function PayoutOverride({ bookingId }: { bookingId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-3 text-sm font-semibold text-accent-700 hover:underline"
+        className="mt-3 text-sm font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink"
       >
         Pay out now without the checks…
       </button>
