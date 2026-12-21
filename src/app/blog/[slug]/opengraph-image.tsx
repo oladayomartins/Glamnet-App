@@ -16,15 +16,18 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const [display, body, logo] = await Promise.all([
-  readFile(join(process.cwd(), "assets/fonts/BricolageGrotesque-ExtraBold.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/InstrumentSans-Medium.ttf")),
+  readFile(join(process.cwd(), "assets/fonts/InterTight-ExtraBold.woff")),
+  readFile(join(process.cwd(), "assets/fonts/Inter-Medium.woff")),
   readFile(join(process.cwd(), "public/brand/glamnet-logo.png"), "base64"),
 ]);
 const logoSrc = `data:image/png;base64,${logo}`;
 
-const OBSIDIAN = "#121212";
-const GOLD = "#D9B061";
-const INK = "#F4EEE2";
+// The site's dark palette: black canvas, white type, grey labels.
+const BLACK = "#000000";
+const SURFACE = "#141414";
+const LINE = "#2B2B2B";
+const INK = "#FFFFFF";
+const INK_MUTED = "#A8A8A8";
 
 async function photoDataUri(url: string | null): Promise<string | null> {
   if (!url) return null;
@@ -55,7 +58,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: OBSIDIAN, fontFamily: "Instrument Sans" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: BLACK, fontFamily: "Inter" }}>
         {photo ? (
           <img src={photo} alt="" width={size.width} height={size.height} style={{ position: "absolute", top: 0, left: 0, objectFit: "cover" }} />
         ) : (
@@ -67,8 +70,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
               width: size.width - 48,
               height: size.height - 48,
               display: "flex",
-              backgroundImage: "linear-gradient(to bottom, rgba(217,176,97,0.30), rgba(18,18,18,0) 75%)",
-              border: `2px solid ${GOLD}`,
+              background: SURFACE,
+              border: `1px solid ${LINE}`,
               borderRadius: 28,
             }}
           />
@@ -81,18 +84,18 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             bottom: 0,
             height: 420,
             display: "flex",
-            backgroundImage: "linear-gradient(to bottom, rgba(18,18,18,0), rgba(18,18,18,0.94) 45%)",
+            backgroundImage: "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.92) 45%)",
           }}
         />
         <div style={{ position: "absolute", left: 64, right: 64, bottom: 56, display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 24, color: GOLD, letterSpacing: 3, textTransform: "uppercase" }}>{post?.category ?? "Guides"}</div>
+          <div style={{ fontSize: 22, color: INK_MUTED, letterSpacing: 3, textTransform: "uppercase" }}>{post?.category ?? "Guides"}</div>
           <div
             style={{
               marginTop: 14,
-              fontFamily: "Bricolage Grotesque",
-              fontSize: title.length > 70 ? 48 : title.length > 45 ? 56 : 64,
-              lineHeight: 1.08,
-              letterSpacing: -1.5,
+              fontFamily: "Inter Tight",
+              fontSize: title.length > 70 ? 50 : title.length > 45 ? 58 : 68,
+              lineHeight: 1.04,
+              letterSpacing: -2,
               color: INK,
             }}
           >
@@ -100,7 +103,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           </div>
           <div style={{ marginTop: 28, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <img src={logoSrc} alt="" width={220} height={39} />
-            <div style={{ fontSize: 22, color: GOLD }}>glamnet guides</div>
+            <div style={{ fontSize: 22, color: INK_MUTED }}>glamnet guides</div>
           </div>
         </div>
       </div>
@@ -108,8 +111,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     {
       ...size,
       fonts: [
-        { name: "Bricolage Grotesque", data: display, weight: 800, style: "normal" },
-        { name: "Instrument Sans", data: body, weight: 500, style: "normal" },
+        { name: "Inter Tight", data: display, weight: 800, style: "normal" },
+        { name: "Inter", data: body, weight: 500, style: "normal" },
       ],
     },
   );
