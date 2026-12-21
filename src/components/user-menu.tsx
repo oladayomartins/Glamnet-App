@@ -141,7 +141,7 @@ export function UserMenu({ name, email, avatarUrl, role }: UserMenuProps) {
         aria-haspopup="menu"
         aria-label={`Account menu for ${name}`}
         className={`tap-44 flex min-h-10 items-center gap-1.5 rounded-full border py-1 pl-1 pr-2 transition ${
-          open ? "border-accent-500 bg-sunken" : "border-line bg-surface hover:border-accent-500"
+          open ? "border-ink bg-sunken" : "border-line bg-surface hover:border-ink"
         }`}
       >
         <Avatar name={name} url={avatarUrl} size={32} />
@@ -161,7 +161,7 @@ export function UserMenu({ name, email, avatarUrl, role }: UserMenuProps) {
           aria-label="Account"
           className="rise-in absolute right-0 top-full z-50 mt-2 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-glam-lg border border-line bg-surface shadow-raised"
         >
-          <div className="flex items-center gap-3 border-b border-line bg-[radial-gradient(120%_140%_at_0%_0%,color-mix(in_oklab,var(--glam-gold)_18%,transparent),transparent_70%)] p-4">
+          <div className="flex items-center gap-3 border-b border-line bg-sunken p-4">
             <Avatar name={name} url={avatarUrl} size={48} />
             <div className="min-w-0">
               <p className="truncate font-display font-semibold text-ink">{name}</p>

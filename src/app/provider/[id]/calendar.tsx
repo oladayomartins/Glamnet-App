@@ -113,20 +113,25 @@ function DayView({
 
   return (
     <div>
-      <p className="mb-3 text-sm font-semibold text-ink">
-        {formatDay(dayStart)}
+      <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="font-display text-2xl font-extrabold tracking-[-0.03em] text-ink">
+          {formatDay(dayStart)}
+        </span>
         {shifts.length === 0 ? (
-          <span className="ml-2 text-xs font-normal text-ink-muted">
+          <span className="rounded-full bg-surface px-3 py-1 text-xs font-medium text-ink-muted">
             Not a working day ·{" "}
             <Link
               href={availabilityHref}
-              className="font-semibold text-brand-700 hover:underline"
+              className="font-semibold text-ink underline underline-offset-4"
             >
               Set your hours
             </Link>
           </span>
         ) : (
-          <span className="ml-2 text-xs font-normal text-ink-muted">
+          <span
+            data-numeric
+            className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink"
+          >
             Working {formatClock(shifts[0].startMinute)}–
             {formatClock(shifts[0].endMinute)}
           </span>
@@ -142,15 +147,18 @@ function DayView({
       </div>
 
       <div className="hidden md:block">
-      <div className="relative h-72 overflow-hidden rounded-glam-sm border border-line bg-sunken">
+      <div className="relative h-80 overflow-hidden rounded-glam-lg bg-surface">
         {/* Hour gridlines */}
         {hours.map((minute) => (
           <div
             key={minute}
-            className="absolute inset-x-0 border-t border-line/70"
+            className="absolute inset-x-0 border-t border-line/60"
             style={{ top: `${percent(minute)}%` }}
           >
-            <span className="absolute -top-2 left-1 bg-sunken px-1 text-[10px] text-ink-muted">
+            <span
+              data-numeric
+              className="absolute -top-2 left-2 bg-surface px-1 text-[10px] font-medium text-ink-muted"
+            >
               {formatClock(minute)}
             </span>
           </div>
@@ -160,7 +168,7 @@ function DayView({
         {shifts.map((shift, index) => (
           <div
             key={index}
-            className="absolute left-12 right-2 rounded bg-surface/70"
+            className="absolute left-14 right-3 rounded-glam-sm bg-sunken/80"
             style={{
               top: `${percent(shift.startMinute)}%`,
               height: `${(shift.endMinute - shift.startMinute) / span * 100}%`,
@@ -173,7 +181,7 @@ function DayView({
           <div
             key={block.id}
             title={block.reason}
-            className="hatch-blocked absolute left-12 right-2 overflow-hidden rounded-glam-sm border border-line"
+            className="hatch-blocked absolute left-14 right-3 overflow-hidden rounded-glam-sm border border-line"
             style={{
               top: `${percent(minutesInto(dayStart, block.startAt))}%`,
               height: `${spanPercent(dayStart, block.startAt, block.endAt, span)}%`,
@@ -196,10 +204,10 @@ function DayView({
                   next slot is not on offer. */}
               <Link
                 href={`/bookings/${entry.id}`}
-                className={`absolute left-12 right-2 overflow-hidden rounded-glam-sm border-l-[3px] px-2 py-0.5 text-[11px] leading-tight transition duration-[180ms] hover:brightness-[0.98] ${
+                className={`absolute left-14 right-3 overflow-hidden rounded-glam-sm border-l-[3px] px-2 py-0.5 text-[11px] leading-tight transition duration-[180ms] hover:brightness-[0.98] ${
                   isEmergency
                     ? "border-l-emergency bg-emergency-soft text-emergency-ink"
-                    : "border-l-brand-700 bg-brand-50 text-brand-700"
+                    : "border-l-ink bg-cta text-on-cta"
                 }`}
                 style={{
                   top: `${percent(minutesInto(dayStart, entry.appointmentStartAt))}%`,
@@ -228,10 +236,10 @@ function DayView({
                   of the availability engine and must stay legible. It is
                   labelled, because an unlabelled stripe is decoration. [§09] */}
               <div
-                className={`absolute left-12 right-2 overflow-hidden rounded-b-glam-sm border-b border-l-[3px] border-r ${
+                className={`absolute left-14 right-3 overflow-hidden rounded-b-glam-sm border-b border-l-[3px] border-r ${
                   isEmergency
                     ? "border-emergency/50 border-l-emergency hatch-transition-emergency"
-                    : "border-brand-700/40 border-l-brand-700 hatch-transition"
+                    : "border-ink/30 border-l-ink hatch-transition"
                 }`}
                 style={{
                   top: `${percent(minutesInto(dayStart, entry.appointmentEndAt))}%`,
@@ -291,7 +299,7 @@ function DayAgenda({
         action={
           <Link
             href={availabilityHref}
-            className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-ink ring-1 ring-line hover:bg-sunken"
+            className="inline-flex min-h-11 items-center rounded-full bg-sunken px-5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98]"
           >
             {working ? "Edit your hours" : "Set your hours"}
           </Link>
@@ -305,22 +313,22 @@ function DayAgenda({
   }
 
   return (
-    <ol className="space-y-2">
+    <ol className="space-y-3">
       {rows.map((row) =>
         row.kind === "entry" ? (
           <li key={row.entry.id} className="flex gap-3">
             <span
               data-numeric
-              className="w-12 shrink-0 pt-3 text-[13px] font-semibold text-ink-muted"
+              className="w-12 shrink-0 pt-3.5 text-[13px] font-bold text-ink"
             >
               {formatTime(row.entry.appointmentStartAt)}
             </span>
             <Link
               href={`/bookings/${row.entry.id}`}
-              className={`min-h-11 min-w-0 flex-1 rounded-glam-sm border-l-[3px] px-3 py-2.5 transition hover:brightness-[0.98] ${
+              className={`min-h-11 min-w-0 flex-1 rounded-glam-lg border-l-4 px-4 py-3 transition duration-[180ms] ease-glam hover:brightness-[0.98] active:scale-[0.99] ${
                 row.entry.bookingType === "EMERGENCY"
                   ? "border-l-emergency bg-emergency-soft"
-                  : "border-l-brand-700 bg-brand-50"
+                  : "border-l-ink bg-surface"
               }`}
             >
               <span className="flex items-center justify-between gap-2">
@@ -349,11 +357,11 @@ function DayAgenda({
           <li key={row.block.id} className="flex gap-3">
             <span
               data-numeric
-              className="w-12 shrink-0 pt-3 text-[13px] font-semibold text-ink-muted"
+              className="w-12 shrink-0 pt-3.5 text-[13px] font-bold text-ink"
             >
               {formatTime(row.block.startAt)}
             </span>
-            <div className="hatch-blocked min-w-0 flex-1 rounded-glam-sm border border-line px-3 py-2.5">
+            <div className="hatch-blocked min-w-0 flex-1 rounded-glam-lg border border-line px-4 py-3">
               <span className="block bg-surface/85 text-[15px] font-semibold text-ink-muted">
                 Blocked · {row.block.reason}
               </span>
@@ -406,11 +414,11 @@ function WeekView({
         {days.map((day) => (
           <div
             key={day.date.toISOString()}
-            className={`min-h-28 rounded-glam-sm border p-2 ${
-              day.isWorking ? "border-line bg-surface" : "border-line bg-sunken"
+            className={`min-h-32 rounded-glam-lg border p-3 sm:p-2.5 ${
+              day.isWorking ? "border-transparent bg-surface" : "border-dashed border-line bg-transparent"
             }`}
           >
-            <p className="text-xs font-semibold text-ink">
+            <p className="font-display text-sm font-extrabold tracking-[-0.01em] text-ink">
               {day.date.toLocaleDateString("en-GB", {
                 weekday: "short",
                 day: "numeric",
@@ -421,15 +429,15 @@ function WeekView({
               <p className="mt-1 text-[10px] text-ink-muted">Not working</p>
             ) : null}
 
-            <div className="mt-1.5 space-y-1">
+            <div className="mt-2 space-y-1.5">
               {day.entries.map((entry) => (
                 <Link
                   key={entry.id}
                   href={`/bookings/${entry.id}`}
-                  className={`block rounded-glam-sm border-l-[3px] px-1.5 py-1 text-[10px] font-semibold ${
+                  className={`block rounded-glam-sm border-l-[3px] px-2 py-1.5 text-[11px] font-semibold transition duration-[180ms] ease-glam hover:brightness-[0.98] ${
                     entry.bookingType === "EMERGENCY"
                       ? "border-l-emergency bg-emergency-soft text-emergency-ink"
-                      : "border-l-brand-700 bg-brand-50 text-brand-700"
+                      : "border-l-ink bg-cta text-on-cta"
                   }`}
                 >
                   <span className="flex items-center gap-0.5" data-numeric>
@@ -473,11 +481,11 @@ function WeekView({
 
 function Legend({ bufferMinutes }: { bufferMinutes: number }) {
   return (
-    <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-muted">
+    <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-ink-muted">
       <span className="flex items-center gap-1.5">
         <span
           aria-hidden
-          className="h-2.5 w-4 rounded-[3px] border-l-[3px] border-l-brand-700 bg-brand-50"
+          className="h-2.5 w-4 rounded-[3px] border-l-[3px] border-l-ink bg-cta"
         />{" "}
         Normal
       </span>
@@ -498,7 +506,7 @@ function Legend({ bufferMinutes }: { bufferMinutes: number }) {
       <span className="flex items-center gap-1.5">
         <span
           aria-hidden
-          className="hatch-transition h-2.5 w-2.5 rounded opacity-75 ring-1 ring-brand-700/40"
+          className="hatch-transition h-2.5 w-2.5 rounded opacity-75 ring-1 ring-ink/30"
         />{" "}
         {bufferMinutes}-minute transition period
       </span>
@@ -515,13 +523,13 @@ function EntryList({
 }) {
   if (entries.length === 0) {
     return (
-      <div className="mt-4">
+      <div className="mt-5">
         <EmptyState
           icon={<CalendarBlank size={24} weight="light" />}
           action={
             <Link
               href={availabilityHref}
-              className="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-ink ring-1 ring-line hover:bg-sunken"
+              className="inline-flex min-h-11 items-center rounded-full bg-sunken px-5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98]"
             >
               Check your hours
             </Link>
@@ -535,16 +543,16 @@ function EntryList({
   }
 
   return (
-    <ul className="mt-4 space-y-2">
+    <ul className="mt-5 space-y-3">
       {entries.map((entry) => (
         <li key={entry.id}>
           <Link
             href={`/bookings/${entry.id}`}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-glam-sm border border-line bg-surface p-3 transition hover:border-brand-400"
+            className="flex items-center gap-4 rounded-glam-lg bg-surface p-4 ring-1 ring-transparent transition duration-[180ms] ease-glam hover:ring-ink sm:p-5"
           >
-            <div>
+            <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-ink">
+                <span data-numeric className="font-display text-[17px] font-bold tracking-[-0.01em] text-ink">
                   {formatDay(entry.appointmentStartAt)}{" "}
                   {formatTime(entry.appointmentStartAt)}–
                   {formatTime(entry.appointmentEndAt)}
@@ -552,7 +560,7 @@ function EntryList({
                 <BookingTypeTag bookingType={entry.bookingType} size="sm" />
                 <LifecycleChip status={entry.status} />
               </div>
-              <p className="mt-0.5 text-xs text-ink-muted">
+              <p className="mt-1.5 text-sm text-ink">
                 {entry.customerName} · {entry.services.join(" + ")} ·{" "}
                 {entry.sector}
               </p>
@@ -561,8 +569,14 @@ function EntryList({
                 {formatDuration(entry.reservedDurationMinutes)} incl. transition)
               </p>
             </div>
-            <span className="text-sm font-semibold tabular-nums text-ink">
+            <span data-numeric className="shrink-0 font-display text-xl font-extrabold tracking-[-0.02em] text-ink">
               {formatMoney(entry.earningsMinor)}
+            </span>
+            <span
+              aria-hidden
+              className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-sunken text-ink sm:flex"
+            >
+              →
             </span>
           </Link>
         </li>

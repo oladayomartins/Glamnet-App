@@ -5,7 +5,6 @@ import { getSessionUser } from "@/lib/auth/session";
 import { headers } from "next/headers";
 import { siteUrl } from "@/lib/site";
 import { PushPrompt } from "@/components/push-prompt";
-import { Card } from "@/components/ui";
 import { InstallGuide } from "./install-guide";
 
 export const metadata: Metadata = {
@@ -84,8 +83,10 @@ export default async function InstallPage() {
         {/* eslint-disable-next-line @next/next/no-img-element -- the app's own icon */}
         <img src="/icon-192.png" alt="" width={72} height={72} className="h-[72px] w-[72px] rounded-[18px] shadow-card" />
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-3xl font-bold tracking-[-0.02em] text-ink">Get the GLAMNET app</h1>
-          <p className="mt-1 text-[15px] text-ink-muted">
+          <h1 className="font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">
+            Get the GLAMNET app
+          </h1>
+          <p className="mt-3 text-[15px] text-ink-muted">
             Install GLAMNET straight from your browser in under a minute. There&rsquo;s no app store, it&rsquo;s free, and it
             takes up almost no space.
           </p>
@@ -94,25 +95,25 @@ export default async function InstallPage() {
 
       <ul className="grid gap-3 sm:grid-cols-3">
         {PERKS.map((perk) => (
-          <li key={perk.title} className="rounded-glam border border-line bg-surface p-4">
-            <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-100 text-accent-700">
+          <li key={perk.title} className="rounded-glam-lg bg-sunken p-5">
+            <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-surface text-ink">
               {perk.icon}
             </span>
-            <p className="mt-3 font-semibold text-ink">{perk.title}</p>
-            <p className="mt-0.5 text-sm text-ink-muted">{perk.body}</p>
+            <p className="mt-4 font-display text-[17px] font-bold tracking-[-0.01em] text-ink">{perk.title}</p>
+            <p className="mt-1 text-sm text-ink-muted">{perk.body}</p>
           </li>
         ))}
       </ul>
 
       <section aria-labelledby="install-heading">
-        <h2 id="install-heading" className="mb-3 font-display text-xl font-bold text-ink">
+        <h2 id="install-heading" className="mb-4 font-display text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl">
           1. Add it to your home screen
         </h2>
         <InstallGuide host={host} />
       </section>
 
       <section aria-labelledby="notify-heading" className="space-y-3">
-        <h2 id="notify-heading" className="font-display text-xl font-bold text-ink">
+        <h2 id="notify-heading" className="font-display text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl">
           2. Turn on notifications
         </h2>
         <p className="text-[15px] text-ink-muted">
@@ -124,16 +125,18 @@ export default async function InstallPage() {
         {user ? (
           <PushPrompt audience={user.role} />
         ) : (
-          <Card className="flex flex-wrap items-center gap-3 p-4">
-            <Bell size={20} className="text-accent-700" aria-hidden />
+          <div className="flex flex-wrap items-center gap-4 rounded-glam-lg bg-sunken p-5">
+            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-ink">
+              <Bell size={20} />
+            </span>
             <p className="min-w-0 flex-1 text-sm text-ink-muted">Notifications are tied to your account, so sign in first.</p>
             <Link
               href="/sign-in?next=/install"
-              className="inline-flex min-h-11 items-center rounded-full bg-metal px-5 text-sm font-bold text-metal-ink"
+              className="inline-flex min-h-11 items-center rounded-full bg-cta px-5 text-sm font-bold text-on-cta transition duration-[180ms] ease-glam hover:opacity-90 active:scale-[0.98]"
             >
               Sign in
             </Link>
-          </Card>
+          </div>
         )}
         <p className="text-sm text-ink-muted">
           You&rsquo;ll get a &ldquo;Notifications are on&rdquo; message straight away, so you know it&rsquo;s working. You can
@@ -142,19 +145,19 @@ export default async function InstallPage() {
       </section>
 
       <section aria-labelledby="help-heading">
-        <h2 id="help-heading" className="mb-3 font-display text-xl font-bold text-ink">
+        <h2 id="help-heading" className="mb-4 font-display text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl">
           If something isn&rsquo;t working
         </h2>
-        <div className="space-y-2">
+        <div className="space-y-3">
           {TROUBLE.map((item) => (
-            <details key={item.q} className="group rounded-glam border border-line bg-surface p-4">
+            <details key={item.q} className="group rounded-glam-lg bg-sunken p-5">
               <summary className="cursor-pointer list-none font-semibold text-ink marker:hidden">
-                <span className="mr-2 inline-block text-accent-700 transition group-open:rotate-90" aria-hidden>
+                <span className="mr-2 inline-block text-ink transition group-open:rotate-90" aria-hidden>
                   ›
                 </span>
                 {item.q}
               </summary>
-              <p className="mt-2 text-sm text-ink-muted">{item.a}</p>
+              <p className="mt-2 text-[15px] text-ink-muted">{item.a}</p>
             </details>
           ))}
         </div>

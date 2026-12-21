@@ -67,11 +67,19 @@ export function VendorShell({
                 }`
           }
         >
-          <Icon
-            size={placement === "bottom" ? 24 : 18}
-            weight={isActive ? "fill" : "regular"}
-            aria-hidden
-          />
+          {placement === "bottom" ? (
+            // The active tab sits in a solid pill, the way native tab bars
+            // mark where you are; the others are bare icons.
+            <span
+              className={`flex h-8 w-14 items-center justify-center rounded-full transition duration-[180ms] ${
+                isActive ? "bg-ink text-canvas" : ""
+              }`}
+            >
+              <Icon size={22} weight={isActive ? "fill" : "regular"} aria-hidden />
+            </span>
+          ) : (
+            <Icon size={18} weight={isActive ? "fill" : "regular"} aria-hidden />
+          )}
           {tab.label}
         </Link>
       );

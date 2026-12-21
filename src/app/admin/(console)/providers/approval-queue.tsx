@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowSquareOut, Star } from "@phosphor-icons/react";
-import { Button, Card, EmptyState, Pill } from "@/components/ui";
-import { ErrorNote, fieldClass } from "../_components/bits";
+import { Button, EmptyState, Pill } from "@/components/ui";
+import { ErrorNote, fieldClass, Panel } from "../_components/bits";
 import { useAdminAction } from "../_components/use-admin-action";
 import { DocumentReview, type ReviewDocument } from "../_components/document-review";
 import { EmailComposer } from "../_components/email-composer";
@@ -91,30 +91,30 @@ export function ApprovalQueue({ providers, emptyMessage }: { providers: QueuePro
         );
 
         return (
-          <Card key={provider.id} className="p-4">
+          <Panel key={provider.id} className="p-4">
             <div className="flex flex-wrap items-start gap-4">
               {provider.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- ImageKit thumbnail
                 <img
                   src={`${provider.avatarUrl}?tr=w-96,h-96,fo-auto`}
                   alt=""
-                  className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-accent-500/60"
+                  className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-line"
                 />
               ) : (
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sunken font-display font-bold text-ink-muted">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sunken [.bg-sunken_&]:bg-surface font-display font-bold text-ink-muted">
                   {provider.name.charAt(0)}
                 </span>
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-display text-lg font-semibold text-ink">
-                    <Link href={`/admin/accounts/${provider.id}`} className="hover:text-accent-700">
+                    <Link href={`/admin/accounts/${provider.id}`} className="hover:underline underline-offset-4">
                       {provider.name}
                     </Link>
                   </h3>
                   <Pill tone={TONE[provider.status] ?? "neutral"}>{provider.status.toLowerCase()}</Pill>
                   {provider.isFeatured ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-accent-100 px-2 py-0.5 text-[11px] font-semibold text-accent-700">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-sunken [.bg-sunken_&]:bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink">
                       <Star size={11} weight="fill" aria-hidden /> Featured
                     </span>
                   ) : null}
@@ -131,14 +131,14 @@ export function ApprovalQueue({ providers, emptyMessage }: { providers: QueuePro
                   <Link
                     href={`/pro/${provider.slug}`}
                     target="_blank"
-                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-accent-700 hover:underline"
+                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
                   >
                     /pro/{provider.slug} <ArrowSquareOut size={12} aria-hidden />
                   </Link>
                 ) : null}
 
                 <p className="mt-2 text-xs">
-                  <span data-numeric className={`font-semibold ${provider.readyForApproval ? "text-normal-ink" : "text-accent-700"}`}>
+                  <span data-numeric className={`font-semibold ${provider.readyForApproval ? "text-normal-ink" : "text-ink"}`}>
                     {provider.setupPercent}% set up
                   </span>
                   {provider.portfolioChecked ? <span className="text-normal-ink"> · Portfolio checked</span> : null}
@@ -220,7 +220,7 @@ export function ApprovalQueue({ providers, emptyMessage }: { providers: QueuePro
               )}
               <EmailComposer email={provider.email} name={provider.name} label="Email vendor" />
             </div>
-          </Card>
+          </Panel>
         );
       })}
     </div>

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { currentFeeRates, describeChanges, getScheduledFeeChange } from "@/lib/server/fee-config";
 import { cardFeeLabel, percent } from "@/lib/domain/fee-rates";
 import { releaseDuePayoutsQuietly } from "@/lib/server/escrow";
-import { Card } from "@/components/ui";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/server/prisma";
 import { getProviderToday } from "@/lib/server/provider-today";
@@ -80,18 +79,18 @@ export default async function ProviderPage({
         {isOwner ? null : (
           <Link
             href="/provider"
-            className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-brand-700"
+            className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-ink"
           >
             ← All vendors
           </Link>
         )}
-        <h1 className="font-display text-[28px] font-bold leading-tight text-ink">
+        <h1 className="font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">
           {isOwner ? `${greeting()}, ${firstName}` : provider.name}
         </h1>
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-ink-muted">
           {/* A rating before any completed job is the default, not a score. */}
           {provider.completedBookings === 0 ? (
-            <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-bold text-accent-700 ring-1 ring-accent-500/40">
+            <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-bold text-ink ring-1 ring-line">
               New on Glamnet
             </span>
           ) : null}
@@ -102,7 +101,7 @@ export default async function ProviderPage({
               <Link
                 href={`/provider/${provider.id}/reviews`}
                 data-numeric
-                className="inline-flex min-h-11 items-center hover:text-brand-700"
+                className="inline-flex min-h-11 items-center hover:text-ink"
               >
                 {provider.rating.toFixed(1)}★ · {provider.completedBookings} completed
               </Link>
@@ -111,7 +110,7 @@ export default async function ProviderPage({
           <span aria-hidden>·</span>
           <Link
             href={provider.slug ? `/pro/${provider.slug}` : "/provider/onboarding?step=storefront"}
-            className="inline-flex min-h-11 items-center font-semibold text-ink hover:text-brand-700"
+            className="inline-flex min-h-11 items-center font-semibold text-ink underline-offset-4 hover:underline"
           >
             {provider.slug ? "View my storefront" : "Set up my storefront"}
           </Link>
@@ -119,7 +118,7 @@ export default async function ProviderPage({
       </header>
 
       {isOwner && scheduledFees?.effectiveFrom ? (
-        <Card className="border-warning/60 p-4">
+        <div className="rounded-glam-lg border-l-4 border-warning bg-sunken p-5 sm:p-6">
           <p className="text-sm font-semibold text-ink">
             Fees change on{" "}
             {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" }).format(
@@ -128,11 +127,11 @@ export default async function ProviderPage({
           </p>
           <p className="mt-1 text-sm text-ink-muted">
             {describeChanges(rates, scheduledFees.rates)}. Bookings made before then keep today&rsquo;s rates.{" "}
-            <Link href="/terms" className="font-semibold text-accent-700 hover:underline">
+            <Link href="/terms" className="font-semibold text-ink hover:underline">
               Terms &amp; Conditions
             </Link>
           </p>
-        </Card>
+        </div>
       ) : null}
 
       <AcceptingSwitch providerId={provider.id} initial={provider.isAcceptingWork} />
@@ -153,15 +152,15 @@ export default async function ProviderPage({
         {provider.slug ? (
           <Link
             href={`/provider/${provider.id}/stats`}
-            className="mt-2 flex min-h-11 items-center justify-between rounded-glam border border-line bg-surface px-4 text-sm font-semibold text-ink transition duration-[180ms] hover:bg-sunken"
+            className="mt-3 flex min-h-16 items-center justify-between gap-3 rounded-glam-lg bg-sunken px-5 py-4 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line"
           >
             See how your link is doing — views and bookings
-            <span aria-hidden className="text-ink-muted">→</span>
+            <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink">→</span>
           </Link>
         ) : (
           <Link
             href="/provider/onboarding?step=storefront"
-            className="flex min-h-11 items-center rounded-glam border border-dashed border-line p-4 text-sm text-ink-muted hover:border-accent-500"
+            className="flex min-h-16 items-center rounded-glam-lg bg-sunken px-5 py-4 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line"
           >
             Claim your storefront link to share in your Instagram and TikTok bio →
           </Link>
@@ -171,7 +170,7 @@ export default async function ProviderPage({
       {provider.slug ? (
         <Link
           href={`/provider/${provider.id}/promote`}
-          className="flex min-h-14 items-center justify-between gap-3 rounded-glam border border-line bg-surface px-4 py-3 transition duration-[180ms] hover:bg-sunken"
+          className="flex min-h-16 items-center justify-between gap-3 rounded-glam-lg bg-sunken px-5 py-4 transition duration-[180ms] ease-glam hover:bg-line"
         >
           <span>
             <span className="block font-semibold text-ink">Promote your storefront</span>
@@ -179,15 +178,13 @@ export default async function ProviderPage({
               Get seen first in search, your city&rsquo;s directory or the home page
             </span>
           </span>
-          <span aria-hidden className="text-ink-muted">
-            →
-          </span>
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink">→</span>
         </Link>
       ) : null}
 
       <Link
         href="/support#vendors"
-        className="flex min-h-14 items-center justify-between gap-3 rounded-glam border border-line bg-surface px-4 py-3 transition duration-[180ms] hover:bg-sunken"
+        className="flex min-h-16 items-center justify-between gap-3 rounded-glam-lg bg-sunken px-5 py-4 transition duration-[180ms] ease-glam hover:bg-line"
       >
         <span>
           <span className="block font-semibold text-ink">Help & support</span>
@@ -195,14 +192,12 @@ export default async function ProviderPage({
             Answers on verification, payouts and bookings — or message our team
           </span>
         </span>
-        <span aria-hidden className="text-ink-muted">
-          →
-        </span>
+        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink">→</span>
       </Link>
 
       <Link
         href={`/provider/${provider.id}/settings`}
-        className="flex min-h-14 items-center justify-between gap-3 rounded-glam border border-line bg-surface px-4 py-3 transition duration-[180ms] hover:bg-sunken"
+        className="flex min-h-16 items-center justify-between gap-3 rounded-glam-lg bg-sunken px-5 py-4 transition duration-[180ms] ease-glam hover:bg-line"
       >
         <span>
           <span className="block font-semibold text-ink">Settings</span>
@@ -210,9 +205,7 @@ export default async function ProviderPage({
             Notifications, emails, storefront and working hours
           </span>
         </span>
-        <span aria-hidden className="text-ink-muted">
-          →
-        </span>
+        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink">→</span>
       </Link>
     </div>
   );

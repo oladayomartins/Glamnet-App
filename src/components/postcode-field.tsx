@@ -214,10 +214,10 @@ export function PostcodeField({
                 setOpen(false);
               }
             }}
-            className={`min-h-11 w-full rounded-glam-input border border-line bg-surface py-2 pl-9 pr-9 font-mono text-[15px] uppercase tracking-wider text-ink outline-none transition placeholder:font-sans placeholder:normal-case placeholder:tracking-normal focus:border-accent-500 ${inputClassName}`}
+            className={`min-h-11 w-full rounded-glam-input border border-line bg-surface py-2 pl-9 pr-9 font-mono text-[15px] uppercase tracking-wider text-ink outline-none transition placeholder:font-sans placeholder:normal-case placeholder:tracking-normal focus:border-ink ${inputClassName}`}
           />
           {status.kind === "checking" ? (
-            <span className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-line border-t-accent-500" aria-hidden />
+            <span className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden />
           ) : status.kind === "ok" ? (
             <CheckCircle size={18} weight="fill" className="pop-in absolute right-3 top-1/2 -translate-y-1/2 text-normal" aria-label="Postcode found" />
           ) : null}
@@ -249,7 +249,7 @@ export function PostcodeField({
           <button
             type="button"
             onClick={locate}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line px-3.5 text-sm text-ink-muted transition hover:border-accent-500 hover:text-ink"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line px-3.5 text-sm text-ink-muted transition hover:border-ink hover:text-ink"
             title="Use my location"
           >
             <Crosshair size={16} aria-hidden />

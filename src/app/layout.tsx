@@ -1,9 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Bricolage_Grotesque,
-  Instrument_Sans,
-  JetBrains_Mono,
-} from "next/font/google";
+import { Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import "./globals.css";
@@ -37,24 +33,21 @@ import {
 /**
  * The brand families, paired with the token layer in globals.css.
  *
- * Two families only, no third font ever (brand guide §03): Instrument Sans for
- * everything human, JetBrains Mono for everything exact — ids, timers, sector
- * codes, money that ticks. There is deliberately no display serif: the display
- * voice comes from weight and tight tracking, not a third typeface.
+ * Three families and no more: Inter for everything human, Inter Tight for
+ * headings — the same skeleton cut narrower, so a heading can sit at 800 with
+ * tight tracking and still read as the same voice — and JetBrains Mono for
+ * everything exact: ids, timers, sector codes, money that ticks.
  */
-const brandSans = Instrument_Sans({
+const brandSans = Inter({
   variable: "--font-brand-sans",
   subsets: ["latin"],
-  axes: ["wdth"],
   display: "swap",
 });
 
-const brandDisplay = Bricolage_Grotesque({
+const brandDisplay = Inter_Tight({
   variable: "--font-brand-display",
   subsets: ["latin"],
-  // Variable axis rather than fixed cuts: headings sit at 800 and the wordmark
-  // at 700, and shipping one file for both is lighter than two.
-  weight: ["700", "800"],
+  weight: ["600", "700", "800"],
   display: "swap",
 });
 
@@ -78,7 +71,7 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  appleWebApp: { capable: true, statusBarStyle: "default", title: SITE_NAME },
+  appleWebApp: { capable: true, statusBarStyle: "black", title: SITE_NAME },
   // iOS reads the home-screen icon from here, not the manifest.
   icons: { apple: "/apple-touch-icon.png" },
   // No canonical here: metadata is inherited, so a canonical of "/" on the
@@ -119,9 +112,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // Obsidian Black, matching the dark canvas the app now starts in (Open
-  // Marketplace Directory §1), so the browser chrome runs into the page.
-  themeColor: "#121212",
+  // Black, matching the header bar, so the browser chrome runs into it.
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -168,23 +160,28 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <OfflineNotice />
           <ServiceWorkerRegister />
 
-          <header className="sticky top-0 z-20 border-b border-line bg-surface/85 backdrop-blur">
-            <div className="mx-auto flex w-full max-w-[var(--glam-page-max)] items-center justify-between gap-2 px-4 py-3">
+          {/* A black bar in both themes — `on-dark` scopes the dark palette,
+              so every control inside renders its dark self. */}
+          <header className="on-dark sticky top-0 z-20 border-b border-white/10 bg-black text-ink">
+            {/* Always the wide width, whatever the page beneath it uses: the
+                full link row does not fit in the app width, and wrapped
+                onto two lines on the vendor and booking screens. */}
+            <div className="mx-auto flex h-16 w-full max-w-[80rem] items-center justify-between gap-2 px-4">
               <Link
                 href="/"
                 aria-label="GLAMNET home"
                 className="tap-44 flex items-center gap-2.5"
               >
-                <GlamNetLogo height={28} priority adaptive />
+                <GlamNetLogo height={26} priority />
               </Link>
-              <nav className="flex items-center gap-1" aria-label="Main">
+              <nav className="flex items-center gap-0.5" aria-label="Main">
                 {/* The full link row from large screens; below that the links
                     live in the menu sheet so the header never wraps. */}
                 {PUBLIC_NAV.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="tap-44 hidden rounded-glam-sm px-3 py-1.5 text-sm font-medium text-ink-muted transition hover:bg-sunken hover:text-ink lg:inline-flex"
+                    className="tap-44 hidden whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-ink transition hover:bg-white/10 lg:inline-flex"
                   >
                     {item.label}
                   </Link>

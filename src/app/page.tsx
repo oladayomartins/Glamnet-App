@@ -267,168 +267,65 @@ export default async function MarketingPage() {
     <div data-page-width="full" className="-mt-6 pb-6">
       {/* ================= Block 1 — search hero ====================== */}
       {/*
-        The banner is 8:3 with the subject on the right and deliberate cream
-        negative space on the left, so the copy sits in space the photograph
-        already left for it. No scrim: the left third measures 227 mean
-        luminance and 191 at its darkest, which puts dark ink at 7.75:1 even
-        at the worst point — a black wash would only destroy the composition
-        that makes that true.
+        Two columns on a plain canvas: the promise and the search on the left,
+        the photograph in its own rounded frame on the right. The copy no
+        longer sits over the picture, so its contrast never depends on how far
+        a crop happens to zoom — and the band reads the same in both themes.
 
-        The band is a light region in both themes, so it scopes the light
-        palette. Without that, dark mode would invert the copy and the search
-        bar to their dark selves on top of a cream photograph.
+        Below `lg` the photograph follows the search rather than leading it,
+        so the search bar stays on the first screen of a phone.
       */}
-      <section
-        /*
-          A floor on the band's height, and the copy centred in it. The bar's
-          panels float, so the bar never changes height and this is the only
-          thing deciding the crop.
-
-          37rem is arithmetic, not taste. `cover` scales an 8:3 source to the
-          band's height, so the fraction of the picture still visible is
-          540 / bandHeight at a 1440 viewport: 688px showed 78% of it and cut
-          the subject at the right edge, 592px shows 91% — the whole
-          composition, mirror and dressing table included, which is the
-          framing in the reference.
-        */
-        className="on-light relative bg-[var(--glam-hero-ground)] text-ink lg:flex lg:min-h-[37rem] lg:items-center"
-      >
-        {/*
-          The photograph runs the full width of the band from `lg`, with the
-          copy over the cream negative space the composition already leaves on
-          the left. That is the arrangement the band was designed around; it
-          was given its own 46% column for a while because the booking module
-          made the band tall enough to zoom an 8:3 photograph in until the
-          subject walked across the words.
-
-          The band's HEIGHT is what governs that crop, so the height is what
-          is controlled instead: an open step scrolls inside a capped panel
-          rather than growing the band, and everything above is trimmed to
-          keep the band near 2:1 on a desktop — about the proportion the
-          picture was shot for. There is a measurement in the commit.
-        */}
-        {/*
-          Desktop only, in two arrangements, and the switch between them is
-          measured rather than chosen by eye.
-
-          From 1400px the photograph runs the full width of the band with the
-          copy over the cream negative space the composition already leaves on
-          the left — the arrangement the picture was shot for. Below that it
-          takes its own right-hand column instead. The reason is the crop: the
-          source is 8:3, the band is about 684px tall, and `cover` therefore
-          shows less and less of the source width as the viewport narrows —
-          79% at 1440, 70% at 1280, 57% at 1024. Every percent lost walks the
-          subject further left, into the words. Reading the pixels actually
-          behind the copy gives 5.4:1 at 1440 and 3.3:1 at 1280, so 1400 is
-          roughly where the full-bleed version stops being readable.
-
-          `lazy` rather than `priority`: an eager image inside a
-          `display: none` wrapper is still fetched, so priority would download
-          a hero for every phone that never shows one.
-        */}
-        <div className="hero-picture pointer-events-none hidden lg:block">
-          <BrandImage
-            path={HERO_IMAGE_PATH}
-            alt="A client with fresh braids and evening makeup at home"
-            width={1600}
-            height={600}
-            sizes="(max-width: 1399px) 46vw, 100vw"
-            className="h-full w-full object-cover"
-          />
-          {/* Column arrangement: a narrow fade so the picture's left edge is
-              a join rather than a cut. */}
-          <div
-            aria-hidden
-            className="hero-fade-edge absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[var(--glam-hero-ground)] to-transparent"
-          />
-          {/*
-            Full-bleed arrangement: a wash of the band's own ground colour
-            across the left, gone before it reaches the subject. Not a scrim
-            over the photograph — the same cream the photograph already has
-            there, held steady so the copy's contrast does not depend on how
-            far the crop happens to zoom at a given width.
-          */}
-          <div
-            aria-hidden
-            className="hero-fade-wash absolute inset-y-0 left-0 w-[62%] bg-gradient-to-r from-[var(--glam-hero-ground)] from-45% to-transparent"
-          />
-        </div>
-
-        <Container className="relative pb-7 pt-8 lg:py-8 xl:py-10">
-          {/*
-            The copy column is wide rather than clamped to `max-w-lg`: a narrow
-            column inside a full-bleed band reads as floating in the middle of
-            the cream instead of sitting on the page grid. It stops short of
-            the photograph's column at every width — 34rem is inside the 54%
-            left half from 1024px up, and the extra 2rem at `xl` still is.
-          */}
-          <div className="max-w-[var(--glam-hero-col)]">
-            <p className="flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-[0.16em] text-ink-muted">
+      <section className="relative">
+        <Container className="grid items-center gap-10 pb-12 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-14 lg:pb-16 lg:pt-14">
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-2 rounded-full bg-sunken px-3 py-1.5 text-xs font-semibold text-ink">
               {/* Jade means live. One breathing dot, and the words carry the
                   meaning on their own if the motion is switched off. */}
               <span
                 aria-hidden
-                className="breathe h-2 w-2 rounded-full bg-normal"
+                className="breathe h-2 w-2 shrink-0 rounded-full bg-normal"
               />
               {SITE_TAGLINE}
             </p>
 
-            {/* 800, which is heavier than Instrument Sans could go at all —
-                the reason the display family exists. */}
-            <h1 className="mt-4 font-display text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-ink sm:text-[3.4rem] lg:text-[3.75rem]">
+            <h1 className="mt-5 font-display text-[2.75rem] font-extrabold leading-[1] tracking-[-0.035em] text-ink sm:text-[3.75rem] lg:text-[4.25rem] xl:text-[4.75rem]">
               Beauty vendors who know your hair, your skin, your culture
             </h1>
 
             {/* Two lengths. On a phone the full paragraph pushes the search
                 bar off the first screen, so phones get the specialisms only;
-                the promises it drops are on the page further down.
-                Neither length ends on the old "real availability, one honest
-                price, paid only when you're happy" any more: the figures
-                directly beneath say verified, PIN and same-day, so the
-                sentence was repeating the row it sits on top of. Dropping it
-                is what makes room for photography and decor without the hero
-                growing. */}
-            <p className="mt-5 max-w-lg text-base text-ink-muted sm:hidden">
+                the promises it drops are on the page further down. */}
+            <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-ink-muted sm:hidden">
               Braids, fades, Asian bridal, gele, BIAB, massage, event
               photography and decor, from verified independent vendors.
             </p>
-            <p className="mt-5 hidden max-w-lg text-base text-ink-muted sm:block">
+            <p className="mt-6 hidden max-w-xl text-lg leading-relaxed text-ink-muted sm:block">
               Braids, twists, fades, Asian bridal, gele, BIAB, massage, plus
               event photography and decor from verified independent vendors who
               specialise in Black and Asian beauty and celebrations — at their
               home salon, studio or chair, or at your door.
             </p>
-          </div>
 
-          {/*
-            The bar is deliberately wider than the words above it. A measure
-            that suits a headline is too narrow for a control holding a field,
-            a town and a button — below `lg` those stack and the width is moot,
-            and from `lg` the extra 4rem still lands on the photograph's cream
-            half, well clear of the subject.
-          */}
-          <div className="mt-6 max-w-[var(--glam-hero-col)]">
-            <BookingLauncher
-              areas={areas}
-              hints={searchHints}
-              thresholdMinutes={thresholdMinutes}
-            />
-          </div>
-
-          <div className="max-w-[34rem] xl:max-w-[38rem]">
+            <div className="mt-8">
+              <BookingLauncher
+                areas={areas}
+                hints={searchHints}
+                thresholdMinutes={thresholdMinutes}
+              />
+            </div>
 
             <Link
               href="/salons"
-              className="tap-44 mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-ink underline-offset-4 hover:underline"
+              className="tap-44 mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 transition hover:decoration-ink"
             >
               Or browse every salon, chair and studio near you
               <ArrowRight size={14} weight="bold" aria-hidden />
             </Link>
 
             {/* Trust figures. Real counts, never rounded up. */}
-            <dl className="mt-5 flex max-w-[var(--glam-hero-col)] flex-wrap items-center gap-x-7 gap-y-3">
+            <dl className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6">
               <HeroFigure
-                icon={<ShieldCheck size={15} weight="fill" aria-hidden />}
+                icon={<ShieldCheck size={14} weight="fill" aria-hidden />}
                 value={
                   stats.verifiedCount >= SHOW_COUNTS_FROM
                     ? String(stats.verifiedCount)
@@ -441,12 +338,12 @@ export default async function MarketingPage() {
                 }
               />
               <HeroFigure
-                icon={<LockKey size={15} weight="fill" aria-hidden />}
+                icon={<LockKey size={14} weight="fill" aria-hidden />}
                 value="PIN"
                 label="Paid when service is completed"
               />
               <HeroFigure
-                icon={<Lightning size={15} weight="fill" aria-hidden />}
+                icon={<Lightning size={14} weight="fill" aria-hidden />}
                 value="Same-day"
                 label="Short-notice bookings"
               />
@@ -476,8 +373,25 @@ export default async function MarketingPage() {
               ) : null}
             </dl>
           </div>
-        </Container>
 
+          {/*
+            The photograph, in a frame of its own. The source is a wide 8:3
+            with the subject on the right, so the crop is anchored there; a
+            portrait frame on desktop, a landscape one on a phone.
+          */}
+          <div className="relative min-w-0">
+            <div className="relative overflow-hidden rounded-[28px] bg-sunken">
+              <BrandImage
+                path={HERO_IMAGE_PATH}
+                alt="A client with fresh braids and evening makeup at home"
+                width={1600}
+                height={600}
+                sizes="(max-width: 1023px) 100vw, 50vw"
+                className="aspect-[4/3] w-full object-cover object-[74%_center] sm:aspect-[16/10] lg:aspect-[4/5] xl:aspect-[5/6]"
+              />
+            </div>
+          </div>
+        </Container>
       </section>
 
       {/* ================= Announcements and sponsored slot ============= */}
@@ -488,7 +402,7 @@ export default async function MarketingPage() {
 
       {/* ================= Block 2 — service categories ================ */}
       {categories.length > 0 ? (
-        <Container className="pt-14 sm:pt-16">
+        <Container className="pt-16 sm:pt-24">
           <BlockHeading
             title="Browse by specialty"
             lede="Specialists in Black and Asian hair, makeup, nails and wellness."
@@ -529,7 +443,7 @@ export default async function MarketingPage() {
                   ) : (
                     <span
                       aria-hidden
-                      className="block aspect-[4/3] w-full bg-metal"
+                      className="block aspect-[4/3] w-full bg-placeholder"
                     />
                   )}
                   {/* The icon survives the photograph rather than being
@@ -578,7 +492,7 @@ export default async function MarketingPage() {
 
       {/* ================= Block 3 — featured vendors ================ */}
       {cards.length > 0 ? (
-        <Container className="pt-14 sm:pt-16">
+        <Container className="pt-16 sm:pt-24">
           <BlockHeading
             title="Featured vendors"
             lede="Ranked by rating and completed work, never by what they paid us."
@@ -592,7 +506,7 @@ export default async function MarketingPage() {
       ) : null}
 
       {spotlight.length > 0 ? (
-        <Container className="pt-14 sm:pt-16">
+        <Container className="pt-16 sm:pt-24">
           <BlockHeading title="Sponsored vendors" lede="Portfolio checked and Verified vendors who pay to be shown here." />
           <Rail label="Sponsored vendors">
             {spotlight.map((provider) => (
@@ -609,7 +523,7 @@ export default async function MarketingPage() {
           vendors this renders nothing at all, which is the intended state
           early on rather than a gap to fill. */}
       {rows.map((row) => (
-        <Container key={row.spec.key} className="pt-14 sm:pt-16">
+        <Container key={row.spec.key} className="pt-16 sm:pt-24">
           <BlockHeading title={row.spec.title} lede={row.spec.lede} />
           <DiscoveryRail label={row.spec.title} vendors={row.vendors} />
         </Container>
@@ -622,7 +536,7 @@ export default async function MarketingPage() {
 
       {/* ================= Block 4 — cities ============================ */}
       {cities.length > 0 ? (
-        <section className="mt-14 bg-sunken py-14 sm:mt-16 sm:py-16">
+        <section className="mt-16 bg-sunken py-16 sm:mt-24 sm:py-24">
           <Container>
             <BlockHeading
               title="Browse by city"
@@ -663,11 +577,11 @@ export default async function MarketingPage() {
                           with its initial so the rail still reads as places. */}
                       <span
                         aria-hidden
-                        className="block aspect-[4/3] w-full bg-metal transition duration-[320ms] ease-glam group-hover:scale-[1.03]"
+                        className="block aspect-[4/3] w-full bg-placeholder transition duration-[320ms] ease-glam group-hover:scale-[1.03]"
                       />
                       <span
                         aria-hidden
-                        className="absolute -top-2 right-3 font-display text-[96px] font-extrabold leading-none text-black/10"
+                        className="absolute -top-2 right-3 font-display text-[96px] font-extrabold leading-none text-ink/10"
                       >
                         {city.label.slice(0, 1)}
                       </span>
@@ -697,7 +611,7 @@ export default async function MarketingPage() {
       ) : null}
 
       {/* ================= Block 5 — how it works ====================== */}
-      <Container className="pt-14 sm:pt-16">
+      <Container className="pt-16 sm:pt-24">
         <BlockHeading
           title="How it works"
           lede="Three steps from browsing to beautiful."
@@ -705,7 +619,7 @@ export default async function MarketingPage() {
         <ol className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
           {HOW_IT_WORKS.map((step, index) => (
             <li key={step.title}>
-              <div className="relative overflow-hidden rounded-glam bg-metal">
+              <div className="relative overflow-hidden rounded-glam bg-placeholder">
                 <BrandImage
                   path={HOW_IT_WORKS_IMAGE_PATHS[index]}
                   alt=""
@@ -716,15 +630,15 @@ export default async function MarketingPage() {
                 />
                 <span
                   aria-hidden
-                  className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-glam-sm bg-surface/90 text-brand-700 backdrop-blur"
+                  className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-cta text-on-cta"
                 >
                   {step.icon}
                 </span>
               </div>
-              <p className="mt-3.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ink-muted">
+              <p className="mt-5 font-display text-sm font-bold text-ink-muted" data-numeric>
                 Step 0{index + 1}
               </p>
-              <h3 className="mt-1.5 font-display text-lg font-semibold text-ink">
+              <h3 className="mt-1 font-display text-xl font-bold tracking-[-0.02em] text-ink">
                 {step.title}
               </h3>
               <p className="mt-1.5 text-[15px] text-ink-muted">{step.body}</p>
@@ -735,12 +649,12 @@ export default async function MarketingPage() {
 
       {/* ================= Guides ====================================== */}
       {guides.length > 0 ? (
-        <Container className="pt-14 sm:pt-16">
+        <Container className="pt-16 sm:pt-24">
           <BlockHeading
             title="Beauty guides"
             lede="Prices, timings and what to ask before you book."
             action={
-              <Link href="/blog" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent-700 hover:underline">
+              <Link href="/blog" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-sunken px-4 text-sm font-semibold text-ink transition hover:bg-brand-100">
                 All guides <ArrowRight size={14} weight="bold" aria-hidden />
               </Link>
             }
@@ -758,7 +672,7 @@ export default async function MarketingPage() {
       {/* ================= Promises ==================================== */}
       {/* Where a marketplace would show customer reviews. GLAMNET does not
           have enough yet to show honestly, so it shows what it guarantees. */}
-      <section className="mt-14 bg-sunken py-14 sm:mt-16 sm:py-16">
+      <section className="mt-16 bg-sunken py-16 sm:mt-24 sm:py-24">
         <Container>
           <BlockHeading
             title="Why book through GLAMNET"
@@ -768,15 +682,15 @@ export default async function MarketingPage() {
             {PROMISES.map((promise) => (
               <li
                 key={promise.title}
-                className="rounded-glam-lg border border-line bg-surface p-6"
+                className="rounded-glam-lg bg-surface p-7"
               >
                 <span
                   aria-hidden
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-100 text-accent-700"
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-cta text-on-cta"
                 >
                   {promise.icon}
                 </span>
-                <h3 className="mt-4 font-display text-lg font-semibold text-ink">
+                <h3 className="mt-6 font-display text-xl font-bold tracking-[-0.02em] text-ink">
                   {promise.title}
                 </h3>
                 <p className="mt-1.5 text-[15px] text-ink-muted">{promise.body}</p>
@@ -787,15 +701,15 @@ export default async function MarketingPage() {
       </section>
 
       {/* ================= FAQ ========================================= */}
-      <Container className="pt-14 sm:pt-16">
+      <Container className="pt-16 sm:pt-24">
         <JsonLd data={faqLd(faqs)!} />
         <BlockHeading title="Questions, answered" lede="The short version of how GLAMNET works." />
-        <div className="divide-y divide-line rounded-glam-lg border border-line bg-surface">
+        <div className="divide-y divide-line border-y border-line">
           {faqs.map((faq) => (
-            <details key={faq.question} className="group p-5">
-              <summary className="flex cursor-pointer list-none items-start justify-between gap-3 font-semibold text-ink">
-                <h3 className="text-[16px]">{faq.question}</h3>
-                <span aria-hidden className="mt-0.5 text-accent-700 transition group-open:rotate-45">+</span>
+            <details key={faq.question} className="group py-6">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-ink">
+                <h3 className="text-[17px] font-semibold">{faq.question}</h3>
+                <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sunken text-lg leading-none text-ink transition group-open:rotate-45">+</span>
               </summary>
               <p className="mt-2.5 max-w-3xl text-[15px] leading-relaxed text-ink-muted">{faq.answer}</p>
             </details>
@@ -809,19 +723,20 @@ export default async function MarketingPage() {
       </Container>
 
       {/* ================= CTA band ==================================== */}
-      <Container className="pt-14 sm:pt-16">
+      <Container className="pt-16 sm:pt-24">
         {/*
-          A warm gradient band, in the brand's own champagne and rose rather
-          than a borrowed accent. Not the metal gradient: that is reserved for
-          the single primary action, which is the button sitting on top of it.
+          A black block in both themes — `on-dark` scopes the dark palette, so
+          the copy, the CTA (which turns white) and the secondary pill all
+          render their dark selves. The hairline keeps its edge visible on the
+          black canvas of dark mode.
         */}
-        <div className="overflow-hidden rounded-glam-lg border border-accent-500/40 bg-[radial-gradient(80%_120%_at_0%_0%,color-mix(in_oklab,var(--glam-gold)_22%,transparent),transparent_70%)] bg-surface p-8 sm:p-12">
+        <div className="on-dark overflow-hidden rounded-[28px] border border-line bg-black p-8 text-ink sm:p-14">
           <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center">
             <div>
-              <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">
+              <h2 className="font-display text-[2.25rem] font-extrabold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[3.25rem]">
                 Your next look, in the right hands
               </h2>
-              <p className="mt-3 max-w-lg text-[15px] text-ink-muted">
+              <p className="mt-4 max-w-lg text-base text-ink-muted">
                 Book a verified specialist in Black and Asian beauty, see the
                 full price upfront, and pay only when you&rsquo;re happy. Are you
                 a vendor? List your business free, with {percent(feeRates.repeatCommissionBps)} commission on
@@ -830,14 +745,14 @@ export default async function MarketingPage() {
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link
                   href="/salons"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-metal px-6 text-sm font-bold text-metal-ink transition duration-[180ms] ease-glam active:scale-[0.98]"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-metal px-7 text-[15px] font-semibold text-metal-ink transition duration-[180ms] ease-glam active:scale-[0.98]"
                 >
                   Find a vendor
                   <ArrowRight size={15} weight="bold" aria-hidden />
                 </Link>
                 <Link
                   href="/become-a-vendor"
-                  className="inline-flex min-h-11 items-center rounded-full bg-surface px-6 text-sm font-semibold text-ink ring-1 ring-line transition duration-[180ms] ease-glam hover:bg-sunken active:scale-[0.98]"
+                  className="inline-flex min-h-12 items-center rounded-full bg-sunken px-7 text-[15px] font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-brand-100 active:scale-[0.98]"
                 >
                   List your business free
                 </Link>
@@ -857,11 +772,11 @@ export default async function MarketingPage() {
                     alt=""
                     width={80}
                     height={80}
-                    className="h-10 w-10 rounded-full object-cover ring-2 ring-surface"
+                    className="h-11 w-11 rounded-full object-cover ring-2 ring-black"
                   />
                 ))}
                 {stats.providerCount > 4 ? (
-                  <span className="flex h-10 items-center rounded-full bg-surface px-3 font-mono text-xs font-semibold text-ink ring-2 ring-surface">
+                  <span className="flex h-11 items-center rounded-full bg-sunken px-3 font-mono text-xs font-semibold text-ink ring-2 ring-black">
                     +{stats.providerCount - 4}
                   </span>
                 ) : null}
@@ -891,21 +806,15 @@ function SeeAll({ href }: { href: string }) {
   return (
     <Link
       href={href}
-      className="tap-44 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline"
+      className="tap-44 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-sunken px-4 text-sm font-semibold text-ink transition hover:bg-brand-100"
     >
       See all
-      <ArrowRight size={14} weight="light" aria-hidden />
+      <ArrowRight size={14} weight="bold" aria-hidden />
     </Link>
   );
 }
 
-/**
- * A hero trust figure.
- *
- * Uses the ordinary ink tokens, which is safe here precisely because the band
- * scopes the light palette — inside it they resolve to their light-mode values
- * in both themes, matching the cream the copy sits on.
- */
+/** A hero trust figure: a filled icon, the figure, and what it means. */
 function HeroFigure({
   icon,
   value,
@@ -917,11 +826,15 @@ function HeroFigure({
 }) {
   return (
     <div className="flex items-center gap-2">
-      {icon ? <span className="text-accent-700">{icon}</span> : null}
+      {icon ? (
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cta text-on-cta">
+          {icon}
+        </span>
+      ) : null}
       <div>
         <dt className="sr-only">{label}</dt>
         <dd>
-          <span data-numeric className="text-sm font-bold text-ink">
+          <span data-numeric className="text-sm font-semibold text-ink">
             {value}
           </span>{" "}
           <span className="text-sm text-ink-muted">{label}</span>

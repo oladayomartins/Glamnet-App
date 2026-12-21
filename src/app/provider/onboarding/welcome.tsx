@@ -46,11 +46,11 @@ export function WelcomeIntro({
   const firstName = name.trim().split(/\s+/)[0] || "there";
   return (
     <div data-page-width="wide" className="mx-auto max-w-3xl pb-10">
-      <section className="rise-in overflow-hidden rounded-glam-lg border border-accent-500/40 bg-[radial-gradient(90%_120%_at_0%_0%,color-mix(in_oklab,var(--glam-gold)_22%,transparent),transparent_70%)] bg-surface p-6 sm:p-10">
-        <span className="inline-flex items-center gap-2 rounded-full bg-accent-100/60 px-3 py-1 text-xs font-semibold text-accent-700">
+      <section className="on-dark rise-in overflow-hidden rounded-glam-lg bg-black p-6 ring-1 ring-line sm:p-10">
+        <span className="inline-flex items-center gap-2 rounded-full bg-sunken px-3 py-1 text-xs font-semibold text-ink">
           <Sparkle size={14} weight="fill" aria-hidden /> Welcome to GLAMNET
         </span>
-        <h1 className="mt-4 font-display text-3xl font-bold leading-tight tracking-[-0.025em] text-ink sm:text-[2.6rem]">
+        <h1 className="mt-5 font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">
           Hi {firstName}, let&rsquo;s get your storefront live.
         </h1>
         <p className="mt-3 max-w-xl text-[15px] text-ink-muted">
@@ -59,7 +59,7 @@ export function WelcomeIntro({
         <button
           type="button"
           onClick={onStart}
-          className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-metal px-7 text-sm font-bold text-metal-ink shadow-card transition duration-[180ms] ease-glam hover:brightness-105 active:scale-[0.98]"
+          className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-cta px-7 text-sm font-bold text-on-cta transition duration-[180ms] ease-glam hover:opacity-90 active:scale-[0.98]"
         >
           Let&rsquo;s build my storefront <ArrowRight size={16} weight="bold" aria-hidden />
         </button>
@@ -70,23 +70,25 @@ export function WelcomeIntro({
           <div
             key={title}
             style={{ animationDelay: `${120 + at * 80}ms` }}
-            className="rise-in rounded-glam border border-line bg-surface p-5"
+            className="rise-in rounded-glam-lg bg-sunken p-5 sm:p-6"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-metal text-metal-ink">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cta text-on-cta">
               <Icon size={20} weight="bold" aria-hidden />
             </span>
-            <p className="mt-3 font-display font-semibold text-ink">{title}</p>
-            <p className="mt-1 text-sm text-ink-muted">{body}</p>
+            <p className="mt-4 font-display text-lg font-extrabold leading-tight tracking-[-0.02em] text-ink">{title}</p>
+            <p className="mt-1.5 text-sm text-ink-muted">{body}</p>
           </div>
         ))}
       </section>
 
-      <section className="rise-in mt-8 rounded-glam border border-line bg-surface p-5 sm:p-6" style={{ animationDelay: "380ms" }}>
-        <p className="font-display font-semibold text-ink">Have these handy</p>
-        <ul className="mt-3 space-y-2.5">
+      <section className="rise-in mt-8 rounded-glam-lg bg-sunken p-5 sm:p-6" style={{ animationDelay: "380ms" }}>
+        <p className="font-display text-lg font-extrabold tracking-[-0.02em] text-ink">Have these handy</p>
+        <ul className="mt-4 space-y-3">
           {NEEDS.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-3 text-sm text-ink">
-              <Icon size={18} className="shrink-0 text-accent-700" aria-hidden />
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-ink">
+                <Icon size={18} aria-hidden />
+              </span>
               {text}
             </li>
           ))}

@@ -64,27 +64,27 @@ export default async function HelpArticlePage({ params }: PageProps<"/support/[s
           {topic ? (
             <Link
               href={`/support#${topic.key}`}
-              className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-700 hover:underline"
+              className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-muted hover:text-ink hover:underline"
             >
               {topic.title}
             </Link>
           ) : null}
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-[-0.02em] text-ink">{article.title}</h1>
-          <p className="mt-2 text-[17px] text-ink-muted">{article.summary}</p>
+          <h1 className="mt-3 font-display text-[2.25rem] font-extrabold leading-[1] tracking-[-0.04em] text-ink sm:text-[3rem]">{article.title}</h1>
+          <p className="mt-4 text-[17px] text-ink-muted">{article.summary}</p>
 
           <div className="mt-6 space-y-4 text-[15px] leading-relaxed text-ink">
             {article.body.map((block, index) =>
               block.kind === "p" ? (
                 <p key={index}>{block.text}</p>
               ) : block.kind === "list" ? (
-                <ul key={index} className="list-disc space-y-1.5 pl-5 marker:text-accent-500">
+                <ul key={index} className="list-disc space-y-1.5 pl-5 marker:text-ink-muted">
                   {block.items.map((item) => (
                     <li key={item}>{item}</li>
                   ))}
                 </ul>
               ) : (
                 <p key={index}>
-                  <Link href={block.href} className="inline-flex items-center gap-1 font-semibold text-accent-700 hover:underline">
+                  <Link href={block.href} className="inline-flex items-center gap-1 font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
                     {block.label} <ArrowRight size={13} weight="bold" aria-hidden />
                   </Link>
                 </p>
@@ -96,10 +96,10 @@ export default async function HelpArticlePage({ params }: PageProps<"/support/[s
         {related.length > 0 ? (
           <aside aria-label="Related articles" className="lg:pt-10">
             <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">More in {topic?.title}</h2>
-            <ul className="mt-3 divide-y divide-line rounded-glam border border-line bg-surface">
+            <ul className="mt-3 divide-y divide-line overflow-hidden rounded-glam-lg bg-sunken">
               {related.map((entry) => (
                 <li key={entry.slug}>
-                  <Link href={`/support/${entry.slug}`} className="block px-4 py-3 text-sm text-ink hover:bg-sunken hover:text-accent-700">
+                  <Link href={`/support/${entry.slug}`} className="block px-4 py-3.5 text-sm font-medium text-ink hover:bg-line">
                     {entry.title}
                   </Link>
                 </li>

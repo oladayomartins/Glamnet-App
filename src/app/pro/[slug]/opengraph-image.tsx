@@ -10,7 +10,7 @@ import { isTrustedImageUrl } from "@/lib/imagekit";
  * Instagram, WhatsApp or iMessage, so it leads with the first lookbook photo
  * (else their avatar) and names them over a dark band with the lockup.
  *
- * A vendor with no photo yet gets the obsidian-and-gold card with their name.
+ * A vendor with no photo yet gets a plain black card with their name.
  * Fonts are bundled in assets/fonts rather than fetched, so a slow font host
  * can never fail the preview.
  */
@@ -19,16 +19,18 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const [display, body, logo] = await Promise.all([
-  readFile(join(process.cwd(), "assets/fonts/BricolageGrotesque-ExtraBold.ttf")),
-  readFile(join(process.cwd(), "assets/fonts/InstrumentSans-Medium.ttf")),
+  readFile(join(process.cwd(), "assets/fonts/InterTight-ExtraBold.woff")),
+  readFile(join(process.cwd(), "assets/fonts/Inter-Medium.woff")),
   readFile(join(process.cwd(), "public/brand/glamnet-logo.png"), "base64"),
 ]);
 const logoSrc = `data:image/png;base64,${logo}`;
 
-const OBSIDIAN = "#121212";
-const GOLD = "#D9B061";
-const INK = "#F4EEE2";
-const INK_MUTED = "#C9C2B6";
+// The site's dark palette: black canvas, white type, one white pill.
+const BLACK = "#000000";
+const SURFACE = "#141414";
+const LINE = "#2B2B2B";
+const INK = "#FFFFFF";
+const INK_MUTED = "#A8A8A8";
 
 /**
  * The photo as a data URI, cropped by ImageKit to the card and served as JPEG
@@ -63,8 +65,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           height: "100%",
           display: "flex",
           position: "relative",
-          background: OBSIDIAN,
-          fontFamily: "Instrument Sans",
+          background: BLACK,
+          fontFamily: "Inter",
         }}
       >
         {photo ? (
@@ -85,8 +87,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
               width: size.width - 48,
               height: size.height - 48,
               display: "flex",
-              backgroundImage: "linear-gradient(to bottom, rgba(217,176,97,0.34), rgba(18,18,18,0) 75%)",
-              border: `2px solid ${GOLD}`,
+              background: SURFACE,
+              border: `1px solid ${LINE}`,
               borderRadius: 28,
             }}
           />
@@ -101,7 +103,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             bottom: 0,
             height: 300,
             display: "flex",
-            backgroundImage: `linear-gradient(to bottom, rgba(18,18,18,0), rgba(18,18,18,0.92) 55%)`,
+            backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.9) 55%)`,
           }}
         />
 
@@ -119,10 +121,10 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           <div style={{ display: "flex", flexDirection: "column", maxWidth: 760 }}>
             <div
               style={{
-                fontFamily: "Bricolage Grotesque",
-                fontSize: name.length > 22 ? 56 : 68,
-                lineHeight: 1.05,
-                letterSpacing: -1.5,
+                fontFamily: "Inter Tight",
+                fontSize: name.length > 22 ? 60 : 76,
+                lineHeight: 1,
+                letterSpacing: name.length > 22 ? -2 : -2.6,
                 color: INK,
               }}
             >
@@ -134,7 +136,19 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
             <img src={logoSrc} alt="" width={240} height={43} />
-            <div style={{ marginTop: 10, fontSize: 22, color: GOLD }}>Book on GLAMNET</div>
+            <div
+              style={{
+                marginTop: 14,
+                display: "flex",
+                padding: "10px 22px",
+                borderRadius: 999,
+                background: INK,
+                color: BLACK,
+                fontSize: 22,
+              }}
+            >
+              Book on GLAMNET
+            </div>
           </div>
         </div>
       </div>
@@ -142,8 +156,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     {
       ...size,
       fonts: [
-        { name: "Bricolage Grotesque", data: display, weight: 800, style: "normal" },
-        { name: "Instrument Sans", data: body, weight: 500, style: "normal" },
+        { name: "Inter Tight", data: display, weight: 800, style: "normal" },
+        { name: "Inter", data: body, weight: 500, style: "normal" },
       ],
     },
   );

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button, Card, SectionTitle } from "@/components/ui";
+import { Button, SectionTitle } from "@/components/ui";
 import { formatMoney } from "@/lib/format";
 import { LEGAL } from "@/lib/legal";
 import { CURRENCY, toMajor, track } from "@/lib/analytics";
@@ -57,7 +57,7 @@ export function CancelBooking({
   };
 
   return (
-    <Card className="p-4">
+    <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
       <SectionTitle hint={freeUntilLabel && feeMinor === 0 ? `Free until ${freeUntilLabel}` : undefined}>
         Need to cancel?
       </SectionTitle>
@@ -77,7 +77,7 @@ export function CancelBooking({
               maxLength={500}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-accent-500"
+              className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-ink"
             />
           </label>
           <div className="flex flex-wrap gap-2">
@@ -105,14 +105,14 @@ export function CancelBooking({
           Our cancellation policy
         </Link>
       </p>
-    </Card>
+    </div>
   );
 }
 
 /** Shown in place of the cancel card once it's too late to cancel in the app. */
 export function CancelTooLate({ explanation }: { explanation: string }) {
   return (
-    <Card className="p-4">
+    <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
       <SectionTitle>Need to cancel?</SectionTitle>
       <p className="text-sm text-ink-muted">
         {explanation}{" "}
@@ -120,6 +120,6 @@ export function CancelTooLate({ explanation }: { explanation: string }) {
           {LEGAL.contactEmail}
         </a>
       </p>
-    </Card>
+    </div>
   );
 }

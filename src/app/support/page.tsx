@@ -27,27 +27,27 @@ export default function SupportPage() {
           is the most quotable page on the site for AI assistants. */}
       <JsonLd data={faqLd(HELP_ARTICLES.map((article) => ({ question: article.title, answer: helpArticleText(article) })))!} />
       <header className="pt-4 text-center">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-700">Help centre</p>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">How can we help?</h1>
-        <p className="mx-auto mt-2 max-w-xl text-[15px] text-ink-muted">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-muted">Help centre</p>
+        <h1 className="mt-3 font-display text-[2.75rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[4rem]">How can we help?</h1>
+        <p className="mx-auto mt-4 max-w-xl text-base text-ink-muted sm:text-[17px]">
           Search our answers, or browse by topic. If you can&rsquo;t find what you need, send us a message.
         </p>
-        <div className="mx-auto mt-6 max-w-xl text-left">
+        <div className="mx-auto mt-8 max-w-2xl text-left">
           <HelpSearch />
         </div>
       </header>
 
-      <section aria-label="Topics" className="grid gap-6 md:grid-cols-2">
+      <section aria-label="Topics" className="grid gap-4 md:grid-cols-2">
         {HELP_TOPICS.map((topic) => {
           const articles = HELP_ARTICLES.filter((article) => article.topic === topic.key);
           return (
-            <div key={topic.key} id={topic.key} className="scroll-mt-24 rounded-glam border border-line bg-surface p-5">
+            <div key={topic.key} id={topic.key} className="scroll-mt-24 rounded-glam-lg bg-sunken p-5 sm:p-6">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-100 text-accent-700">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cta text-on-cta">
                   {ICONS[topic.key]}
                 </span>
                 <div>
-                  <h2 className="font-display text-lg font-bold text-ink">{topic.title}</h2>
+                  <h2 className="font-display text-xl font-extrabold tracking-[-0.02em] text-ink">{topic.title}</h2>
                   <p className="text-xs text-ink-muted">{topic.blurb}</p>
                 </div>
               </div>
@@ -56,10 +56,10 @@ export default function SupportPage() {
                   <li key={article.slug}>
                     <Link
                       href={`/support/${article.slug}`}
-                      className="group flex min-h-11 items-center justify-between gap-3 py-2.5 text-[15px] text-ink hover:text-accent-700"
+                      className="group flex min-h-12 items-center justify-between gap-3 py-2.5 text-[15px] font-medium text-ink"
                     >
-                      <span>{article.title}</span>
-                      <ArrowRight size={14} className="shrink-0 text-ink-muted transition group-hover:translate-x-0.5 group-hover:text-accent-700" aria-hidden />
+                      <span className="underline-offset-4 group-hover:underline">{article.title}</span>
+                      <ArrowRight size={14} className="shrink-0 text-ink-muted transition group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
                     </Link>
                   </li>
                 ))}

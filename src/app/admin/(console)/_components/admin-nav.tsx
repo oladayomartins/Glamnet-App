@@ -45,7 +45,7 @@ export function AdminNav({ email }: { email: string }) {
 
   return (
     <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
-      <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-accent-700">
+      <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-ink">
         <ChartLineUp size={12} aria-hidden /> Admin console
       </p>
       <p className="mt-1 truncate text-xs text-ink-muted" title={email}>
@@ -66,10 +66,10 @@ export function AdminNav({ email }: { email: string }) {
               // so it fetches the shell, not every section's data: a click
               // then shows the skeleton at once instead of the old page.
               aria-current={current ? "page" : undefined}
-              className={`flex min-h-10 shrink-0 items-center gap-2.5 rounded-full px-3.5 text-sm font-medium transition duration-[180ms] ease-glam lg:rounded-glam-sm ${
+              className={`flex min-h-10 shrink-0 items-center gap-2.5 rounded-full px-4 text-sm font-semibold transition duration-[180ms] ease-glam ${
                 current
-                  ? "bg-metal text-metal-ink shadow-card"
-                  : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink lg:bg-transparent lg:ring-0 lg:hover:bg-sunken"
+                  ? "bg-cta text-on-cta"
+                  : "bg-sunken text-ink-muted hover:bg-line hover:text-ink lg:bg-transparent lg:hover:bg-sunken"
               }`}
             >
               <Icon size={16} weight={current ? "fill" : "regular"} aria-hidden />

@@ -72,20 +72,20 @@ export default async function BlogIndexPage({ searchParams }: { searchParams: Se
       />
 
       <header className="max-w-2xl pt-2">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-700">The GLAMNET guides</p>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-muted">The GLAMNET guides</p>
+        <h1 className="mt-2 font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">
           {category ?? TITLE}
         </h1>
-        <p className="mt-3 text-base text-ink-muted">{DESCRIPTION}</p>
+        <p className="mt-4 text-base text-ink-muted sm:text-[17px]">{DESCRIPTION}</p>
       </header>
 
       {categories.length > 1 ? (
-        <nav aria-label="Guide categories" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <nav aria-label="Guide categories" className="rail -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
           <Link
             href="/blog"
             aria-current={category ? undefined : "page"}
-            className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-medium ${
-              category ? "bg-surface text-ink-muted ring-1 ring-line hover:text-ink" : "bg-metal text-metal-ink"
+            className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition duration-[180ms] ease-glam ${
+              category ? "bg-sunken text-ink hover:bg-line" : "bg-cta text-on-cta"
             }`}
           >
             All guides
@@ -95,8 +95,8 @@ export default async function BlogIndexPage({ searchParams }: { searchParams: Se
               key={entry}
               href={`/blog?category=${slugify(entry)}`}
               aria-current={entry === category ? "page" : undefined}
-              className={`inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-medium ${
-                entry === category ? "bg-metal text-metal-ink" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition duration-[180ms] ease-glam ${
+                entry === category ? "bg-cta text-on-cta" : "bg-sunken text-ink hover:bg-line"
               }`}
             >
               {entry}
@@ -108,10 +108,11 @@ export default async function BlogIndexPage({ searchParams }: { searchParams: Se
       {posts.length === 0 ? (
         <EmptyState icon={<Article size={24} weight="light" />}>No guides here yet. Check back soon.</EmptyState>
       ) : (
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((post, index) => (
-            <li key={post.slug}>
-              <BlogCard post={post} priority={index < 3} />
+            // The newest guide leads, laid out wide across the row.
+            <li key={post.slug} className={index === 0 ? "sm:col-span-2 lg:col-span-3" : undefined}>
+              <BlogCard post={post} priority={index < 3} featured={index === 0} />
             </li>
           ))}
         </ul>

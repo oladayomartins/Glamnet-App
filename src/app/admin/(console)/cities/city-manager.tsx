@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { ArrowSquareOut, PencilSimple, Plus, Trash } from "@phosphor-icons/react";
 import { ImageUpload, type UploadedImage } from "@/components/image-upload";
-import { Button, Card, EmptyState, Pill, SectionTitle } from "@/components/ui";
-import { ErrorNote, LiveSwitch, fieldClass } from "../_components/bits";
+import { Button, EmptyState, Pill, SectionTitle } from "@/components/ui";
+import { ErrorNote, LiveSwitch, fieldClass, Panel } from "../_components/bits";
 import { useAdminAction } from "../_components/use-admin-action";
 
 interface City {
@@ -38,7 +38,7 @@ export function CityManager({ cities }: { cities: City[] }) {
           <button
             type="button"
             onClick={() => setEditing("new")}
-            className="inline-flex items-center gap-1 text-sm font-semibold text-accent-700 hover:underline"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
           >
             <Plus size={14} weight="bold" aria-hidden /> Add city
           </button>
@@ -70,12 +70,12 @@ export function CityManager({ cities }: { cities: City[] }) {
               }}
             />
           ) : (
-            <Card key={city.id} className={`flex min-w-0 gap-3 p-3 ${city.isActive ? "" : "opacity-70"}`}>
+            <Panel key={city.id} className={`flex min-w-0 gap-3 p-3 ${city.isActive ? "" : "opacity-70"}`}>
               {city.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- ImageKit thumbnail
                 <img src={thumb(city.imageUrl)} alt="" className="h-14 w-16 shrink-0 rounded-glam-sm sm:h-16 sm:w-20 object-cover" />
               ) : (
-                <span className="flex h-16 w-20 shrink-0 items-center justify-center rounded-glam-sm bg-metal font-display text-2xl font-extrabold text-metal-ink/40">
+                <span className="flex h-16 w-20 shrink-0 items-center justify-center rounded-glam-sm bg-placeholder font-display text-2xl font-extrabold text-ink-muted/50">
                   {(city.label || city.name).slice(0, 1)}
                 </span>
               )}
@@ -104,7 +104,7 @@ export function CityManager({ cities }: { cities: City[] }) {
                     type="button"
                     onClick={() => setEditing(city.id)}
                     aria-label={`Edit ${city.name}`}
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken hover:text-ink"
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken [.bg-sunken_&]:hover:bg-line hover:text-ink"
                   >
                     <PencilSimple size={16} />
                   </button>
@@ -113,7 +113,7 @@ export function CityManager({ cities }: { cities: City[] }) {
                     target="_blank"
                     rel="noreferrer"
                     aria-label={`Open the ${city.name} page`}
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken hover:text-ink"
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken [.bg-sunken_&]:hover:bg-line hover:text-ink"
                   >
                     <ArrowSquareOut size={16} />
                   </a>
@@ -125,13 +125,13 @@ export function CityManager({ cities }: { cities: City[] }) {
                         void run(`city:${city.id}`, `/api/admin/cities/${city.id}`, "DELETE");
                       }
                     }}
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken hover:text-warning"
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken [.bg-sunken_&]:hover:bg-line hover:text-warning"
                   >
                     <Trash size={16} />
                   </button>
                 </div>
               </div>
-            </Card>
+            </Panel>
           ),
         )}
       </div>
@@ -184,7 +184,7 @@ function CityForm({
   const resolved = preview?.key === term ? preview.city : undefined;
 
   return (
-    <Card className="rise-in space-y-3 border-accent-500/50 p-4 md:col-span-2">
+    <Panel className="rise-in space-y-3 p-4 sm:p-5 md:col-span-2">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-xs text-ink-muted">City-centre postcode or area (e.g. M2, LS1 4DY)</span>
@@ -230,7 +230,7 @@ function CityForm({
             type="checkbox"
             checked={isActive}
             onChange={(e) => setIsActive(e.target.checked)}
-            className="h-4 w-4 accent-[var(--glam-gold)]"
+            className="h-4 w-4 accent-[var(--glam-ink)]"
           />
           Show on the home page
         </label>
@@ -262,6 +262,6 @@ function CityForm({
           Cancel
         </Button>
       </div>
-    </Card>
+    </Panel>
   );
 }

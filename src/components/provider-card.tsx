@@ -59,19 +59,19 @@ export function ProviderCard({ provider }: { provider: ProviderCardData }) {
   return (
     <Link
       href={provider.href}
-      className="group flex flex-col overflow-hidden rounded-glam border border-line bg-surface shadow-card transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:shadow-raised"
+      className="group flex flex-col overflow-hidden rounded-glam border border-line bg-surface transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:shadow-raised"
     >
       {/* 4:3 portfolio image. GlamImage falls back to the brand metal when a
           vendor has no photo yet — a legitimate fill, and the one thing the
           slot must not do is collapse, or the grid reflows when photos land. */}
-      <div className="relative aspect-[4/3] w-full">
+      <div className="relative aspect-[4/3] w-full overflow-hidden">
         <GlamImage
           src={provider.imageUrl}
           alt=""
           width={432}
           height={324}
           sizes="(max-width: 640px) 100vw, 216px"
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover transition duration-[320ms] ease-glam group-hover:scale-[1.03]"
         />
         <span className="absolute left-3 top-3">
           {provider.freeTonight ? (
@@ -83,9 +83,9 @@ export function ProviderCard({ provider }: { provider: ProviderCardData }) {
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col p-3.5">
+      <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-bold text-ink">
+          <h3 className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold tracking-[-0.01em] text-ink">
             <span className="truncate">{provider.name}</span>
             <VerifiedBadge verified={provider.vetted} portfolioChecked={provider.portfolioChecked} size={14} />
           </h3>
@@ -93,12 +93,12 @@ export function ProviderCard({ provider }: { provider: ProviderCardData }) {
               one. "5.0 (0)" reads as a default dressed up as an achievement,
               and a customer who notices stops believing the 4.8s too. */}
           {reputation.rating === null ? (
-            <span className="shrink-0 rounded-full bg-accent-100 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-accent-700">
+            <span className="shrink-0 rounded-full bg-sunken px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink">
               New
             </span>
           ) : (
             <span className="flex shrink-0 items-center gap-1 text-xs" data-numeric>
-              <Star size={12} weight="fill" className="text-accent-500" aria-hidden />
+              <Star size={12} weight="fill" className="text-ink" aria-hidden />
               <span className="font-semibold text-ink">
                 {reputation.rating.toFixed(1)}
               </span>
@@ -119,7 +119,7 @@ export function ProviderCard({ provider }: { provider: ProviderCardData }) {
           </p>
         ) : null}
 
-        {/* Hairline rule above the price row, `View` in rose gold. */}
+        {/* Hairline rule above the price row; `View` fills on hover. */}
         <div className="mt-auto flex items-baseline justify-between gap-2 border-t border-line pt-3">
           <span className="text-xs text-ink-muted">
             {provider.fromMinor === null ? (
@@ -129,14 +129,14 @@ export function ProviderCard({ provider }: { provider: ProviderCardData }) {
                 From{" "}
                 <span
                   data-numeric
-                  className="text-[15px] font-bold text-accent-700"
+                  className="text-base font-bold text-ink"
                 >
                   {formatMoney(provider.fromMinor)}
                 </span>
               </>
             )}
           </span>
-          <span className="text-xs font-semibold text-brand-700 group-hover:underline">
+          <span className="inline-flex min-h-8 items-center rounded-full bg-sunken px-3 text-xs font-semibold text-ink transition group-hover:bg-cta group-hover:text-on-cta">
             View
           </span>
         </div>

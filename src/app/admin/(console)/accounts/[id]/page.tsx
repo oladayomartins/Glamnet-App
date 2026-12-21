@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { ArrowSquareOut } from "@phosphor-icons/react/dist/ssr";
 import { requireRole } from "@/lib/auth/session";
 import { accountDetail } from "@/lib/server/admin/account-detail";
-import { Card, Pill, SectionTitle } from "@/components/ui";
+import { Pill, SectionTitle } from "@/components/ui";
 import { formatMoney } from "@/lib/format";
 import { signedFileUrl } from "@/lib/server/private-files";
-import { Stat } from "../../_components/bits";
+import { Stat, Panel } from "../../_components/bits";
 import { ActivityList } from "../../_components/activity-list";
 import { BookingTable } from "../../_components/booking-table";
 import { DocumentReview } from "../../_components/document-review";
@@ -57,12 +57,12 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
   return (
     <div className="space-y-8">
       <div>
-        <Link href="/admin/accounts" className="tap-44 text-sm text-ink-muted hover:text-accent-700">
+        <Link href="/admin/accounts" className="tap-44 text-sm text-ink-muted hover:underline underline-offset-4">
           ← Accounts
         </Link>
         <div className="mt-1 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">{name}</h1>
+            <h1 className="font-display text-[1.75rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2rem]">{name}</h1>
             <p className="mt-0.5 font-mono text-xs text-ink-muted">{email}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {login ? <Pill tone={login.role === "ADMIN" ? "positive" : "neutral"}>{login.role.toLowerCase()}</Pill> : <Pill>no login</Pill>}
@@ -97,7 +97,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
         </div>
       </div>
 
-      <Card className="p-4">
+      <Panel className="p-4">
         <SectionTitle>Login</SectionTitle>
         <Facts
           rows={[
@@ -107,18 +107,18 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
             ["Marketing email", login ? (login.marketingOptOutAt ? `Opted out ${day(login.marketingOptOutAt)}` : "Subscribed") : "—"],
           ]}
         />
-      </Card>
+      </Panel>
 
       {provider && asVendor ? (
         <section className="space-y-4">
           <SectionTitle
             hint={
               <span className="flex flex-wrap gap-3">
-                <Link href={`/admin/providers?status=${provider.approvalStatus}&q=${encodeURIComponent(provider.email)}`} className="hover:text-accent-700">
+                <Link href={`/admin/providers?status=${provider.approvalStatus}&q=${encodeURIComponent(provider.email)}`} className="hover:underline underline-offset-4">
                   Vetting controls →
                 </Link>
                 {provider.slug ? (
-                  <a href={`/pro/${provider.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-accent-700">
+                  <a href={`/pro/${provider.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline underline-offset-4">
                     Storefront <ArrowSquareOut size={12} aria-hidden />
                   </a>
                 ) : null}
@@ -143,7 +143,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card className="p-4">
+            <Panel className="p-4">
               <SectionTitle>Storefront</SectionTitle>
               <Facts
                 rows={[
@@ -157,8 +157,8 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
                   ["Opening hours", provider._count.availability > 0 ? "Set" : "Not set"],
                 ]}
               />
-            </Card>
-            <Card className="p-4">
+            </Panel>
+            <Panel className="p-4">
               <SectionTitle>Vetting and payouts</SectionTitle>
               <Facts
                 rows={[
@@ -170,7 +170,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
                   ["Payouts", provider.payoutsEnabled ? "Enabled" : "Not enabled — can't be paid yet"],
                 ]}
               />
-            </Card>
+            </Panel>
           </div>
 
           <div>
@@ -196,7 +196,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
             {provider.services.length === 0 ? (
               <p className="text-sm text-ink-muted">No services on the menu yet.</p>
             ) : (
-              <Card className="divide-y divide-line">
+              <Panel className="divide-y divide-line">
                 {provider.services.map((row) => (
                   <div key={row.serviceId} className="flex flex-wrap items-baseline gap-x-3 px-4 py-2 text-sm">
                     <span className="font-medium text-ink">{row.service.name}</span>
@@ -210,7 +210,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
                     </span>
                   </div>
                 ))}
-              </Card>
+              </Panel>
             )}
           </div>
 
@@ -233,7 +233,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
             <Stat label="Disputes" value={String(asCustomer.disputes)} tone={asCustomer.disputes ? "warning" : undefined} hint={`${formatMoney(asCustomer.refundedMinor)} refunded`} />
           </div>
           {pinWithholding && pinWithholding.incidents > 0 ? (
-            <Card className={`p-4 ${pinWithholding.level === "REPEAT" ? "border-l-4 border-l-warning" : ""}`}>
+            <Panel className={`p-4 ${pinWithholding.level === "REPEAT" ? "border-l-4 border-l-warning" : ""}`}>
               <SectionTitle hint={`last ${PIN_WITHHOLDING_WINDOW_DAYS} days`}>
                 {pinWithholding.level === "NONE" ? "Withheld PINs" : PIN_WITHHOLDING_LABEL[pinWithholding.level]}
               </SectionTitle>
@@ -245,7 +245,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
               <ul className="mt-2 space-y-1 text-sm">
                 {pinWithholding.list.map((incident) => (
                   <li key={`${incident.kind}-${incident.bookingId}`}>
-                    <Link href={`/admin/bookings/${incident.bookingId}`} className="text-accent-700 hover:underline">
+                    <Link href={`/admin/bookings/${incident.bookingId}`} className="text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
                       {day(incident.at)}
                     </Link>{" "}
                     <span className="text-ink-muted">
@@ -259,9 +259,9 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
                 Flagged at {PIN_WITHHOLDING_WATCH_AT} (watch) and {PIN_WITHHOLDING_FLAG_AT} (repeat). One alone is often a
                 forgotten PIN. The Terms allow suspension for repeated misuse; that decision is yours.
               </p>
-            </Card>
+            </Panel>
           ) : null}
-          <Card className="p-4">
+          <Panel className="p-4">
             <Facts
               rows={[
                 ["Phone", customer.phone],
@@ -276,7 +276,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
                 ],
               ]}
             />
-          </Card>
+          </Panel>
           <div>
             <SectionTitle hint={asCustomer.total > detail.customerBookings.length ? `latest ${detail.customerBookings.length} of ${asCustomer.total}` : undefined}>
               Bookings they made

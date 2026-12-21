@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { AdminAuditLog } from "@prisma/client";
-import { Card, EmptyState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
+import { Panel } from "./bits";
 
 const TIME = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -49,13 +50,13 @@ export function ActivityList({ entries, empty }: { entries: AdminAuditLog[]; emp
     return <EmptyState>{empty ?? "No admin actions yet. Approvals, suspensions and edits are recorded here."}</EmptyState>;
   }
   return (
-    <Card className="divide-y divide-line">
+    <Panel className="divide-y divide-line">
       {entries.map((entry) => {
         const href = targetHref(entry);
         return (
           <div key={entry.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-3 text-sm">
             {href ? (
-              <Link href={href} className="font-semibold text-ink hover:text-accent-700">
+              <Link href={href} className="font-semibold text-ink hover:underline underline-offset-4">
                 {describe(entry.action)}
               </Link>
             ) : (
@@ -69,6 +70,6 @@ export function ActivityList({ entries, empty }: { entries: AdminAuditLog[]; emp
           </div>
         );
       })}
-    </Card>
+    </Panel>
   );
 }

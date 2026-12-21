@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Star } from "@phosphor-icons/react";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
-import { Button, Card, SectionTitle } from "@/components/ui";
+import { Button, SectionTitle } from "@/components/ui";
 import { loadStripeClient } from "@/components/stripe-loader";
 import { track } from "@/lib/analytics";
 import { formatMoney } from "@/lib/format";
@@ -68,7 +68,7 @@ function TipPayment({
           <TipCardForm bookingId={bookingId} amountMinor={tip.amountMinor} onPaid={onPaid} />
         </Elements>
       ) : (
-        <p role="alert" className="rounded-glam border-l-4 border-warning bg-sunken p-3 text-sm text-ink">
+        <p role="alert" className="rounded-glam border-l-4 border-warning bg-surface p-3 text-sm text-ink">
           Card payments are not configured on this deployment (NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is missing).
         </p>
       )}
@@ -117,7 +117,7 @@ function TipCardForm({ bookingId, amountMinor, onPaid }: { bookingId: string; am
         {busy ? "Paying…" : `Pay ${formatMoney(amountMinor)} tip`}
       </Button>
       {error ? (
-        <p role="alert" className="rounded-glam border-l-4 border-warning bg-sunken p-3 text-sm text-ink">
+        <p role="alert" className="rounded-glam border-l-4 border-warning bg-surface p-3 text-sm text-ink">
           {error}
         </p>
       ) : null}
@@ -148,7 +148,7 @@ function TipPicker({
             aria-pressed={value === amount}
             onClick={() => onChange(amount)}
             className={`min-h-11 rounded-full border px-4 text-sm ${
-              value === amount ? "border-accent-500 bg-sunken font-semibold text-ink" : "border-line text-ink-muted"
+              value === amount ? "border-ink bg-cta font-semibold text-on-cta" : "border-line text-ink-muted"
             }`}
           >
             {amount === 0 ? "No tip" : formatMoney(amount)}
@@ -238,7 +238,7 @@ export function ReviewForm({
 
   if (tip) {
     return (
-      <Card className="p-4">
+      <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
         <SectionTitle>Thanks for your rating</SectionTitle>
         <TipPayment
           bookingId={bookingId}
@@ -248,12 +248,12 @@ export function ReviewForm({
           onSkip={() => router.refresh()}
           skipLabel="Skip the tip"
         />
-      </Card>
+      </div>
     );
   }
 
   return (
-    <Card className="p-4">
+    <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
       <SectionTitle>How did it go?</SectionTitle>
 
       <div
@@ -271,7 +271,7 @@ export function ReviewForm({
             aria-label={`${value} ${value === 1 ? "star" : "stars"}`}
             onClick={() => setRating(value)}
             onMouseEnter={() => setHovered(value)}
-            className="flex h-11 w-11 items-center justify-center rounded-full transition duration-[180ms] ease-glam active:scale-[0.98] hover:bg-sunken"
+            className="flex h-11 w-11 items-center justify-center rounded-full transition duration-[180ms] ease-glam active:scale-[0.98] hover:bg-line"
           >
             <Star
               size={26}
@@ -292,7 +292,7 @@ export function ReviewForm({
           onChange={(event) => setNote(event.target.value)}
           rows={3}
           placeholder={`What was ${providerName} like to have in your home?`}
-          className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] outline-none transition duration-[180ms] focus:border-brand-400"
+          className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] outline-none transition duration-[180ms] focus:border-ink"
         />
       </label>
 
@@ -319,7 +319,7 @@ export function ReviewForm({
           {error}
         </p>
       ) : null}
-    </Card>
+    </div>
   );
 }
 
@@ -361,7 +361,7 @@ export function TipForm({
 
   if (tip) {
     return (
-      <Card className="p-4">
+      <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
         <SectionTitle>Say thanks to {firstName}</SectionTitle>
         <TipPayment
           bookingId={bookingId}
@@ -371,12 +371,12 @@ export function TipForm({
           onSkip={() => setTip(null)}
           skipLabel="Choose a different amount"
         />
-      </Card>
+      </div>
     );
   }
 
   return (
-    <Card className="p-4">
+    <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
       <SectionTitle>Say thanks to {firstName}</SectionTitle>
       <TipPicker firstName={firstName} value={tipMinor} onChange={setTipMinor} />
       <Button onClick={submit} disabled={busy || tipMinor === 0} className="mt-4 w-full">
@@ -387,6 +387,6 @@ export function TipForm({
           {error}
         </p>
       ) : null}
-    </Card>
+    </div>
   );
 }

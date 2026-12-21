@@ -15,7 +15,7 @@
  * Bump VERSION whenever the offline page or the cached icons change.
  */
 
-const VERSION = "v3";
+const VERSION = "v5";
 const SHELL_CACHE = `glamnet-shell-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
 const SHELL_FILES = [OFFLINE_URL, "/icon-192.png", "/badge-96.png", "/apple-touch-icon.png"];

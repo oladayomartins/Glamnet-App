@@ -25,7 +25,7 @@ export function ThemeProvider({
   return (
     <NextThemesProvider
       attribute="data-theme"
-      defaultTheme="dark"
+      defaultTheme="light"
       themes={["light", "dark"]}
       enableSystem={false}
       {...props}

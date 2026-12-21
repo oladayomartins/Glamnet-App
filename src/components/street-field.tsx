@@ -20,7 +20,7 @@ export function StreetField({
   maxLength,
   autoComplete = "address-line1",
   labelClassName = "block text-sm font-medium text-ink",
-  inputClassName = "mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-accent-500",
+  inputClassName = "mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-ink",
 }: {
   label: string;
   value: string;

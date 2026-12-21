@@ -469,7 +469,7 @@ export function StorefrontBooking({
                   setExpanded(false);
                 }}
                 className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition duration-[180ms] ${
-                  group === name ? "border-ink bg-ink text-canvas" : "border-line bg-surface text-ink hover:border-accent-500"
+                  group === name ? "border-ink bg-ink text-canvas" : "border-line bg-surface text-ink hover:border-ink"
                 }`}
               >
                 {name}
@@ -498,10 +498,10 @@ export function StorefrontBooking({
                     {suggestions.map((addon) => (
                       <div
                         key={addon.id}
-                        className="flex items-center gap-3 rounded-glam-sm border border-accent-500/40 bg-sunken px-3 py-2.5"
+                        className="flex items-center gap-3 rounded-glam-sm border border-line bg-sunken px-3 py-2.5"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-accent-700">Goes well with</p>
+                          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-ink-muted">Goes well with</p>
                           <p className="text-sm font-semibold text-ink">
                             {addon.name}{" "}
                             <span data-numeric className="font-medium text-ink-muted">
@@ -530,7 +530,7 @@ export function StorefrontBooking({
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:border-accent-500"
+            className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:border-ink"
           >
             {/* Counts only what this button reveals: add-ons live in their
                 own section below and are not hidden by it. */}
@@ -540,9 +540,9 @@ export function StorefrontBooking({
 
         {/* In-basket cross-sell for bridal and MUA work. */}
         {bridalWithoutNails && (crossSell.length > 0 || nearbyNails.length > 0) ? (
-          <div className="mt-5 rounded-glam border border-accent-500/40 bg-sunken p-4">
+          <div className="mt-5 rounded-glam border border-line bg-sunken p-4">
             <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <Sparkle size={16} weight="fill" className="text-accent-500" aria-hidden />
+              <Sparkle size={16} weight="fill" className="text-ink" aria-hidden />
               Finish the look: a dry-treatment nail overlay
             </p>
             <div className="rail -mx-1 mt-3 flex snap-x gap-2 overflow-x-auto px-1 pb-1">
@@ -551,13 +551,13 @@ export function StorefrontBooking({
                   key={item.id}
                   type="button"
                   onClick={() => toggle(item.id)}
-                  className="min-w-44 snap-start rounded-glam-sm border border-line bg-surface p-3 text-left transition hover:border-accent-500"
+                  className="min-w-44 snap-start rounded-glam-sm border border-line bg-surface p-3 text-left transition hover:border-ink"
                 >
                   <span className="block text-sm font-semibold text-ink">{item.name}</span>
                   <span data-numeric className="mt-1 block text-xs text-ink-muted">
                     {formatMoney(item.priceMinor)} · {formatDuration(item.durationMinutes)}
                   </span>
-                  <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-accent-700">
+                  <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-ink underline underline-offset-2">
                     <Plus size={12} weight="bold" aria-hidden /> Add
                   </span>
                 </button>
@@ -567,7 +567,7 @@ export function StorefrontBooking({
                     <Link
                       key={vendor.slug}
                       href={`/pro/${vendor.slug}?via=directory`}
-                      className="min-w-44 snap-start rounded-glam-sm border border-line bg-surface p-3 text-sm text-ink transition hover:border-accent-500"
+                      className="min-w-44 snap-start rounded-glam-sm border border-line bg-surface p-3 text-sm text-ink transition hover:border-ink"
                     >
                       <span className="block font-semibold">{vendor.name}</span>
                       <span className="mt-1 block text-xs text-ink-muted">Nail overlays nearby →</span>
@@ -672,7 +672,7 @@ export function StorefrontBooking({
                             setQuote(null);
                           }}
                           className={`min-h-[3.75rem] rounded-glam-sm border-[1.5px] px-3 py-2.5 text-left transition ${
-                            location === value ? "border-accent-500 bg-sunken" : "border-line bg-surface"
+                            location === value ? "border-ink bg-sunken" : "border-line bg-surface"
                           }`}
                         >
                           <span className="block text-sm font-bold text-ink">{label}</span>
@@ -720,8 +720,8 @@ export function StorefrontBooking({
                               on
                                 ? "border-ink bg-ink text-canvas"
                                 : off
-                                  ? "border-line bg-sunken text-ink-muted/70"
-                                  : "border-line bg-surface text-ink hover:border-accent-500"
+                                  ? "border-transparent bg-transparent text-ink-muted/60"
+                                  : "border-transparent bg-sunken text-ink hover:bg-brand-100"
                             }`}
                           >
                             <span className="text-xs font-semibold">{parts.weekday}</span>
@@ -759,10 +759,10 @@ export function StorefrontBooking({
                                   });
                                   setStartAt(slot.startAt);
                                 }}
-                                className={`min-h-11 rounded-glam-sm border-[1.5px] text-sm font-semibold transition disabled:cursor-not-allowed disabled:border-line disabled:bg-sunken disabled:text-ink-muted/60 disabled:line-through ${
+                                className={`min-h-12 rounded-glam-sm text-[15px] font-semibold transition disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-muted/60 disabled:line-through disabled:ring-1 disabled:ring-inset disabled:ring-line ${
                                   startAt === slot.startAt
-                                    ? "border-ink bg-ink text-canvas"
-                                    : "border-line bg-surface text-ink hover:border-accent-500"
+                                    ? "bg-ink text-canvas"
+                                    : "bg-sunken text-ink hover:bg-brand-100"
                                 }`}
                               >
                                 {slot.bookingType === "EMERGENCY" && slot.available ? (
@@ -822,7 +822,7 @@ export function StorefrontBooking({
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
                     rows={2}
-                    className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-accent-500"
+                    className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-ink"
                   />
                 </label>
 
@@ -844,7 +844,7 @@ export function StorefrontBooking({
                       placeholder="e.g. WELCOME10"
                       autoComplete="off"
                       spellCheck={false}
-                      className="min-h-11 min-w-0 flex-1 rounded-glam-input border border-line bg-surface px-3 font-mono text-[15px] uppercase tracking-wider text-ink outline-none focus:border-accent-500"
+                      className="min-h-11 min-w-0 flex-1 rounded-glam-input border border-line bg-surface px-3 font-mono text-[15px] uppercase tracking-wider text-ink outline-none focus:border-ink"
                     />
                     {appliedCode && promoNote?.ok ? (
                       <button
@@ -864,7 +864,7 @@ export function StorefrontBooking({
                         aria-label="Apply promo code"
                         disabled={!promoInput.trim() || !request || looksLikeVoucher(promoInput)}
                         onClick={() => setAppliedCode(promoInput.trim())}
-                        className="min-h-11 rounded-full border border-accent-500 px-4 text-sm font-semibold text-accent-700 transition hover:bg-accent-100/40 disabled:opacity-40"
+                        className="min-h-11 rounded-full border border-ink px-4 text-sm font-semibold text-ink transition hover:bg-sunken disabled:opacity-40"
                       >
                         Apply
                       </button>
@@ -913,7 +913,7 @@ export function StorefrontBooking({
                     ) : null}
                     <div className="flex justify-between gap-4 border-t border-line pt-2">
                       <dt className="font-bold text-ink">Held on your card</dt>
-                      <dd data-numeric className="text-xl font-bold text-accent-700">
+                      <dd data-numeric className="font-display text-2xl font-extrabold tracking-[-0.02em] text-ink">
                         {formatMoney(quote.chargeMinor)}
                       </dd>
                     </div>
@@ -1039,7 +1039,7 @@ export function StorefrontBooking({
                       where: location,
                     }).toString()}`,
                   )}`}
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-metal px-5 text-sm font-bold text-metal-ink"
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-metal px-5 text-[15px] font-semibold text-metal-ink"
                 >
                   Sign in to book
                 </Link>
@@ -1117,7 +1117,7 @@ function AddButton({
       onClick={onClick}
       aria-pressed={added}
       aria-label={`${added ? "Remove" : "Add"} ${name}`}
-      className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-glam-sm border-[1.5px] border-ink font-bold transition duration-[180ms] ${
+      className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full border-[1.5px] border-ink font-semibold transition duration-[180ms] ${
         small ? "min-w-[4.25rem] px-3 text-[13px]" : "min-w-[5rem] px-3.5 text-sm"
       } ${added ? "bg-ink text-canvas" : "bg-surface text-ink hover:bg-sunken"}`}
     >

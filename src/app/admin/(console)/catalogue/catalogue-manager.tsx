@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { PencilSimple, Plus, Trash } from "@phosphor-icons/react";
 import { ImageUpload, type UploadedImage } from "@/components/image-upload";
-import { Button, Card, EmptyState, Pill, SectionTitle } from "@/components/ui";
-import { ErrorNote, LiveSwitch, fieldClass } from "../_components/bits";
+import { Button, EmptyState, Pill, SectionTitle } from "@/components/ui";
+import { ErrorNote, LiveSwitch, fieldClass, Panel } from "../_components/bits";
 import { useAdminAction } from "../_components/use-admin-action";
 import { ListFilter, matches } from "../_components/list-filter";
 import { categorySiblings, findDuplicateName } from "@/lib/domain/catalogue-guard";
@@ -62,7 +62,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
             <button
               type="button"
               onClick={() => setEditingCategory("new")}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-accent-700 hover:underline"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
             >
               <Plus size={14} weight="bold" aria-hidden /> Add category
             </button>
@@ -96,12 +96,12 @@ export function CatalogueManager({ categories, services }: { categories: Categor
                 }}
               />
             ) : (
-              <Card key={category.id} className={`flex min-w-0 flex-wrap gap-3 p-4 ${category.isActive ? "" : "opacity-70"}`}>
+              <Panel key={category.id} className={`flex min-w-0 flex-wrap gap-3 p-4 ${category.isActive ? "" : "opacity-70"}`}>
                 {category.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- ImageKit thumbnail
                   <img src={`${category.imageUrl}?tr=w-128,h-128,fo-auto`} alt="" className="h-14 w-14 shrink-0 rounded-glam-sm object-cover" />
                 ) : (
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-glam-sm bg-sunken text-2xl">
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-glam-sm bg-sunken [.bg-sunken_&]:bg-surface text-2xl">
                     {category.emoji || "✨"}
                   </span>
                 )}
@@ -130,7 +130,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
                       type="button"
                       onClick={() => setEditingCategory(category.id)}
                       aria-label={`Edit ${category.name}`}
-                      className="flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken hover:text-ink"
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken [.bg-sunken_&]:hover:bg-line hover:text-ink"
                     >
                       <PencilSimple size={16} />
                     </button>
@@ -145,14 +145,14 @@ export function CatalogueManager({ categories, services }: { categories: Categor
                           void run(`category:${category.id}`, `/api/admin/categories/${category.id}`, "DELETE");
                         }
                       }}
-                      className="flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken hover:text-warning"
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken [.bg-sunken_&]:hover:bg-line hover:text-warning"
                     >
                       <Trash size={16} />
                     </button>
                   </div>
                 </div>
                 {deleting?.id === category.id ? (
-                  <div className="basis-full rounded-glam-sm border border-warning/50 bg-sunken p-3 text-sm">
+                  <div className="basis-full rounded-glam-sm border border-l-4 border-warning bg-sunken [.bg-sunken_&]:bg-surface p-3 text-sm">
                     <p className="text-ink">
                       {category.name} has {category.serviceCount} service{category.serviceCount === 1 ? "" : "s"}. Move{" "}
                       {category.serviceCount === 1 ? "it" : "them"} to:
@@ -192,7 +192,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
                     </div>
                   </div>
                 ) : null}
-              </Card>
+              </Panel>
             ),
           )}
         </div>
@@ -206,7 +206,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
             <button
               type="button"
               onClick={() => setEditingService("new")}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-accent-700 hover:underline"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
             >
               <Plus size={14} weight="bold" aria-hidden /> Add service
             </button>
@@ -226,7 +226,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
               onClick={() => setFilter(name)}
               aria-pressed={filter === name}
               className={`min-h-9 rounded-full px-3 text-xs font-medium transition ${
-                filter === name ? "bg-metal text-metal-ink" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+                filter === name ? "bg-cta text-on-cta" : "bg-sunken text-ink-muted hover:bg-line hover:text-ink"
               }`}
             >
               {name === "ALL" ? "All categories" : name}
@@ -247,7 +247,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
           />
         ) : null}
 
-        <Card className="mt-3 divide-y divide-line">
+        <Panel className="mt-3 divide-y divide-line">
           {shown.length === 0 ? (
             <p className="p-4 text-sm text-ink-muted">{query.trim() ? `No services match “${query.trim()}”.` : "No services in this category yet."}</p>
           ) : (
@@ -291,14 +291,14 @@ export function CatalogueManager({ categories, services }: { categories: Categor
                         requiresInsurance: !service.requiresInsurance,
                       })
                     }
-                    className="text-sm font-semibold text-accent-700 hover:underline"
+                    className="text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
                   >
                     {service.requiresInsurance ? "Don't recommend insurance" : "Recommend insurance"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditingService(service.id)}
-                    className="text-sm font-semibold text-accent-700 hover:underline"
+                    className="text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
                   >
                     Edit
                   </button>
@@ -323,7 +323,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
                           void run(`service:${service.id}`, `/api/admin/services/${service.id}`, "DELETE");
                         }
                       }}
-                      className="flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken hover:text-warning"
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-sunken [.bg-sunken_&]:hover:bg-line hover:text-warning"
                     >
                       <Trash size={16} />
                     </button>
@@ -334,7 +334,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
               ),
             )
           )}
-        </Card>
+        </Panel>
         <p className="mt-2 text-xs text-ink-muted">
           Switch a service off to take it off every menu and search. Services that have never been booked can be
           deleted; booked ones can only be switched off, because past invoices refer to them. The price here is the
@@ -366,7 +366,7 @@ function CategoryForm({
   );
 
   return (
-    <Card className="rise-in space-y-3 border-accent-500/50 p-4">
+    <Panel className="rise-in space-y-3 p-4 sm:p-5">
       <div className="grid gap-3 sm:grid-cols-[5rem_1fr]">
         <label className="block">
           <span className="text-xs text-ink-muted">Emoji</span>
@@ -387,7 +387,7 @@ function CategoryForm({
           <input type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className={fieldClass} />
         </label>
         <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink">
-          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 accent-[var(--glam-gold)]" />
+          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 accent-[var(--glam-ink)]" />
           Visible on the site
         </label>
       </div>
@@ -416,7 +416,7 @@ function CategoryForm({
           Cancel
         </Button>
       </div>
-    </Card>
+    </Panel>
   );
 }
 
@@ -456,7 +456,7 @@ function ServiceForm({
   const siblings = categorySiblings(category, existing, initial?.id);
 
   return (
-    <Card className="rise-in space-y-3 border-accent-500/50 p-4">
+    <Panel className="rise-in space-y-3 p-4 sm:p-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-xs text-ink-muted">Service name</span>
@@ -506,7 +506,7 @@ function ServiceForm({
       ) : null}
 
       {duplicate ? (
-        <p className="rounded-glam border border-accent-500/50 p-2 text-xs text-ink">
+        <p className="rounded-glam border border-line p-2 text-xs text-ink">
           {duplicate.sameCategory
             ? `${category} already has “${duplicate.entry.name}” at ${pounds(duplicate.entry.priceMinor)}.`
             : `“${duplicate.entry.name}” already exists under ${duplicate.entry.category}.`}{" "}
@@ -543,6 +543,6 @@ function ServiceForm({
           Cancel
         </Button>
       </div>
-    </Card>
+    </Panel>
   );
 }

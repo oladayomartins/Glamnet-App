@@ -135,7 +135,7 @@ export default function PrivacyPage() {
             <p>
               We use the cookies GLAMNET needs to work, such as keeping you signed in, and — only if you accept them —
               Google Analytics cookies. You can change your choice at any time. See our{" "}
-              <Link href="/cookies" className="font-semibold text-accent-700 hover:underline">cookie policy</Link>.
+              <Link href="/cookies" className="font-bold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">cookie policy</Link>.
             </p>
           ),
         },

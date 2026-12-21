@@ -223,12 +223,12 @@ export default async function SearchPage({
           }}
         />
       ) : null}
-      <div className="mb-4">
-        <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">
+      <div className="mb-6">
+        <h1 className="font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">
           {q ? `“${q}”` : "Beauty vendors"}
           {location ? ` in ${location}` : " near you"}
         </h1>
-        <p className="mt-1 text-[15px] text-ink-muted" data-numeric>
+        <p className="mt-3 text-[15px] text-ink-muted" data-numeric>
           {rows.length} checked {rows.length === 1 ? "vendor" : "vendors"}
           {q ? " offering this" : " taking bookings"}
           {rows.length > 1 ? ` · sorted by ${sortLabel}` : ""}
@@ -239,7 +239,7 @@ export default async function SearchPage({
       {/* Browse by category, as on any marketplace: the way in for a
           customer who knows the kind of work but not the word for it. */}
       {categories.length > 0 ? (
-        <nav aria-label="Categories" className="-mx-4 mb-3 overflow-x-auto px-4">
+        <nav aria-label="Categories" className="-mx-4 mb-4 overflow-x-auto px-4">
           <ul className="flex w-max gap-2">
             <li>
               <Link
@@ -286,7 +286,7 @@ export default async function SearchPage({
         }}
       />
 
-      <div className="pt-5">
+      <div className="pt-6">
         {rows.length === 0 && unverified.length > 0 ? (
           <p className="text-[15px] text-ink-muted">
             No Verified or Portfolio checked vendor matches{q ? ` “${q}”` : ""}
@@ -344,8 +344,8 @@ export default async function SearchPage({
 }
 
 function categoryChipClass(on: boolean) {
-  return `inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition duration-[180ms] ease-glam ${
-    on ? "border-accent-500 bg-accent-100/40 text-ink" : "border-line bg-surface text-ink-muted hover:border-accent-500/60 hover:text-ink"
+  return `inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition duration-[180ms] ease-glam active:scale-[0.98] ${
+    on ? "bg-cta text-on-cta" : "bg-sunken text-ink hover:bg-line"
   }`;
 }
 
@@ -358,10 +358,10 @@ function categoryChipClass(on: boolean) {
 function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {
   return (
     <section aria-labelledby="more-vendors" className="mt-10">
-      <h2 id="more-vendors" className="font-display text-xl font-bold text-ink">
+      <h2 id="more-vendors" className="font-display text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl">
         More vendors who do this
       </h2>
-      <p className="mt-1 max-w-2xl text-sm text-ink-muted">
+      <p className="mt-2 max-w-2xl text-[15px] text-ink-muted">
         New to GLAMNET and still finishing our checks. You book them directly on their page, and your card is
         still only held until you give them your PIN.
       </p>
@@ -369,7 +369,7 @@ function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {
         {vendors.map((vendor) => (
           <li
             key={vendor.providerId}
-            className="rounded-glam border border-line bg-surface p-3 transition duration-[180ms] ease-glam hover:border-accent-500/60 hover:shadow-card"
+            className="rounded-glam-lg bg-sunken p-4 ring-1 ring-transparent transition duration-[180ms] ease-glam hover:ring-line"
           >
             <Link href={`/pro/${vendor.slug}?via=directory`} className="flex items-center gap-3">
               {vendor.avatarUrl ? (
@@ -381,12 +381,12 @@ function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {
                   className="h-14 w-14 shrink-0 rounded-full object-cover"
                 />
               ) : (
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-sunken font-display text-lg font-bold text-ink-muted">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-cta font-display text-lg font-extrabold text-on-cta">
                   {vendor.name.charAt(0).toUpperCase()}
                 </span>
               )}
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 font-semibold text-ink">
+                <span className="flex items-center gap-1.5 font-display text-[17px] font-bold text-ink">
                   <span className="truncate">{vendor.name}</span>
                   <VerifiedBadge verified={false} portfolioChecked={vendor.portfolioChecked} />
                 </span>
@@ -400,7 +400,7 @@ function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {
               </span>
             </Link>
             {vendor.otherServices.length > 0 ? (
-              <div className="mt-3 border-t border-line pt-3">
+              <div className="mt-4 border-t border-line pt-4">
                 <MenuPreview
                   slug={vendor.slug}
                   services={vendor.otherServices}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatCircleDots, PaperPlaneRight } from "@phosphor-icons/react";
-import { Card, SectionTitle } from "@/components/ui";
+import { SectionTitle } from "@/components/ui";
 import { formatCustomerDayTime } from "@/lib/format";
 
 export interface ThreadMessage {
@@ -101,7 +101,7 @@ export function BookingMessages({
     viewerRole === "ADMIN" ? (role === "CUSTOMER" ? "Client" : "Vendor") : mine(role) ? "You" : otherName;
 
   return (
-    <Card className="p-4">
+    <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
       <SectionTitle hint={viewerRole === "ADMIN" ? "Read-only for support" : undefined}>
         {viewerRole === "ADMIN" ? "Messages" : `Messages with ${otherName}`}
       </SectionTitle>
@@ -124,8 +124,8 @@ export function BookingMessages({
           {messages.map((message) => (
             <li key={message.id} className={`flex ${mine(message.senderRole) ? "justify-end" : "justify-start"}`}>
               <div
-                className={`max-w-[85%] rounded-glam px-3 py-2 ${
-                  mine(message.senderRole) ? "bg-accent-100/60 text-ink" : "bg-sunken text-ink"
+                className={`max-w-[85%] rounded-glam-lg px-4 py-2.5 ${
+                  mine(message.senderRole) ? "bg-cta text-on-cta [&_p:last-child]:text-on-cta/70" : "bg-surface text-ink"
                 }`}
               >
                 <p className="whitespace-pre-line break-words text-[15px]">{message.body}</p>
@@ -163,13 +163,13 @@ export function BookingMessages({
                   void send();
                 }
               }}
-              className="min-h-12 flex-1 rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-accent-500"
+              className="min-h-12 flex-1 rounded-glam-lg border border-line bg-surface px-4 py-3 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-ink"
             />
             <button
               type="submit"
               disabled={busy || draft.trim().length === 0}
               aria-label="Send message"
-              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-metal text-metal-ink transition duration-[180ms] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cta text-on-cta transition duration-[180ms] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <PaperPlaneRight size={20} weight="fill" aria-hidden />
             </button>
@@ -183,7 +183,7 @@ export function BookingMessages({
       {!open && viewerRole !== "ADMIN" && messages.length > 0 ? (
         <p className="mt-3 text-xs text-ink-muted">
           Messages on this booking are closed. Need help with it?{" "}
-          <Link href="/support/contact" className="underline hover:text-brand-700">
+          <Link href="/support/contact" className="underline hover:text-ink">
             Contact GLAMNET support
           </Link>
           .
@@ -195,6 +195,6 @@ export function BookingMessages({
           {error}
         </p>
       ) : null}
-    </Card>
+    </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarBlank } from "@phosphor-icons/react";
-import { Button, Card, SectionTitle } from "@/components/ui";
+import { Button, SectionTitle } from "@/components/ui";
 import { formatCustomerDayTime, formatCustomerTime } from "@/lib/format";
 
 type Day = { date: string; status: "closed" | "full" | "free" };
@@ -93,7 +93,7 @@ export function ReschedulePanel({
   if (pending) {
     const theirs = pending.by !== viewerRole;
     return (
-      <Card className="border-accent-500/50 p-4">
+      <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
         <SectionTitle>{theirs ? "New time suggested" : "Waiting for an answer"}</SectionTitle>
         <p className="text-[15px] text-ink">
           {theirs ? `${otherName} asked to move this appointment to ` : "You suggested moving this appointment to "}
@@ -125,14 +125,14 @@ export function ReschedulePanel({
             {error}
           </p>
         ) : null}
-      </Card>
+      </div>
     );
   }
 
   if (!canSuggest) return null;
 
   return (
-    <Card className="p-4">
+    <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
       <SectionTitle>Need a different time?</SectionTitle>
       {!picking ? (
         <>
@@ -160,7 +160,7 @@ export function ReschedulePanel({
                   aria-pressed={day === entry.date}
                   onClick={() => chooseDay(entry.date)}
                   className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-semibold ring-1 transition duration-[180ms] disabled:cursor-not-allowed disabled:opacity-40 ${
-                    day === entry.date ? "bg-accent-100 text-accent-700 ring-accent-500" : "text-ink ring-line hover:bg-sunken"
+                    day === entry.date ? "bg-cta text-on-cta ring-ink" : "bg-surface text-ink ring-line hover:bg-line"
                   }`}
                 >
                   {dayLabel.format(new Date(`${entry.date}T12:00:00Z`))}
@@ -179,7 +179,7 @@ export function ReschedulePanel({
                   aria-pressed={slot === startAt}
                   onClick={() => setSlot(startAt)}
                   className={`min-h-11 rounded-glam-sm border-[1.5px] text-sm font-semibold transition ${
-                    slot === startAt ? "border-accent-500 bg-accent-100/50 text-ink" : "border-line text-ink hover:border-accent-500/60"
+                    slot === startAt ? "border-ink bg-cta text-on-cta" : "border-line bg-surface text-ink hover:border-ink"
                   }`}
                 >
                   {formatCustomerTime(startAt)}
@@ -202,6 +202,6 @@ export function ReschedulePanel({
           {error}
         </p>
       ) : null}
-    </Card>
+    </div>
   );
 }

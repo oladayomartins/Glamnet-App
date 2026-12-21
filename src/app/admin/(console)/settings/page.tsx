@@ -3,8 +3,8 @@ import { requireRole } from "@/lib/auth/session";
 import { getActiveEmergencyConfig } from "@/lib/server/emergency-config";
 import { isImageKitConfigured } from "@/lib/imagekit";
 import { describeSurcharge, formatDuration } from "@/lib/format";
-import { Card, SectionTitle } from "@/components/ui";
-import { AdminHeader } from "../_components/bits";
+import { SectionTitle } from "@/components/ui";
+import { AdminHeader, Panel } from "../_components/bits";
 import { EmergencyConfigForm } from "./config-form";
 import { FeeRatesForm, ScheduledFeeChange } from "./fee-rates-form";
 import { describeChanges, feeConfigHistory, getFeeConfig, getScheduledFeeChange } from "@/lib/server/fee-config";
@@ -113,7 +113,7 @@ export default async function AdminSettingsPage() {
           including its cancellation fees, so no one is charged differently from what they were shown.
         </p>
         {feeHistory.length > 0 ? (
-          <Card className="mt-3 divide-y divide-line">
+          <Panel className="mt-3 divide-y divide-line">
             {feeHistory.map((row, at) => {
               const after = feeRatesFrom(row);
               const before = feeRatesFrom(feeHistory[at + 1] ?? DEFAULT_FEE_RATES);
@@ -134,13 +134,13 @@ export default async function AdminSettingsPage() {
                 </div>
               );
             })}
-          </Card>
+          </Panel>
         ) : null}
       </section>
 
       <section>
         <SectionTitle>Connected services</SectionTitle>
-        <Card className="divide-y divide-line">
+        <Panel className="divide-y divide-line">
           {integrations.map(({ name, ok, detail }) => (
             <div key={name} className="flex items-start gap-3 px-4 py-3">
               {ok ? (
@@ -154,12 +154,12 @@ export default async function AdminSettingsPage() {
               </div>
             </div>
           ))}
-        </Card>
+        </Panel>
       </section>
 
       <section>
         <SectionTitle hint="Each type GLAMNET handles, and when it last arrived from Stripe">Stripe events</SectionTitle>
-        <Card className="divide-y divide-line">
+        <Panel className="divide-y divide-line">
           {webhooks.events.map((event) => (
             <div key={event.type} className="flex items-center justify-between gap-3 px-4 py-2.5">
               <span>
@@ -173,7 +173,7 @@ export default async function AdminSettingsPage() {
               </span>
             </div>
           ))}
-        </Card>
+        </Panel>
         <p className="mt-2 text-xs text-ink-muted">
           &ldquo;Never&rdquo; is normal for an event that hasn&rsquo;t happened yet, such as a chargeback. To check a
           destination, use Send test event on it in Stripe and read its delivery log: 200 means it got through, and a
@@ -183,7 +183,7 @@ export default async function AdminSettingsPage() {
 
       <section>
         <SectionTitle hint="Set by ADMIN_EMAILS in Vercel">Admins</SectionTitle>
-        <Card className="p-4 text-sm">
+        <Panel className="p-4 text-sm">
           {admins.length === 0 ? (
             <p className="text-warning">No admin emails are configured.</p>
           ) : (
@@ -196,7 +196,7 @@ export default async function AdminSettingsPage() {
           <p className="mt-3 text-xs text-ink-muted">
             To add or remove an admin, edit ADMIN_EMAILS in Vercel and redeploy. It changes on their next sign-in.
           </p>
-        </Card>
+        </Panel>
       </section>
     </div>
   );

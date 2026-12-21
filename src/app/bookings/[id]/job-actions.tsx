@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { NavigationArrow } from "@phosphor-icons/react";
-import { Button, Card, SectionTitle } from "@/components/ui";
+import { Button, SectionTitle } from "@/components/ui";
 import { ImageUpload, type UploadedImage } from "@/components/image-upload";
 import { nextStatusFor, type BookingStatus } from "@/lib/domain/types";
 import { REQUIRED_COMPLETION_PHOTOS } from "@/lib/domain/completion";
@@ -78,7 +78,7 @@ export function JobActions({
   // is in place.
   if (paymentStatus === "AUTHORISATION_FAILED") {
     return (
-      <Card className="border-warning/60 p-4">
+      <div className="rounded-glam-lg border-l-4 border-warning bg-sunken p-5 sm:p-6">
         <SectionTitle>Waiting on the client&rsquo;s card</SectionTitle>
         <p className="text-sm text-ink-muted">
           We couldn&rsquo;t hold the client&rsquo;s payment, and we&rsquo;ve asked them to update their card. If
@@ -88,18 +88,18 @@ export function JobActions({
         {/* Still the vendor's to call off: the server allows it, and a vendor
             who can no longer make the slot should not have to wait it out. */}
         {mayCancel ? <VendorCancel bookingId={bookingId} onDone={() => router.refresh()} /> : null}
-      </Card>
+      </div>
     );
   }
 
   if (paymentStatus === "PENDING_AUTHORISATION") {
     return (
-      <Card className="p-4">
+      <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
         <SectionTitle>Your next step</SectionTitle>
         <p className="text-sm text-ink-muted">
           Waiting for the client to authorise their card. The slot is held for 30 minutes.
         </p>
-      </Card>
+      </div>
     );
   }
 
@@ -128,17 +128,17 @@ export function JobActions({
   };
 
   return (
-    <Card className="p-4">
+    <div className="on-dark rounded-glam-lg bg-black p-5 ring-1 ring-line sm:p-6">
       <SectionTitle>Your next step</SectionTitle>
 
       {/* The address exists on the booking from the moment it is placed, but
           the vendor does not see it until the lifecycle says so. */}
       {atPremises ? (
-        <p className="mb-4 rounded-glam-sm bg-sunken p-3 text-sm text-ink-muted">
+        <p className="mb-4 rounded-glam-sm bg-surface p-3 text-sm text-ink-muted">
           The client is coming to your workspace.
         </p>
       ) : addressUnlocked && addressLine ? (
-        <div className="mb-4 rounded-glam-sm bg-sunken p-3">
+        <div className="mb-4 rounded-glam-sm bg-surface p-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
             Address
           </p>
@@ -147,14 +147,14 @@ export function JobActions({
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressLine)}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"
+            className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
           >
             <NavigationArrow size={16} weight="light" aria-hidden />
             Open in maps
           </a>
         </div>
       ) : (
-        <p className="mb-4 rounded-glam-sm bg-sunken p-3 text-sm text-ink-muted">
+        <p className="mb-4 rounded-glam-sm bg-surface p-3 text-sm text-ink-muted">
           The street address is released when you unlock it, just before you set
           off. Until then you have the sector.
         </p>
@@ -193,7 +193,7 @@ export function JobActions({
       {mayCancel ? (
         <VendorCancel bookingId={bookingId} unsafeHome={status === "ARRIVED"} onDone={() => router.refresh()} />
       ) : null}
-    </Card>
+    </div>
   );
 }
 
@@ -328,7 +328,7 @@ function VendorCancel({
           rows={2}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
-          className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-accent-500"
+          className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-ink"
         />
       </label>
       <div className="flex flex-wrap gap-2">
@@ -478,7 +478,7 @@ function PinEntry({ bookingId, onDone }: { bookingId: string; onDone: () => void
           maxLength={4}
           value={pin}
           onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
-          className="mt-1 min-h-14 w-full rounded-glam-input border border-line bg-surface px-3 text-center font-mono text-3xl tracking-[0.5em] text-ink outline-none focus:border-accent-500"
+          className="mt-1 min-h-14 w-full rounded-glam-input border border-line bg-surface px-3 text-center font-mono text-3xl tracking-[0.5em] text-ink outline-none focus:border-ink"
         />
       </label>
       <Button type="submit" disabled={busy || pin.length !== 4} className="w-full">

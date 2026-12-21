@@ -34,7 +34,7 @@ export function CampaignNotice({
   return (
     <aside
       aria-label="Announcement"
-      className={`rise-in flex flex-wrap items-center gap-x-4 gap-y-2 rounded-glam border border-accent-500/50 bg-accent-100/40 px-4 py-3 ${className}`}
+      className={`rise-in flex flex-wrap items-center gap-x-4 gap-y-2 rounded-glam border border-line bg-accent-100/40 px-4 py-3 ${className}`}
     >
       <Megaphone size={20} weight="fill" className="shrink-0 text-accent-700" aria-hidden />
       <div className="min-w-0 flex-1">

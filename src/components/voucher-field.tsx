@@ -97,7 +97,7 @@ export function VoucherField({
             placeholder="GLAM-XXXX-XXXX"
             autoComplete="off"
             spellCheck={false}
-            className="w-full rounded-glam border border-line bg-surface px-3 py-2.5 font-mono text-sm uppercase text-ink outline-none focus:border-accent-500"
+            className="w-full rounded-glam border border-line bg-surface px-3 py-2.5 font-mono text-sm uppercase text-ink outline-none focus:border-ink"
           />
           {/* "Apply voucher", not "Apply": the storefront shows the promo
               code box at the same time, and two buttons both called Apply are

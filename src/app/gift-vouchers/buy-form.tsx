@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";
+import { VoucherCard } from "./voucher-card";
 import {
   VOUCHER_MAX_MINOR,
   VOUCHER_MESSAGE_MAX,
@@ -12,7 +13,7 @@ import {
 } from "@/lib/domain/gift-voucher";
 
 const field =
-  "mt-1 w-full rounded-glam border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-accent-500";
+  "mt-1 w-full rounded-glam border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-ink";
 
 const pounds = (minor: number) => `£${minor / 100}`;
 
@@ -68,9 +69,10 @@ export function BuyVoucherForm() {
   }
 
   return (
-    <Card className="space-y-4 p-5">
+    <Card className="space-y-5 p-5 sm:p-6">
+      <VoucherCard amount={pounds(amountMinor)} name={recipientName.trim()} message={message.trim()} />
       <div>
-        <span className="text-xs text-ink-muted">Amount</span>
+        <span className="text-sm font-semibold text-ink">Amount</span>
         <div className="mt-2 flex flex-wrap gap-2">
           {VOUCHER_PRESETS_MINOR.map((preset) => (
             <button
@@ -81,10 +83,10 @@ export function BuyVoucherForm() {
                 setAmountMinor(preset);
                 setCustom("");
               }}
-              className={`min-h-11 rounded-full px-4 text-sm font-semibold transition ${
+              className={`min-h-12 rounded-full px-5 text-[15px] font-bold transition duration-[180ms] ease-glam ${
                 amountMinor === preset && custom === ""
-                  ? "bg-metal text-metal-ink"
-                  : "bg-surface text-ink ring-1 ring-line hover:bg-sunken"
+                  ? "bg-cta text-on-cta"
+                  : "bg-sunken text-ink hover:bg-line"
               }`}
             >
               {pounds(preset)}
@@ -179,7 +181,7 @@ export function BuyVoucherForm() {
 
       {failure ? <p className="text-sm text-emergency">{failure}</p> : null}
 
-      <Button disabled={busy} onClick={submit}>
+      <Button disabled={busy} onClick={submit} className="w-full sm:w-auto sm:min-w-48">
         {busy ? "Taking you to payment…" : `Pay ${pounds(amountMinor)}`}
       </Button>
       <p className="text-xs text-ink-muted">

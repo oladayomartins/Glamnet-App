@@ -130,8 +130,8 @@ export default async function BlogPostPage({ params }: { params: Params }) {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <article className="min-w-0 max-w-2xl">
           <header>
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-700">{post.category}</p>
-            <h1 className="mt-2 font-display text-3xl font-bold leading-tight tracking-[-0.03em] text-ink sm:text-4xl">{post.title}</h1>
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-muted">{post.category}</p>
+            <h1 className="mt-3 font-display text-[2.25rem] font-extrabold leading-[1] tracking-[-0.04em] text-ink sm:text-[3rem]">{post.title}</h1>
             {post.excerpt ? <p className="mt-3 text-[18px] leading-relaxed text-ink-muted">{post.excerpt}</p> : null}
             <p className="mt-4 text-sm text-ink-muted">
               By <span className="font-semibold text-ink">{post.authorName}</span> ·{" "}
@@ -159,11 +159,11 @@ export default async function BlogPostPage({ params }: { params: Params }) {
           ) : null}
 
           {takeaways.length > 0 ? (
-            <section id="key-takeaways" aria-labelledby="takeaways-heading" className="mt-8 rounded-glam-lg border border-accent-500/40 bg-sunken p-5">
-              <h2 id="takeaways-heading" className="flex items-center gap-2 font-display text-lg font-semibold text-ink">
-                <Lightbulb size={18} weight="fill" className="text-accent-500" aria-hidden /> Key takeaways
+            <section id="key-takeaways" aria-labelledby="takeaways-heading" className="mt-8 rounded-glam-lg bg-sunken p-5 sm:p-6">
+              <h2 id="takeaways-heading" className="flex items-center gap-2 font-display text-lg font-bold tracking-[-0.01em] text-ink">
+                <Lightbulb size={18} weight="fill" className="text-ink" aria-hidden /> Key takeaways
               </h2>
-              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] text-ink marker:text-accent-500">
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] text-ink marker:text-ink-muted">
                 {takeaways.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
@@ -177,7 +177,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
               <ol className="mt-2 space-y-1.5 text-sm">
                 {toc.map((heading) => (
                   <li key={heading.id}>
-                    <a href={`#${heading.id}`} className="text-accent-700 hover:underline">
+                    <a href={`#${heading.id}`} className="font-medium text-ink underline-offset-4 hover:underline">
                       {heading.text}
                     </a>
                   </li>
@@ -192,15 +192,15 @@ export default async function BlogPostPage({ params }: { params: Params }) {
 
           {post.faqs.length > 0 ? (
             <section aria-labelledby="faq-heading" className="mt-12">
-              <h2 id="faq-heading" className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">
+              <h2 id="faq-heading" className="font-display text-[1.75rem] font-extrabold tracking-[-0.03em] text-ink">
                 Frequently asked questions
               </h2>
-              <div className="mt-4 divide-y divide-line rounded-glam-lg border border-line bg-surface">
+              <div className="mt-4 divide-y divide-line border-y border-line">
                 {post.faqs.map((faq, index) => (
-                  <details key={faq.question} className="group p-5" open={index === 0}>
+                  <details key={faq.question} className="group py-5" open={index === 0}>
                     <summary className="flex cursor-pointer list-none items-start justify-between gap-3 font-semibold text-ink">
                       <h3 className="text-[16px]">{faq.question}</h3>
-                      <span aria-hidden className="mt-0.5 text-accent-700 transition group-open:rotate-45">+</span>
+                      <span aria-hidden className="mt-0.5 text-xl leading-none text-ink transition group-open:rotate-45">+</span>
                     </summary>
                     <p className="mt-2.5 text-[15px] leading-relaxed text-ink-muted">{faq.answer}</p>
                   </details>
@@ -209,15 +209,15 @@ export default async function BlogPostPage({ params }: { params: Params }) {
             </section>
           ) : null}
 
-          <aside className="mt-12 rounded-glam-lg border border-accent-500/40 bg-[radial-gradient(80%_120%_at_0%_0%,color-mix(in_oklab,var(--glam-gold)_18%,transparent),transparent_70%)] bg-surface p-6 sm:p-8">
-            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">Book a verified specialist on GLAMNET</h2>
+          <aside className="on-dark mt-12 rounded-glam-lg bg-black p-6 ring-1 ring-line sm:p-8">
+            <h2 className="font-display text-[1.75rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink">Book a verified specialist on GLAMNET</h2>
             <p className="mt-2 max-w-lg text-[15px] text-ink-muted">
               Compare vendors who specialise in Black and Asian hair and beauty, see real availability and the full price upfront, and pay only
               when you&rsquo;re happy with the result.
             </p>
             <Link
               href={ctaHref}
-              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-metal px-6 text-sm font-bold text-metal-ink transition active:scale-[0.98]"
+              className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-cta px-6 text-[15px] font-bold text-on-cta transition duration-[180ms] ease-glam active:scale-[0.98]"
             >
               {ctaLabel} <ArrowRight size={15} weight="bold" aria-hidden />
             </Link>
@@ -226,7 +226,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
           {post.tags.length > 0 ? (
             <ul aria-label="Tags" className="mt-8 flex flex-wrap gap-2">
               {post.tags.map((tag) => (
-                <li key={tag} className="rounded-full bg-sunken px-3 py-1 text-xs text-ink-muted">
+                <li key={tag} className="rounded-full bg-sunken px-3 py-1.5 text-xs font-semibold text-ink-muted">
                   {tag}
                 </li>
               ))}
@@ -241,7 +241,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
               <ol className="mt-3 space-y-2 border-l border-line pl-4 text-sm">
                 {toc.map((heading) => (
                   <li key={heading.id}>
-                    <a href={`#${heading.id}`} className="text-ink-muted hover:text-accent-700">
+                    <a href={`#${heading.id}`} className="text-ink-muted hover:text-ink">
                       {heading.text}
                     </a>
                   </li>
@@ -254,10 +254,10 @@ export default async function BlogPostPage({ params }: { params: Params }) {
 
       {related.length > 0 ? (
         <section aria-labelledby="related-heading">
-          <h2 id="related-heading" className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">
+          <h2 id="related-heading" className="font-display text-[1.75rem] font-extrabold tracking-[-0.03em] text-ink">
             Keep reading
           </h2>
-          <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((entry) => (
               <li key={entry.slug}>
                 <BlogCard post={entry} />

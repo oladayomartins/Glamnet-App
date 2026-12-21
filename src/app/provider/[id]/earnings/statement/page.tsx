@@ -73,7 +73,7 @@ export default async function EarningsStatementPage({
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
           <div>
             <Image src="/brand/glamnet-logo-on-light.png" alt="GLAMNET" width={156} height={28} style={{ width: 156, height: 28 }} />
-            <h1 className="mt-4 font-display text-2xl font-bold text-ink">Earnings statement</h1>
+            <h1 className="mt-4 font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">Earnings statement</h1>
             <p className="mt-1 text-ink-muted">
               {longDate.format(range.from)} – {longDate.format(lastDay)}
               {period === "tax" || period === "lasttax" ? ` · ${range.label.replace(/ \(.*\)$/, "")}` : ""}

@@ -1,15 +1,17 @@
 import Image from "next/image";
 
 /**
- * The GLAMNET lockup: the "GN" tile beside the wordmark, in foil gold on a
- * transparent ground. Source files live in public/brand/ — replace them there
- * rather than re-drawing or re-lettering the mark in code.
+ * The GLAMNET lockup: the "GN" tile beside the wordmark. Source files live in
+ * public/brand/ — replace them there rather than re-drawing or re-lettering
+ * the mark in code.
  *
- * The foil gold is ~1.9:1 against white, under the 3:1 a logo needs, so a
- * surface that turns white in light mode passes `adaptive`: it then also
- * renders the deep-gold cut (glamnet-logo-on-light.png, ~3.6:1 on white) and
- * globals.css shows whichever matches the theme. Grounds that stay dark in
- * both themes, like the obsidian footer, keep the foil gold alone.
+ * The site chrome is monochrome, so the lockup is too: solid white on the
+ * black header and footer (glamnet-logo-white.png), solid black where the
+ * ground turns white in light mode (glamnet-logo-black.png, via `adaptive`,
+ * with globals.css showing whichever matches the theme). Both are cut from
+ * the foil-gold master (glamnet-logo.png) with its lens-flare glow kept (it
+ * is part of the brand identity), so letterforms and glow are identical; the
+ * gold master is kept for share images and print.
  */
 export function GlamNetLogo({
   height = 28,
@@ -22,7 +24,7 @@ export function GlamNetLogo({
   priority?: boolean;
   adaptive?: boolean;
 }) {
-  // Both files are 1200 × 215.
+  // Every cut is 1200 × 215.
   const width = Math.round((height * 1200) / 215);
   const logo = (src: string, themeClass: string) => (
     <Image
@@ -35,11 +37,11 @@ export function GlamNetLogo({
       style={{ width, height }}
     />
   );
-  if (!adaptive) return logo("/brand/glamnet-logo.png", "");
+  if (!adaptive) return logo("/brand/glamnet-logo-white.png", "");
   return (
     <>
-      {logo("/brand/glamnet-logo-on-light.png", "glam-logo-light-ground")}
-      {logo("/brand/glamnet-logo.png", "glam-logo-dark-ground")}
+      {logo("/brand/glamnet-logo-black.png", "glam-logo-light-ground")}
+      {logo("/brand/glamnet-logo-white.png", "glam-logo-dark-ground")}
     </>
   );
 }

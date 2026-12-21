@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Star } from "@phosphor-icons/react/dist/ssr";
 import { prisma } from "@/lib/server/prisma";
 import { listVendorReviews } from "@/lib/server/reviews";
-import { Card, EmptyState, SectionTitle } from "@/components/ui";
+import { EmptyState, SectionTitle } from "@/components/ui";
 import { ReviewReplyForm } from "@/components/review-reply-form";
 import { formatDay } from "@/lib/format";
 import { requireVendorPage } from "../access";
@@ -32,14 +32,14 @@ export default async function VendorReviewsPage({ params }: { params: Promise<{ 
   return (
     <div className="space-y-6">
       <div>
-        <Link href={`/provider/${id}/settings`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-brand-700">
+        <Link href={`/provider/${id}/settings`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-ink">
           ← Profile &amp; settings
         </Link>
-        <h1 className="font-display text-[28px] font-bold leading-tight text-ink">Reviews</h1>
-        <p className="mt-1 text-sm text-ink-muted">
+        <h1 className="mt-2 font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">Reviews</h1>
+        <p className="mt-3 text-[15px] text-ink-muted">
           What clients said after their appointments.{" "}
           {provider.slug ? (
-            <Link href={`/pro/${provider.slug}#reviews`} className="font-semibold text-ink hover:text-brand-700">
+            <Link href={`/pro/${provider.slug}#reviews`} className="font-semibold text-ink underline-offset-4 hover:underline">
               See them on your storefront →
             </Link>
           ) : null}
@@ -52,20 +52,30 @@ export default async function VendorReviewsPage({ params }: { params: Promise<{ 
         </EmptyState>
       ) : (
         <>
-          <Card className="grid gap-4 p-4 sm:grid-cols-[auto_1fr] sm:items-center">
+          <div className="on-dark grid gap-6 rounded-glam-lg bg-black p-6 ring-1 ring-line sm:grid-cols-[auto_1fr] sm:items-center sm:gap-10 sm:p-8">
             <div>
-              <p className="font-display text-4xl font-bold text-ink" data-numeric>
+              <p className="font-display text-7xl font-extrabold leading-none tracking-[-0.045em] text-ink" data-numeric>
                 {average.toFixed(1)}
               </p>
-              <p className="text-sm text-ink-muted">
+              <span className="mt-3 flex gap-1" aria-hidden>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Star
+                    key={star}
+                    size={18}
+                    weight={star <= Math.round(average) ? "fill" : "light"}
+                    className={star <= Math.round(average) ? "text-accent-500" : "text-ink-muted"}
+                  />
+                ))}
+              </span>
+              <p className="mt-2 text-sm text-ink-muted">
                 {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
               </p>
             </div>
-            <ul className="space-y-1">
+            <ul className="space-y-1.5">
               {counts.map(({ stars, count }) => (
                 <li key={stars} className="flex items-center gap-2 text-xs text-ink-muted">
                   <span className="w-6 text-right" data-numeric>{stars}★</span>
-                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-sunken">
+                  <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-sunken">
                     <span
                       className="block h-full rounded-full bg-accent-500"
                       style={{ width: `${(count / reviews.length) * 100}%` }}
@@ -75,7 +85,7 @@ export default async function VendorReviewsPage({ params }: { params: Promise<{ 
                 </li>
               ))}
             </ul>
-          </Card>
+          </div>
 
           <section>
             <SectionTitle hint={isOwner && unanswered > 0 ? `${unanswered} waiting for a reply` : undefined}>
@@ -84,37 +94,42 @@ export default async function VendorReviewsPage({ params }: { params: Promise<{ 
             <ul className="space-y-3">
               {reviews.map((review) => (
                 <li key={review.id}>
-                  <Card className="p-4">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="flex items-center gap-2">
-                        <span className="flex gap-0.5" aria-label={`${review.rating} out of 5`}>
-                          {[1, 2, 3, 4, 5].map((star) => (
-                            <Star
-                              key={star}
-                              size={14}
-                              weight={star <= review.rating ? "fill" : "light"}
-                              className={star <= review.rating ? "text-accent-500" : "text-ink-muted/50"}
-                              aria-hidden
-                            />
-                          ))}
+                  <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="flex items-center gap-3">
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-cta font-display text-sm font-extrabold text-on-cta" aria-hidden>
+                          {initials(review.client)}
                         </span>
-                        <span className="text-sm font-semibold text-ink">{review.client}</span>
+                        <span className="min-w-0">
+                          <span className="block font-display text-[17px] font-bold tracking-[-0.01em] text-ink">{review.client}</span>
+                          <span className="mt-0.5 flex gap-0.5" aria-label={`${review.rating} out of 5`}>
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <Star
+                                key={star}
+                                size={14}
+                                weight={star <= review.rating ? "fill" : "light"}
+                                className={star <= review.rating ? "text-accent-500" : "text-ink-muted/50"}
+                                aria-hidden
+                              />
+                            ))}
+                          </span>
+                        </span>
                       </span>
-                      <Link href={`/bookings/${review.id}`} className="text-xs text-ink-muted hover:text-brand-700">
+                      <Link href={`/bookings/${review.id}`} className="text-xs text-ink-muted underline-offset-4 hover:text-ink hover:underline">
                         {review.services.join(" + ")} · {formatDay(review.at)}
                       </Link>
                     </div>
                     {review.note ? (
-                      <p className="mt-2 whitespace-pre-line text-[15px] text-ink">{review.note}</p>
+                      <p className="mt-4 whitespace-pre-line text-[17px] leading-relaxed text-ink">{review.note}</p>
                     ) : (
-                      <p className="mt-2 text-sm text-ink-muted">A rating without a comment.</p>
+                      <p className="mt-4 text-sm text-ink-muted">A rating without a comment.</p>
                     )}
                     {isOwner ? (
                       <ReviewReplyForm bookingId={review.id} initialReply={review.reply} />
                     ) : review.reply ? (
-                      <p className="mt-3 rounded-glam-sm bg-sunken p-3 text-sm text-ink">{review.reply}</p>
+                      <p className="mt-4 rounded-glam-lg border-l-4 border-ink bg-surface p-4 text-sm text-ink sm:p-5">{review.reply}</p>
                     ) : null}
-                  </Card>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -123,4 +138,10 @@ export default async function VendorReviewsPage({ params }: { params: Promise<{ 
       )}
     </div>
   );
+}
+
+/** Up to two initials for the client's avatar circle. */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
 }

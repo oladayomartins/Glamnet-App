@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, SectionTitle } from "@/components/ui";
+import { Button, SectionTitle } from "@/components/ui";
 import { formatMoney } from "@/lib/domain/pricing";
 import { vendorShareOfRefund } from "@/lib/domain/payment-rules";
-import { ErrorNote, fieldClass } from "../../_components/bits";
+import { ErrorNote, fieldClass, Panel as AdminPanel } from "../../_components/bits";
 import { useAdminAction } from "../../_components/use-admin-action";
 
 type Panel = "cancel" | "refund" | "reassign" | null;
@@ -77,7 +77,7 @@ export function BookingActions({
       : 0;
 
   return (
-    <Card className="space-y-4 p-4">
+    <AdminPanel className="space-y-4 p-4">
       <SectionTitle>Step in</SectionTitle>
       <div className="flex flex-wrap items-start gap-3">
         {option("cancel", "Cancel booking", { allowed: cancel.allowed, why: cancel.why })}
@@ -194,6 +194,6 @@ export function BookingActions({
           </Button>
         </div>
       ) : null}
-    </Card>
+    </AdminPanel>
   );
 }

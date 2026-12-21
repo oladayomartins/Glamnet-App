@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { Copy, Plus, Ticket } from "@phosphor-icons/react";
 import { formatMoney } from "@/lib/domain/pricing";
-import { Button, Card, EmptyState } from "@/components/ui";
-import { ErrorNote, fieldClass } from "../_components/bits";
+import { Button, EmptyState } from "@/components/ui";
+import { ErrorNote, fieldClass, Panel } from "../_components/bits";
 import { fromLocalInput, shortDate, toLocalInput } from "../_components/date-input";
 import { SchedulePill } from "../_components/schedule-pill";
 import { useAdminAction } from "../_components/use-admin-action";
@@ -88,7 +88,7 @@ export function PromoManager({ promos, categories }: { promos: Promo[]; categori
             }}
           />
         ) : (
-          <Card key={promo.id} className="p-4">
+          <Panel key={promo.id} className="p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -99,7 +99,7 @@ export function PromoManager({ promos, categories }: { promos: Promo[]; categori
                       setCopied(promo.id);
                       setTimeout(() => setCopied(null), 1500);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-glam-sm border border-dashed border-accent-500 px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-accent-700"
+                    className="inline-flex items-center gap-1.5 rounded-glam-sm border border-dashed border-ink px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-ink"
                     title="Copy code"
                   >
                     {promo.code} <Copy size={13} aria-hidden />
@@ -121,7 +121,7 @@ export function PromoManager({ promos, categories }: { promos: Promo[]; categori
                     {promo.maxRedemptions > 0 ? ` / ${promo.maxRedemptions}` : ""} uses
                   </span>
                 </p>
-                <p data-numeric className="text-xs text-accent-700">{formatMoney(promo.givenMinor)} given</p>
+                <p data-numeric className="text-xs text-ink">{formatMoney(promo.givenMinor)} given</p>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
@@ -149,7 +149,7 @@ export function PromoManager({ promos, categories }: { promos: Promo[]; categori
                 </Button>
               ) : null}
             </div>
-          </Card>
+          </Panel>
         ),
       )}
     </div>
@@ -192,7 +192,7 @@ function PromoForm({
   const valid = code.trim().length >= 3 && value > 0 && (discountType === "FIXED" || value <= 10_000);
 
   return (
-    <Card className="rise-in space-y-3 border-accent-500/50 p-4">
+    <Panel className="rise-in space-y-3 p-4 sm:p-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-xs text-ink-muted">Code</span>
@@ -267,11 +267,11 @@ function PromoForm({
       </div>
       <div className="flex flex-wrap gap-5 text-sm text-ink">
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={firstBookingOnly} onChange={(e) => setFirstBookingOnly(e.target.checked)} className="h-4 w-4 accent-[var(--glam-gold)]" />
+          <input type="checkbox" checked={firstBookingOnly} onChange={(e) => setFirstBookingOnly(e.target.checked)} className="h-4 w-4 accent-[var(--glam-ink)]" />
           First GLAMNET booking only
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 accent-[var(--glam-gold)]" />
+          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 accent-[var(--glam-ink)]" />
           Live (within the dates above)
         </label>
       </div>
@@ -307,6 +307,6 @@ function PromoForm({
           Cancel
         </Button>
       </div>
-    </Card>
+    </Panel>
   );
 }

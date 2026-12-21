@@ -62,10 +62,10 @@ export function EmailComposer({ email, name, label = "Email" }: { email: string;
   };
 
   const field =
-    "mt-1.5 w-full rounded-glam-input border border-line bg-surface p-3 text-[15px] text-ink outline-none focus:border-accent-500 focus:ring-4 focus:ring-accent-500/15";
+    "mt-1.5 w-full rounded-glam-input border border-line bg-surface p-3 text-[15px] text-ink outline-none focus:border-ink focus:ring-4 focus:ring-ink/10";
 
   return (
-    <div className="mt-3 w-full space-y-2 rounded-glam border border-accent-500/50 p-3">
+    <div className="mt-3 w-full space-y-2 rounded-glam border border-line p-3">
       <p className="text-xs text-ink-muted">
         New email to {name || email} &lt;{email}&gt;. Replies come back to the GLAMNET support inbox.
       </p>

@@ -4,8 +4,8 @@ import { requireRole } from "@/lib/auth/session";
 import { financeSummary } from "@/lib/server/admin/insights";
 import { RANGES, resolveRange, type RangeKey } from "@/lib/server/admin/ranges";
 import { formatMoney } from "@/lib/domain/pricing";
-import { Card, EmptyState, SectionTitle } from "@/components/ui";
-import { AdminHeader, Stat } from "../_components/bits";
+import { EmptyState, SectionTitle } from "@/components/ui";
+import { AdminHeader, Stat, Panel } from "../_components/bits";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,7 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
         action={
           <a
             href={`/api/admin/finance/export?range=${range.key}`}
-            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-surface px-4 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-sunken"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-ink bg-sunken transition ease-glam hover:bg-line [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line"
           >
             <DownloadSimple size={16} aria-hidden /> Export CSV
           </a>
@@ -45,7 +45,7 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
             href={`/admin/finance?range=${key}`}
             aria-current={range.key === key ? "page" : undefined}
             className={`inline-flex min-h-10 items-center rounded-full px-3.5 text-sm font-medium transition ${
-              range.key === key ? "bg-metal text-metal-ink" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+              range.key === key ? "bg-cta text-on-cta" : "bg-sunken text-ink-muted hover:bg-line hover:text-ink"
             }`}
           >
             {RANGES[key]}
@@ -95,18 +95,18 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
         {summary.bySource.length === 0 ? (
           <EmptyState>No bookings in this period.</EmptyState>
         ) : (
-          <Card className="divide-y divide-line">
+          <Panel className="divide-y divide-line">
             {summary.bySource.map((row) => (
               <div key={row.source} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 px-4 py-3 text-sm">
                 <span className="flex-1 font-medium text-ink">{SOURCE_LABEL[row.source] ?? row.source}</span>
                 <span className="text-ink-muted">{row.bookings} bookings</span>
                 <span data-numeric className="font-mono text-ink">{formatMoney(row.gmvMinor)}</span>
-                <span data-numeric className="w-28 text-right font-mono font-semibold text-accent-700">
+                <span data-numeric className="w-28 text-right font-mono font-semibold text-ink">
                   {formatMoney(row.commissionMinor)}
                 </span>
               </div>
             ))}
-          </Card>
+          </Panel>
         )}
       </section>
 
@@ -115,7 +115,7 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
         {summary.vendors.length === 0 ? (
           <EmptyState>No vendor earnings in this period.</EmptyState>
         ) : (
-          <Card className="overflow-x-auto">
+          <Panel className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-[13px]">
               <thead>
                 <tr className="border-b border-line text-left font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
@@ -131,13 +131,13 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
                 {summary.vendors.map((vendor) => (
                   <tr key={vendor.id} className="border-b border-line/70 last:border-0">
                     <td className="px-4 py-2.5 font-medium text-ink">
-                      <Link href={`/admin/accounts/${vendor.id}`} className="hover:text-accent-700">
+                      <Link href={`/admin/accounts/${vendor.id}`} className="hover:underline underline-offset-4">
                         {vendor.name}
                       </Link>
                     </td>
                     <td data-numeric className="px-4 py-2.5 text-right font-mono">{vendor.bookings}</td>
                     <td data-numeric className="px-4 py-2.5 text-right font-mono">{formatMoney(vendor.gmvMinor)}</td>
-                    <td data-numeric className="px-4 py-2.5 text-right font-mono text-accent-700">{formatMoney(vendor.commissionMinor)}</td>
+                    <td data-numeric className="px-4 py-2.5 text-right font-mono text-ink">{formatMoney(vendor.commissionMinor)}</td>
                     <td data-numeric className="px-4 py-2.5 text-right font-mono font-semibold">{formatMoney(vendor.payoutMinor)}</td>
                     <td className={`px-4 py-2.5 text-xs ${vendor.payoutsEnabled ? "text-normal-ink" : "text-warning"}`}>
                       {vendor.payoutsEnabled ? "Linked" : "Not linked"}
@@ -146,7 +146,7 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
                 ))}
               </tbody>
             </table>
-          </Card>
+          </Panel>
         )}
       </section>
     </div>

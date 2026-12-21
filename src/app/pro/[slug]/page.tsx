@@ -285,15 +285,15 @@ export default async function StorefrontPage({
               alt={store.name}
               width={160}
               height={160}
-              className="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-accent-500 sm:h-20 sm:w-20"
+              className="h-16 w-16 shrink-0 rounded-full object-cover ring-1 ring-line sm:h-24 sm:w-24"
             />
           ) : null}
-          <h1 className="flex items-center gap-2 font-display text-3xl font-bold tracking-[-0.02em] text-ink">
+          <h1 className="flex items-center gap-2 font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">
             {store.name}
             <VerifiedBadge verified={store.isVerified} portfolioChecked={store.portfolioCheckedAt !== null} size={24} />
           </h1>
         </div>
-        <p className="mt-2 flex items-center gap-1 text-sm text-ink-muted">
+        <p className="mt-3 flex items-center gap-1 text-[15px] text-ink-muted">
           <MapPin size={14} weight="light" aria-hidden />
           {workspaceLabel(store.workspaceType)} · {store.sector}, {store.hub.city}
           {store.workspaceType !== "MOBILE" && store.travelsToClients ? " · Also travels to you" : ""}
@@ -306,13 +306,13 @@ export default async function StorefrontPage({
         )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {reviewAverage === null ? (
-            <span className="rounded-full bg-sunken px-3 py-1 text-xs font-bold text-accent-700 ring-1 ring-accent-500/40">
+            <span className="inline-flex min-h-11 items-center rounded-full bg-cta px-4 text-sm font-bold text-on-cta">
               New on Glamnet
             </span>
           ) : (
-            <span className="flex items-center gap-1 text-sm text-ink-muted" data-numeric>
-              <Star size={14} weight="fill" className="text-accent-500" aria-hidden />
-              <span className="font-semibold text-ink">{reviewAverage.toFixed(1)}</span>(
+            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-sunken px-4 text-sm text-ink-muted" data-numeric>
+              <Star size={16} weight="fill" className="text-accent-500" aria-hidden />
+              <span className="font-bold text-ink">{reviewAverage.toFixed(1)}</span>(
               {store.reviewCount} {store.reviewCount === 1 ? "review" : "reviews"})
             </span>
           )}
@@ -329,7 +329,7 @@ export default async function StorefrontPage({
               target="_blank"
               rel="noreferrer"
               aria-label={`Instagram, @${store.instagramHandle}`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink hover:border-accent-500"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink hover:border-ink"
             >
               <InstagramLogo size={16} aria-hidden />
               Instagram
@@ -341,7 +341,7 @@ export default async function StorefrontPage({
               target="_blank"
               rel="noreferrer"
               aria-label={`TikTok, @${store.tiktokHandle}`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink hover:border-accent-500"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink hover:border-ink"
             >
               <TiktokLogo size={16} aria-hidden />
               TikTok
@@ -362,8 +362,8 @@ export default async function StorefrontPage({
         ) : null}
 
         {store.bio ? <p className="mt-4 max-w-2xl text-[15px] text-ink-muted">{store.bio}</p> : null}
-        <p className="mt-4 flex items-center gap-2.5 rounded-glam-sm border border-normal/30 bg-normal-soft p-3 text-sm text-ink">
-          <Clock size={20} className="shrink-0 text-normal-ink" aria-hidden />
+        <p className="mt-5 flex min-h-14 items-center gap-3 rounded-glam bg-cta px-4 py-3 text-[15px] text-on-cta sm:px-5">
+          <Clock size={22} weight="bold" className="shrink-0" aria-hidden />
           {nextFree ? (
             <span>
               <span className="font-bold">Next available:</span> {nextAvailableFormat.format(new Date(nextFree))}
@@ -426,7 +426,7 @@ export default async function StorefrontPage({
           </p>
           <Link
             href={`/${citySlug(store.hub.city)}/salons`}
-            className="mt-3 inline-flex text-sm font-semibold text-accent-700"
+            className="mt-3 inline-flex text-sm font-semibold text-ink underline underline-offset-4"
           >
             See vendors in {store.hub.city}
           </Link>
@@ -488,7 +488,7 @@ export default async function StorefrontPage({
                   </div>
                   {review.note ? <p className="mt-2 text-[15px] text-ink">{review.note}</p> : null}
                   {review.reply ? (
-                    <div className="mt-3 rounded-glam-sm border-l-2 border-accent-500 bg-sunken p-3">
+                    <div className="mt-3 rounded-glam-sm border-l-2 border-ink bg-sunken p-3">
                       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
                         Reply from {store.name}
                       </p>
@@ -594,8 +594,11 @@ export default async function StorefrontPage({
 
       <AdList ads={footerAds} />
 
-      <p className="text-center text-xs text-ink-muted">
-        <Link href={backHref} className="inline-flex min-h-11 items-center hover:text-accent-700">
+      <p className="text-center">
+        <Link
+          href={backHref}
+          className="inline-flex min-h-12 items-center rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink hover:border-ink"
+        >
           ← More vendors in {store.hub.city}
         </Link>
       </p>
@@ -610,7 +613,7 @@ function TrustPoint({ children }: { children: React.ReactNode }) {
         size={15}
         weight="light"
         aria-hidden
-        className="mt-0.5 shrink-0 text-normal"
+        className="mt-0.5 shrink-0 text-ink"
       />
       <span>{children}</span>
     </li>

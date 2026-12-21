@@ -67,8 +67,8 @@ export function SaveVendor({
       aria-pressed={canSave ? saved : undefined}
       className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition duration-[180ms] ease-glam ${
         saved
-          ? "border-accent-500 bg-accent-100/40 text-ink"
-          : "border-line bg-surface text-ink hover:border-accent-500"
+          ? "border-ink bg-accent-100/40 text-ink"
+          : "border-line bg-surface text-ink hover:border-ink"
       }`}
     >
       <Heart size={16} weight={saved ? "fill" : "regular"} aria-hidden />

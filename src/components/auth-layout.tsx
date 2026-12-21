@@ -8,7 +8,7 @@ import { CATEGORY_IMAGE_PATHS } from "@/lib/imagekit";
  * form only on phones.
  *
  * The panel is a mosaic of the category photography cut into the GLAMNET
- * pin — the same silhouette as the logo — on the champagne-gold metal, with
+ * pin — the same silhouette as the logo — on a black panel, with
  * the three promises a new user actually wants to hear before handing over
  * an email address. It is hidden below the large breakpoint rather than
  * shrunk: on a phone the form is the whole job.
@@ -33,20 +33,22 @@ export function AuthLayout({
       <div className="flex items-center">
         <div className="mx-auto w-full max-w-[26rem] py-6">
           {eyebrow ? (
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-accent-700">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
               {eyebrow}
             </p>
           ) : null}
-          <h1 className="mt-2 font-display text-[2rem] font-bold leading-tight tracking-[-0.025em] text-ink">
+          <h1 className="mt-3 font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[2.75rem]">
             {title}
           </h1>
-          <p className="mt-2 text-[15px] text-ink-muted">{lede}</p>
+          <p className="mt-3 text-[15px] text-ink-muted">{lede}</p>
 
           <div className="mt-8">{children}</div>
 
-          <p className="mt-6 flex items-center gap-1.5 text-xs text-ink-muted">
-            <ShieldCheck size={14} weight="light" aria-hidden />
-            {reassurance}
+          <p className="mt-6 flex items-start gap-3 rounded-glam-lg bg-sunken p-4 text-xs leading-relaxed text-ink-muted">
+            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-ink">
+              <ShieldCheck size={16} weight="bold" />
+            </span>
+            <span className="self-center">{reassurance}</span>
           </p>
 
           <div className="mt-6 border-t border-line pt-5 text-center text-sm text-ink-muted">
@@ -74,25 +76,25 @@ function BrandPanel() {
   return (
     <aside
       aria-hidden
-      className="relative hidden overflow-hidden rounded-[28px] bg-metal p-8 shadow-raised lg:flex lg:flex-col"
+      className="relative hidden overflow-hidden rounded-[28px] border border-line bg-black p-8 lg:flex lg:flex-col"
     >
-      {/* Light sheen across the metal, top-left, so the panel reads as a
-          surface rather than a flat swatch. */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_50%_at_20%_0%,rgba(255,255,255,0.35),transparent_70%)]" />
+      {/* A faint lift at the top-left, so the black reads as a surface
+          rather than a hole in the page. */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_50%_at_20%_0%,rgba(255,255,255,0.08),transparent_70%)]" />
 
       <div className="relative mx-auto grid w-full max-w-[22rem] flex-1 grid-cols-2 content-center gap-4">
         <Tile shape={PIN} className="translate-y-4">
           <BrandImage path={photos[0]} alt="" width={360} height={420} className="h-full w-full object-cover" />
         </Tile>
-        <Tile shape={PIN_FLIPPED} className="bg-obsidian">
-          <span className="flex h-full flex-col items-center justify-center gap-2 text-center text-on-obsidian">
-            <SealCheck size={34} weight="fill" className="text-[var(--glam-gold)]" />
+        <Tile shape={PIN_FLIPPED} className="bg-[#1c1c1c]">
+          <span className="flex h-full flex-col items-center justify-center gap-2 text-center text-white">
+            <SealCheck size={34} weight="fill" className="text-white" />
             <span className="px-3 font-display text-[15px] font-bold leading-tight">Real work, checked</span>
           </span>
         </Tile>
-        <Tile shape={PIN_FLIPPED} className="translate-y-4 bg-obsidian">
-          <span className="flex h-full flex-col items-center justify-center gap-2 text-center text-on-obsidian">
-            <LockKey size={34} weight="fill" className="text-[var(--glam-gold)]" />
+        <Tile shape={PIN_FLIPPED} className="translate-y-4 bg-[#1c1c1c]">
+          <span className="flex h-full flex-col items-center justify-center gap-2 text-center text-white">
+            <LockKey size={34} weight="fill" className="text-white" />
             <span className="px-3 font-display text-[15px] font-bold leading-tight">Paid by PIN, when you&rsquo;re happy</span>
           </span>
         </Tile>
@@ -102,15 +104,15 @@ function BrandPanel() {
         <Tile shape={PIN} className="translate-y-4">
           <BrandImage path={photos[2]} alt="" width={360} height={420} className="h-full w-full object-cover" />
         </Tile>
-        <Tile shape={PIN_FLIPPED} className="bg-obsidian">
-          <span className="flex h-full flex-col items-center justify-center gap-2 text-center text-on-obsidian">
-            <Sparkle size={34} weight="fill" className="text-[var(--glam-gold)]" />
+        <Tile shape={PIN_FLIPPED} className="bg-[#1c1c1c]">
+          <span className="flex h-full flex-col items-center justify-center gap-2 text-center text-white">
+            <Sparkle size={34} weight="fill" className="text-white" />
             <span className="px-3 font-display text-[15px] font-bold leading-tight">Hair, glam, nails &amp; wellness</span>
           </span>
         </Tile>
       </div>
 
-      <p className="relative mt-8 text-center font-display text-lg font-bold tracking-[-0.01em] text-metal-ink">
+      <p className="relative mt-8 text-center font-display text-lg font-bold tracking-[-0.02em] text-white">
         The Black and Asian beauty, wellness and celebrations community, in one place.
       </p>
     </aside>
@@ -128,7 +130,7 @@ function Tile({
 }) {
   return (
     <div
-      className={`aspect-square overflow-hidden shadow-[0_18px_40px_rgba(18,18,18,0.28)] ring-4 ring-white/40 ${shape} ${className}`}
+      className={`aspect-square overflow-hidden ring-1 ring-white/10 ${shape} ${className}`}
     >
       {children}
     </div>

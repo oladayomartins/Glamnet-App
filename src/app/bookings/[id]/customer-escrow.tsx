@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LockKey } from "@phosphor-icons/react";
-import { Button, Card, SectionTitle } from "@/components/ui";
+import { Button, SectionTitle } from "@/components/ui";
 import { ImageUpload, type UploadedImage } from "@/components/image-upload";
 import { MAX_DISPUTE_PHOTOS, MIN_DISPUTE_PHOTOS, SERVICE_DISPUTE_HOURS } from "@/lib/domain/completion";
 
@@ -35,15 +35,15 @@ export function CheckoutPin({
   }, [router]);
 
   return (
-    <Card className="border-accent-500 p-5 text-center">
-      <p className="flex items-center justify-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-accent-700">
+    <div className="on-dark rounded-glam-lg bg-black p-6 text-center ring-1 ring-line sm:p-8">
+      <p className="flex items-center justify-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-ink-muted">
         <LockKey size={14} weight="fill" aria-hidden />
         Your checkout PIN
       </p>
       <p
         data-numeric
         aria-label={`PIN ${pin.split("").join(" ")}`}
-        className="mt-3 font-mono text-5xl font-bold tracking-[0.4em] text-ink"
+        className="mt-4 font-mono text-6xl font-bold tracking-[0.4em] text-ink sm:text-7xl"
       >
         {pin}
       </p>
@@ -66,7 +66,7 @@ export function CheckoutPin({
           </>
         ) : null}
       </p>
-    </Card>
+    </div>
   );
 }
 
@@ -122,7 +122,7 @@ export function DisputeForm({
   };
 
   return (
-    <Card className="p-4">
+    <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
       <SectionTitle
         hint={
           closesAt
@@ -149,7 +149,7 @@ export function DisputeForm({
                 ? "Tell us what happened — for example, if you were there and the vendor wasn't"
                 : "Tell us what went wrong and what you raised with your vendor before leaving"
             }
-            className="w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-accent-500"
+            className="w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-ink"
           />
           {imageUploadsEnabled ? (
             <div className="space-y-2">
@@ -203,6 +203,6 @@ export function DisputeForm({
           ? "A fee can be disputed for 24 hours after it was charged. The team reviews it and refunds it if it wasn't fair."
           : `Report within ${SERVICE_DISPUTE_HOURS} hours of the appointment's end, with photos. The payment stays on hold while our team compares your photos with the vendor's and decides: pay the vendor, refund part, or refund in full. Keeping your PIN without a report doesn't get you a refund.`}
       </p>
-    </Card>
+    </div>
   );
 }

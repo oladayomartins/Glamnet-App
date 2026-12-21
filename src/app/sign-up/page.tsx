@@ -47,7 +47,7 @@ export default async function SignUpPage({
           Already have an account?{" "}
           <Link
             href={`${vendorFirst ? "/sign-in/vendor" : "/sign-in"}${next ? `?next=${encodeURIComponent(next)}` : ""}`}
-            className="font-semibold text-accent-700 hover:underline">
+            className="font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
             Sign in
           </Link>
         </>

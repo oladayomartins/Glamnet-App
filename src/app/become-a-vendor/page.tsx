@@ -87,15 +87,11 @@ export default async function BecomeVendorPage() {
     <div data-page-width="full" className="-mt-6">
       {/* ---- Hero ------------------------------------------------------ */}
       <section className="relative overflow-hidden bg-canvas">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_70%_at_50%_0%,color-mix(in_oklab,var(--glam-gold)_28%,transparent),transparent_70%)]"
-        />
         <Container className="relative py-20 text-center sm:py-28">
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-accent-700">
             For Black and Asian hair, beauty &amp; wellness vendors
           </p>
-          <h1 className="mx-auto mt-4 max-w-3xl font-display text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-6xl">
+          <h1 className="mx-auto mt-4 max-w-4xl font-display text-[2.75rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[4.5rem]">
             Get booked by clients who value what you do.
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-base text-ink-muted sm:text-lg">
@@ -160,7 +156,7 @@ export default async function BecomeVendorPage() {
                 </p>
                 <p className="mt-1.5 text-sm font-semibold text-ink">Asian Bridal Makeup + Gele Tie</p>
                 <p className="mt-0.5 text-xs text-ink-muted">Sat 10:00 · at your studio, S10</p>
-                <p className="mt-2 flex items-center gap-1.5 text-xs text-normal-ink">
+                <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
                   <LockKey size={13} weight="fill" aria-hidden /> Card hold in place
                 </p>
               </MockCard>
@@ -224,27 +220,27 @@ export default async function BecomeVendorPage() {
       {/* ---- Feature grid ----------------------------------------------- */}
       <Band>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Feature icon={<Storefront size={20} weight="light" />} title="A storefront that sells for you">
+          <Feature icon={<Storefront size={22} weight="bold" />} title="A storefront that sells for you">
             Your three best transformations, your bio and socials, and a menu with your own prices
             and times — at glamnetapp.com/pro/your-name.
           </Feature>
-          <Feature icon={<LinkIcon size={20} weight="light" />} title={`${repeatPct} commission on your link`}>
+          <Feature icon={<LinkIcon size={22} weight="bold" />} title={`${repeatPct} commission on your link`}>
             Put your link in your Instagram or TikTok bio. Clients who book through it — and every
             client who comes back — cost you {rates.repeatCommissionBps === 0 ? "no commission" : `only ${repeatPct} commission`}, plus the {cardFeePct} card fee.
           </Feature>
-          <Feature icon={<CalendarCheck size={20} weight="light" />} title="A calendar that can't double-book">
+          <Feature icon={<CalendarCheck size={22} weight="bold" />} title="A calendar that can't double-book">
             Set your weekly hours and block holidays. Clients only see times you are genuinely free,
             with 15 minutes kept between every appointment.
           </Feature>
-          <Feature icon={<LockKey size={20} weight="light" />} title="Paid by PIN, never chased">
+          <Feature icon={<LockKey size={22} weight="bold" />} title="Paid by PIN, never chased">
             The client&rsquo;s card is held at booking. Their 4-digit PIN at the end releases the
             money to you, and Stripe pays it to your bank {PAYOUT_WAIT_DAYS} days later.
           </Feature>
-          <Feature icon={<Star size={20} weight="light" />} title="Reviews that build trust">
+          <Feature icon={<Star size={22} weight="bold" />} title="Reviews that build trust">
             Only clients who actually had an appointment can review you, and reviews can&rsquo;t be
             edited afterwards — so your rating means something.
           </Feature>
-          <Feature icon={<SealCheck size={20} weight="light" />} title="A trusted profile, no certificates needed">
+          <Feature icon={<SealCheck size={22} weight="bold" />} title="A trusted profile, no certificates needed">
             Go live straight away. Show 4 photos of your own work, link your Instagram or TikTok
             and your bank, and you&rsquo;re Portfolio checked. Add your insurance, licence or
             certificate for the Verified badge if you have them — it&rsquo;s optional.
@@ -378,8 +374,8 @@ export default async function BecomeVendorPage() {
       {/* ---- Promise --------------------------------------------------------- */}
       <Band>
         <figure className="mx-auto max-w-3xl text-center">
-          <Sparkle size={28} weight="fill" className="mx-auto text-accent-500" aria-hidden />
-          <blockquote className="mt-5 font-display text-2xl font-semibold leading-snug tracking-[-0.015em] text-ink sm:text-3xl">
+          <Sparkle size={28} weight="fill" className="mx-auto text-ink" aria-hidden />
+          <blockquote className="mt-5 font-display text-[1.75rem] font-extrabold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[2.5rem]">
             &ldquo;You set the price. The client&rsquo;s card is held before you pick up a brush,
             and it&rsquo;s released the moment they tell you they&rsquo;re happy.&rdquo;
           </blockquote>
@@ -441,23 +437,23 @@ export default async function BecomeVendorPage() {
       </Band>
 
       {/* ---- Closing CTA ------------------------------------------------------ */}
-      <section className="bg-metal">
+      <section className="on-dark bg-black">
         <Container className="py-16 text-center sm:py-20">
-          <h2 className="font-display text-3xl font-extrabold tracking-[-0.025em] text-metal-ink sm:text-4xl">
+          <h2 className="font-display text-[2.25rem] font-extrabold leading-[1] tracking-[-0.04em] text-ink sm:text-[3.25rem]">
             Your craft deserves a bigger stage.
           </h2>
-          <p className="mx-auto mt-3 max-w-md text-[15px] text-metal-ink/80">
+          <p className="mx-auto mt-3 max-w-md text-[15px] text-ink/80">
             Join the independent vendors building their client list on GLAMNET. Free to list, set up in
             minutes.
           </p>
           <Link
             href={SIGN_UP}
-            className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-obsidian px-8 text-[15px] font-bold text-on-obsidian transition duration-[180ms] ease-glam active:scale-[0.98]"
+            className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-cta px-8 text-[15px] font-bold text-on-cta transition duration-[180ms] ease-glam active:scale-[0.98]"
           >
             Claim my free storefront page
             <ArrowRight size={16} weight="bold" aria-hidden />
           </Link>
-          <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-metal-ink/75">
+          <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-ink/75">
             <Check size={13} weight="bold" aria-hidden /> Free to list · No card needed to sign up
           </p>
         </Container>
@@ -495,7 +491,7 @@ function Eyebrow({ children }: { children: ReactNode }) {
 
 function Heading({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mt-2 font-display text-3xl font-bold leading-tight tracking-[-0.025em] text-ink sm:text-4xl">
+    <h2 className="mt-3 font-display text-[2.25rem] font-extrabold leading-[1] tracking-[-0.04em] text-ink sm:text-[3rem]">
       {children}
     </h2>
   );
@@ -505,7 +501,7 @@ function CtaLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
       href={href}
-      className="inline-flex min-h-12 items-center gap-2 rounded-full bg-metal px-7 text-[15px] font-bold text-metal-ink shadow-raised transition duration-[180ms] ease-glam hover:brightness-105 active:scale-[0.98]"
+      className="inline-flex min-h-12 items-center gap-2 rounded-full bg-cta px-7 text-[15px] font-bold text-on-cta transition duration-[180ms] ease-glam active:scale-[0.98]"
     >
       {children}
       <ArrowRight size={16} weight="bold" aria-hidden />
@@ -516,7 +512,7 @@ function CtaLink({ href, children }: { href: string; children: ReactNode }) {
 function TrustItem({ children }: { children: ReactNode }) {
   return (
     <li className="flex items-center gap-1.5">
-      <Check size={14} weight="bold" className="text-accent-500" aria-hidden />
+      <Check size={14} weight="bold" className="text-ink" aria-hidden />
       {children}
     </li>
   );
@@ -527,9 +523,9 @@ function CheckItem({ children }: { children: ReactNode }) {
     <li className="flex items-start gap-2.5 text-[15px] text-ink-muted">
       <span
         aria-hidden
-        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-1 ring-accent-500/60"
+        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-1 ring-line"
       >
-        <Check size={11} weight="bold" className="text-accent-500" />
+        <Check size={11} weight="bold" className="text-ink" />
       </span>
       <span>{children}</span>
     </li>
@@ -557,14 +553,14 @@ function MockRow({ label, value }: { label: string; value: string }) {
 
 function Feature({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <div className="rounded-glam border border-line bg-surface p-6 transition duration-[180ms] ease-glam hover:border-accent-500/60">
+    <div className="h-full rounded-glam-lg bg-sunken p-6">
       <span
         aria-hidden
-        className="flex h-10 w-10 items-center justify-center rounded-glam-sm bg-accent-100 text-accent-700"
+        className="flex h-12 w-12 items-center justify-center rounded-full bg-cta text-on-cta"
       >
         {icon}
       </span>
-      <h3 className="mt-4 font-display text-[17px] font-semibold text-ink">{title}</h3>
+      <h3 className="mt-5 font-display text-lg font-extrabold leading-tight tracking-[-0.02em] text-ink">{title}</h3>
       <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{children}</p>
     </div>
   );
@@ -586,7 +582,7 @@ function MoneyCard({
   return (
     <div
       className={`rounded-glam-lg border bg-surface p-6 ${
-        highlight ? "border-accent-500 shadow-raised" : "border-line"
+        highlight ? "border-ink shadow-raised" : "border-line"
       }`}
     >
       <span
@@ -604,7 +600,7 @@ function MoneyCard({
       </dl>
       <div className="mt-4 flex items-baseline justify-between border-t border-line pt-3">
         <span className="text-sm font-bold text-ink">You receive</span>
-        <span data-numeric className="text-3xl font-extrabold text-accent-700">
+        <span data-numeric className="font-display text-[2rem] font-extrabold tracking-[-0.03em] text-ink">
           {formatMoney(payout)}
         </span>
       </div>
@@ -615,10 +611,10 @@ function MoneyCard({
 function StepItem({ n, title, children }: { n: string; title: string; children: ReactNode }) {
   return (
     <li>
-      <span aria-hidden data-numeric className="font-display text-5xl font-extrabold text-accent-500/35">
+      <span aria-hidden data-numeric className="font-display text-6xl font-extrabold leading-none tracking-[-0.05em] text-ink">
         {n}
       </span>
-      <h3 className="mt-2 text-[15px] font-semibold text-ink">{title}</h3>
+      <h3 className="mt-3 font-display text-lg font-extrabold tracking-[-0.02em] text-ink">{title}</h3>
       <p className="mt-1 text-sm text-ink-muted">{children}</p>
     </li>
   );

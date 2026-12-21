@@ -31,8 +31,8 @@ export function SectionTitle({
   hint?: ReactNode;
 }) {
   return (
-    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <h2 className="shrink-0 font-display text-lg font-semibold tracking-tight text-ink">
+    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <h2 className="shrink-0 font-display text-xl font-bold tracking-[-0.02em] text-ink">
         {children}
       </h2>
       {hint ? <span className="min-w-0 text-xs text-ink-muted">{hint}</span> : null}
@@ -57,12 +57,12 @@ export function BlockHeading({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
       <div>
-        <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">
+        <h2 className="font-display text-[1.75rem] font-extrabold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[2.25rem]">
           {title}
         </h2>
-        {lede ? <p className="mt-1 text-[15px] text-ink-muted">{lede}</p> : null}
+        {lede ? <p className="mt-2 text-base text-ink-muted">{lede}</p> : null}
       </div>
       {action}
     </div>
@@ -225,10 +225,11 @@ export function Button({
   variant?: "primary" | "secondary" | "ghost" | "emergency";
 }) {
   const styles = {
-    // Metal is reserved for the single primary action on a screen (§02, §06).
-    // If a screen needs two prominent buttons, the second is `secondary`.
-    primary: "bg-metal text-metal-ink font-bold hover:brightness-105",
-    secondary: "bg-surface text-ink ring-1 ring-line hover:bg-sunken",
+    // The solid CTA fill is reserved for the single primary action on a
+    // screen. If a screen needs two prominent buttons, the second is
+    // `secondary`.
+    primary: "bg-cta text-on-cta font-semibold hover:bg-[var(--glam-cta-hover)]",
+    secondary: "bg-sunken text-ink hover:bg-brand-100 [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line",
     ghost: "text-brand-700 hover:bg-brand-50",
     emergency: "bg-emergency text-on-emergency hover:brightness-110",
   }[variant];
@@ -238,7 +239,7 @@ export function Button({
       {...props}
       // Pill for every button; 44px minimum tap target; press is scale .98
       // over 120ms — no bounce. (§04, §06, §11)
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition duration-[180ms] ease-glam active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 ${styles} ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-2.5 text-[15px] font-semibold transition duration-[180ms] ease-glam active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 ${styles} ${className}`}
     >
       {children}
     </button>
@@ -372,23 +373,23 @@ export function EmptyState({
   tone?: "neutral" | "emergency";
 }) {
   return (
-    <div className="rounded-glam border border-dashed border-line bg-surface/60 px-6 py-10 text-center">
+    <div className="glam-empty rounded-glam-lg bg-sunken px-6 py-12 text-center sm:py-14 [.bg-sunken_&]:bg-surface">
       <span
         aria-hidden
         className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${
           tone === "emergency"
             ? "bg-emergency-soft text-emergency-ink"
-            : "bg-sunken text-brand-700"
+            : "bg-surface text-ink [.bg-sunken_.glam-empty_&]:bg-sunken"
         }`}
       >
         {icon}
       </span>
       {title ? (
-        <p className="mt-4 font-display text-lg font-semibold text-ink">
+        <p className="mt-5 font-display text-xl font-extrabold tracking-[-0.02em] text-ink sm:text-2xl">
           {title}
         </p>
       ) : null}
-      <p className="mx-auto mt-1.5 max-w-md text-[15px] text-ink-muted">
+      <p className="mx-auto mt-2 max-w-md text-[15px] text-ink-muted">
         {children}
       </p>
       {action ? <div className="mt-5">{action}</div> : null}

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { requireRole } from "@/lib/auth/session";
 import { prisma } from "@/lib/server/prisma";
-import { AdminHeader, fieldClass } from "../_components/bits";
+import { AdminHeader } from "../_components/bits";
 import { PAGE_SIZE, Pager, listHref, pageFrom } from "../_components/pager";
 import { AccountList, type AccountRow } from "./account-list";
 import { pinWithholdingRecords } from "@/lib/server/pin-withholding";
@@ -110,7 +110,7 @@ export default async function AdminAccountsPage({
               href={href(key)}
               aria-current={tab === key ? "page" : undefined}
               className={`inline-flex min-h-10 items-center rounded-full px-3.5 text-sm font-medium transition duration-[180ms] ease-glam ${
-                tab === key ? "bg-metal text-metal-ink" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+                tab === key ? "bg-cta text-on-cta" : "bg-sunken text-ink-muted hover:bg-line hover:text-ink"
               }`}
             >
               {label}
@@ -122,20 +122,20 @@ export default async function AdminAccountsPage({
             <a
               href={`/api/admin/exports/customers?${new URLSearchParams({ q, suspended: tab === "SUSPENDED" ? "1" : "" }).toString()}`}
               download
-              className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-accent-700 ring-1 ring-line hover:bg-sunken"
+              className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-ink bg-sunken transition ease-glam hover:bg-line [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line"
             >
               Customers CSV
             </a>
           ) : null}
           {tab === "ALL" || tab === "PROVIDER" ? (
-            <a href={`/api/admin/exports/vendors?${new URLSearchParams({ q }).toString()}`} download className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-accent-700 ring-1 ring-line hover:bg-sunken">
+            <a href={`/api/admin/exports/vendors?${new URLSearchParams({ q }).toString()}`} download className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-ink bg-sunken transition ease-glam hover:bg-line [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line">
               Vendors CSV
             </a>
           ) : null}
         </div>
         <form className="w-full sm:w-64">
           <input type="hidden" name="role" value={tab} />
-          <input name="q" defaultValue={q} placeholder="Search name or email" className={`${fieldClass} mt-0`} />
+          <input name="q" defaultValue={q} placeholder="Search name or email" className="min-h-11 w-full rounded-full border border-transparent bg-sunken px-4 text-sm text-ink outline-none transition ease-glam hover:border-line focus:border-ink focus:bg-surface" />
         </form>
       </div>
       <AccountList rows={rows} />

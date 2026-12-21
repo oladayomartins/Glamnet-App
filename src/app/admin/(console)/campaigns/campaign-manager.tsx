@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { EnvelopeSimple, Megaphone, Plus } from "@phosphor-icons/react";
-import { Button, Card, EmptyState } from "@/components/ui";
-import { ErrorNote, fieldClass } from "../_components/bits";
+import { Button, EmptyState } from "@/components/ui";
+import { ErrorNote, fieldClass, Panel } from "../_components/bits";
 import { fromLocalInput, shortDate, toLocalInput } from "../_components/date-input";
 import { SchedulePill } from "../_components/schedule-pill";
 import { useAdminAction } from "../_components/use-admin-action";
@@ -59,9 +59,9 @@ export function CampaignManager({
   return (
     <div className="space-y-4">
       <ErrorNote>{error}</ErrorNote>
-      {notice ? <p className="rise-in rounded-glam border-l-4 border-normal bg-sunken p-3 text-sm text-ink">{notice}</p> : null}
+      {notice ? <p className="rise-in rounded-glam border-l-4 border-normal bg-sunken [.bg-sunken_&]:bg-surface p-3 text-sm text-ink">{notice}</p> : null}
       {!emailReady ? (
-        <p className="rounded-glam bg-sunken p-3 text-xs text-ink-muted">
+        <p className="rounded-glam bg-sunken [.bg-sunken_&]:bg-surface p-3 text-xs text-ink-muted">
           Email sending is not set up yet (RESEND_API_KEY). Banners work; email sends will be refused until it is.
         </p>
       ) : null}
@@ -102,7 +102,7 @@ export function CampaignManager({
             }}
           />
         ) : (
-          <Card key={campaign.id} className="p-4">
+          <Panel key={campaign.id} className="p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -148,7 +148,7 @@ export function CampaignManager({
                 Delete
               </Button>
             </div>
-          </Card>
+          </Panel>
         ),
       )}
     </div>
@@ -182,7 +182,7 @@ function CampaignForm({
   const valid = name.trim().length >= 2 && title.trim().length >= 2 && message.trim().length >= 2;
 
   return (
-    <Card className="rise-in space-y-3 border-accent-500/50 p-4">
+    <Panel className="rise-in space-y-3 p-4 sm:p-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-xs text-ink-muted">Internal name</span>
@@ -229,11 +229,11 @@ function CampaignForm({
       </div>
       <div className="flex flex-wrap gap-5 text-sm text-ink">
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={showBanner} onChange={(e) => setShowBanner(e.target.checked)} className="h-4 w-4 accent-[var(--glam-gold)]" />
+          <input type="checkbox" checked={showBanner} onChange={(e) => setShowBanner(e.target.checked)} className="h-4 w-4 accent-[var(--glam-ink)]" />
           Show as a site banner
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 accent-[var(--glam-gold)]" />
+          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 accent-[var(--glam-ink)]" />
           Live (within the dates above)
         </label>
       </div>
@@ -261,6 +261,6 @@ function CampaignForm({
           Cancel
         </Button>
       </div>
-    </Card>
+    </Panel>
   );
 }

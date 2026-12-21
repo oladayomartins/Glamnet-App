@@ -55,7 +55,7 @@ export function ReplyBox({ id, name, email, open }: { id: string; name: string; 
   };
 
   return (
-    <div className="mt-3 w-full space-y-2 rounded-glam border border-accent-500/50 p-3">
+    <div className="mt-3 w-full space-y-2 rounded-glam border border-line p-3">
       <label className="block">
         <span className="text-xs text-ink-muted">
           Reply to {name} &lt;{email}&gt;. Their message is quoted below yours.
@@ -67,12 +67,12 @@ export function ReplyBox({ id, name, email, open }: { id: string; name: string; 
           onChange={(event) => setMessage(event.target.value)}
           maxLength={10_000}
           placeholder={`Hi ${name.split(/\s+/)[0] || name}, …`}
-          className="mt-1.5 w-full rounded-glam-input border border-line bg-surface p-3 text-[15px] text-ink outline-none focus:border-accent-500 focus:ring-4 focus:ring-accent-500/15"
+          className="mt-1.5 w-full rounded-glam-input border border-line bg-surface p-3 text-[15px] text-ink outline-none focus:border-ink focus:ring-4 focus:ring-ink/10"
         />
       </label>
       {open ? (
         <label className="flex items-center gap-2 text-sm text-ink">
-          <input type="checkbox" checked={resolve} onChange={(e) => setResolve(e.target.checked)} className="h-4 w-4 accent-[var(--glam-gold)]" />
+          <input type="checkbox" checked={resolve} onChange={(e) => setResolve(e.target.checked)} className="h-4 w-4 accent-[var(--glam-ink)]" />
           Mark resolved after sending
         </label>
       ) : null}

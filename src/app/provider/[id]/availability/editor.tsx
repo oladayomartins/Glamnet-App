@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash } from "@phosphor-icons/react";
-import { Button, Card, EmptyState, SectionTitle } from "@/components/ui";
+import { Button, EmptyState, SectionTitle } from "@/components/ui";
 import { formatDay, formatTime } from "@/lib/format";
 
 const WEEKDAYS = [
@@ -143,25 +143,35 @@ export function AvailabilityEditor({
           Working hours
         </SectionTitle>
 
-        <Card className="divide-y divide-line">
+        <div className="divide-y divide-line overflow-hidden rounded-glam-lg bg-sunken">
           {WEEKDAYS.map(({ day, label }) => {
             const row = rows.find((entry) => entry.dayOfWeek === day);
             if (!row) return null;
             return (
               <div
                 key={day}
-                className="flex flex-wrap items-center gap-3 px-4 py-3"
+                className="flex flex-wrap items-center gap-3 px-5 py-3.5"
               >
-                <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3">
+                <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-4">
                   <input
                     type="checkbox"
                     checked={row.working}
                     onChange={(event) =>
                       update(day, { working: event.target.checked })
                     }
-                    className="size-5 accent-[var(--glam-rose-700)]"
+                    className="peer sr-only"
                   />
-                  <span className="text-[15px] font-medium text-ink">
+                  <span
+                    aria-hidden
+                    className="relative h-7 w-12 shrink-0 rounded-full bg-line transition duration-[180ms] ease-glam peer-checked:bg-cta peer-focus-visible:ring-2 peer-focus-visible:ring-ink peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-sunken [&>span]:left-1 peer-checked:[&>span]:left-6 peer-checked:[&>span]:bg-on-cta"
+                  >
+                    <span className="absolute top-1 size-5 rounded-full bg-surface shadow-card transition-all duration-[180ms] ease-glam" />
+                  </span>
+                  <span
+                    className={`font-display text-[17px] font-bold tracking-[-0.01em] ${
+                      row.working ? "text-ink" : "text-ink-muted"
+                    }`}
+                  >
                     {label}
                   </span>
                 </label>
@@ -188,7 +198,7 @@ export function AvailabilityEditor({
               </div>
             );
           })}
-        </Card>
+        </div>
 
         {splitDays.length > 0 ? (
           <p className="mt-2 text-xs text-ink-muted">
@@ -232,19 +242,19 @@ export function AvailabilityEditor({
       {/* --- Sector coverage -------------------------------------------- */}
       <section>
         <SectionTitle>Sector coverage</SectionTitle>
-        <Card className="p-4">
-          <p className="text-[15px] text-ink">
-            You cover <span className="font-semibold">{sector}</span> in {city}.
+        <div className="on-dark rounded-glam-lg bg-black p-5 ring-1 ring-line sm:p-6">
+          <p className="font-display text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl">
+            You cover {sector} in {city}.
           </p>
           {/* Read-only, because it is: a vendor belongs to exactly one hub in
               this build, and their sector is set during vetting. Offering a
               picker that could not be honoured would be worse than saying so. */}
-          <p className="mt-2 text-sm text-ink-muted">
+          <p className="mt-3 max-w-2xl text-sm text-ink-muted">
             Coverage is set when your application is approved. To work a
             different sector, contact us — moving you would change where you
             appear in search.
           </p>
-        </Card>
+        </div>
       </section>
     </div>
   );
@@ -328,11 +338,11 @@ function BlockedPeriods({
           it to customers.
         </EmptyState>
       ) : (
-        <Card className="divide-y divide-line">
+        <div className="divide-y divide-line overflow-hidden rounded-glam-lg bg-sunken">
           {blocks.map((block) => (
             <div
               key={block.id}
-              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
             >
               <div>
                 <p data-numeric className="text-[15px] text-ink">
@@ -353,10 +363,10 @@ function BlockedPeriods({
               </button>
             </div>
           ))}
-        </Card>
+        </div>
       )}
 
-      <Card className="mt-3 p-4">
+      <div className="mt-3 rounded-glam-lg bg-sunken p-5 sm:p-6">
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block">
             <span className="text-sm font-medium text-ink">From</span>
@@ -364,7 +374,7 @@ function BlockedPeriods({
               type="datetime-local"
               value={startAt}
               onChange={(event) => setStartAt(event.target.value)}
-              className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-brand-400"
+              className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-ink"
             />
           </label>
           <label className="block">
@@ -373,7 +383,7 @@ function BlockedPeriods({
               type="datetime-local"
               value={endAt}
               onChange={(event) => setEndAt(event.target.value)}
-              className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-brand-400"
+              className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-ink"
             />
           </label>
           <label className="block">
@@ -382,7 +392,7 @@ function BlockedPeriods({
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               placeholder="Holiday"
-              className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-brand-400"
+              className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-ink"
             />
           </label>
         </div>
@@ -400,7 +410,7 @@ function BlockedPeriods({
             {error}
           </p>
         ) : null}
-      </Card>
+      </div>
     </section>
   );
 }
@@ -421,7 +431,8 @@ function TimeInput({
         type="time"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-11 rounded-glam-input border border-line bg-surface px-2 text-[15px] text-ink outline-none focus:border-brand-400"
+        data-numeric
+        className="min-h-11 rounded-full bg-surface px-4 text-[15px] font-semibold text-ink outline-none ring-1 ring-transparent transition duration-[180ms] ease-glam hover:ring-line focus:ring-ink"
       />
     </label>
   );

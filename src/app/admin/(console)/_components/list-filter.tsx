@@ -30,13 +30,13 @@ export function ListFilter({
     <div className="flex flex-wrap items-center gap-3">
       <label className="relative block w-full sm:w-72">
         <span className="sr-only">{placeholder}</span>
-        <MagnifyingGlass size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden />
+        <MagnifyingGlass size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden />
         <input
           type="search"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className="min-h-10 w-full rounded-glam-sm border border-line bg-surface py-2 pl-9 pr-3 text-sm text-ink outline-none transition focus:border-accent-500"
+          className="min-h-11 w-full rounded-full border border-transparent bg-sunken py-2 pl-10 pr-4 text-sm text-ink outline-none transition ease-glam hover:border-line focus:border-ink focus:bg-surface [.bg-sunken_&]:bg-surface"
         />
       </label>
       {value.trim() && count !== undefined ? (
