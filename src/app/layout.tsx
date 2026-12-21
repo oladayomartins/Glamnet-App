@@ -71,7 +71,7 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  appleWebApp: { capable: true, statusBarStyle: "default", title: SITE_NAME },
+  appleWebApp: { capable: true, statusBarStyle: "black", title: SITE_NAME },
   // iOS reads the home-screen icon from here, not the manifest.
   icons: { apple: "/apple-touch-icon.png" },
   // No canonical here: metadata is inherited, so a canonical of "/" on the

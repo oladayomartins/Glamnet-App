@@ -19,11 +19,11 @@ export default function manifest(): MetadataRoute.Manifest {
     // Tapping the icon or a notification brings the open app to the front
     // rather than starting a second copy (Chrome and Edge; others ignore it).
     launch_handler: { client_mode: ["navigate-existing", "auto"] },
-    // Sourced from the design tokens in globals.css: Obsidian Black
-    // (--glam-canvas, dark) for the splash screen and status bar — update
-    // them together with the tokens.
-    background_color: "#121212",
-    theme_color: "#121212",
+    // Pure black, the site header bar and --glam-canvas in dark mode: the
+    // splash screen and status bar run straight into the header. Update them
+    // together with the tokens in globals.css.
+    background_color: "#000000",
+    theme_color: "#000000",
     // The "GN" tile, cut from the brand favicon (see public/brand/): installing
     // (and so push on iPhone)
     // needs raster icons, and "maskable" lets Android crop to its own shape.

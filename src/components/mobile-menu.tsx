@@ -66,7 +66,7 @@ export function MobileMenu({
                   <Link
                     href={link.href}
                     onClick={close}
-                    className="flex min-h-14 items-center text-[17px] font-medium text-ink"
+                    className="flex min-h-16 items-center font-display text-[22px] font-bold tracking-[-0.02em] text-ink"
                   >
                     {link.label}
                   </Link>

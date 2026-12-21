@@ -142,7 +142,7 @@ export function InstallBanner() {
         {/* eslint-disable-next-line @next/next/no-img-element -- the app's own icon, as it will look on the phone */}
         <img src="/icon-192.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-[12px] shadow-card" />
         <div className="min-w-0">
-          <p className="font-display font-semibold text-ink">Get the GLAMNET app</p>
+          <p className="font-display text-[17px] font-bold tracking-[-0.01em] text-ink">Get the GLAMNET app</p>
           <p className="mt-0.5 text-sm text-ink-muted">
             Open it from your home screen in one tap, full screen, with booking updates as notifications. Free, and no app
             store needed.
