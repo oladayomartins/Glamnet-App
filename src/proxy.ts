@@ -4,7 +4,10 @@ import {
   arrivedFromAnotherSite,
   DISCOVERY_COOKIE,
   DISCOVERY_MAX_AGE_SECONDS,
+  DISCOVERY_TOKEN_PARAM,
+  discoveryLinkSecret,
   discoveryTarget,
+  verifyDiscoveryToken,
   withDiscovered,
 } from "@/lib/server/booking-attribution";
 
@@ -21,7 +24,7 @@ import {
  */
 export async function proxy(request: NextRequest) {
   const response = await refreshSession(request);
-  return rememberDiscovery(request, response);
+  return await rememberDiscovery(request, response);
 }
 
 /**
@@ -29,29 +32,41 @@ export async function proxy(request: NextRequest) {
  * in an HttpOnly cookie, which checkout reads to decide the booking source.
  * The same link followed from another website records nothing and is sent
  * to the address without the marker, so the page, a refresh and the
- * sign-in return all agree with checkout. See booking-attribution.ts.
+ * sign-in return all agree with checkout. A link from a GLAMNET email
+ * carries a signed token and counts from anywhere; it too is sent on
+ * without the marker and the token, so neither stays in the address bar to
+ * be copied and shared. See booking-attribution.ts.
  */
-function rememberDiscovery(request: NextRequest, response: NextResponse): NextResponse {
-  const slug = discoveryTarget(request.nextUrl.pathname, request.nextUrl.searchParams);
+async function rememberDiscovery(request: NextRequest, response: NextResponse): Promise<NextResponse> {
+  const { pathname, searchParams, host } = request.nextUrl;
+  const slug = discoveryTarget(pathname, searchParams);
   if (!slug) return response;
-  if (arrivedFromAnotherSite(request.headers, request.nextUrl.host)) {
+  const token = searchParams.get(DISCOVERY_TOKEN_PARAM);
+  const counts =
+    (token !== null && (await verifyDiscoveryToken(token, slug, discoveryLinkSecret()))) ||
+    !arrivedFromAnotherSite(request.headers, host);
+
+  let result = response;
+  if (token !== null || !counts) {
     const clean = request.nextUrl.clone();
     clean.searchParams.delete("via");
-    const redirect = NextResponse.redirect(clean, 307);
+    clean.searchParams.delete(DISCOVERY_TOKEN_PARAM);
+    result = NextResponse.redirect(clean, 307);
     // Keep any session cookie the refresh just rewrote.
-    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
-    return redirect;
+    for (const cookie of response.cookies.getAll()) result.cookies.set(cookie);
   }
+  if (!counts) return result;
+
   const value = withDiscovered(request.cookies.get(DISCOVERY_COOKIE)?.value, slug);
-  if (!value) return response;
-  response.cookies.set(DISCOVERY_COOKIE, value, {
+  if (!value) return result;
+  result.cookies.set(DISCOVERY_COOKIE, value, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: DISCOVERY_MAX_AGE_SECONDS,
   });
-  return response;
+  return result;
 }
 
 async function refreshSession(request: NextRequest): Promise<NextResponse> {

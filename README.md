@@ -306,7 +306,14 @@ click inside GLAMNET counts: a `via=directory` link followed from another
 website (`Sec-Fetch-Site: cross-site`, or a foreign Referer on browsers
 without that header) records nothing and is redirected to the same address
 without the marker, so a vendor who shares a directory URL on their own
-socials is not charged marketplace commission for their own followers. The
+socials is not charged marketplace commission for their own followers. A
+GLAMNET email arrives from another website too (a mail app), so an email
+that sends a customer to a storefront must build the link with
+`signedStorefrontUrl()`: it adds a token signed with
+`DISCOVERY_LINK_SECRET`, valid for 60 days and for that vendor only, which
+the proxy accepts from anywhere and then removes from the address. Without
+the secret the helper returns the plain storefront address, which books as a
+direct link. The
 source sets the commission rule only: the customer's booking fee is one rate
 for every booking, so the customer pays the same either way and has no reason
 to hide where they found the vendor. (`PlatformFeeConfig.directTrustFeeMinor`
@@ -389,7 +396,9 @@ one path, `src/lib/server/payment-flow.ts`:
 
 Environment for real payments: `STRIPE_SECRET_KEY`,
 `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, and
-`CRON_SECRET` for the scheduled jobs.
+`CRON_SECRET` for the scheduled jobs. `DISCOVERY_LINK_SECRET` (32+ characters) signs
+storefront links in GLAMNET's emails so they count as marketplace
+discoveries.
 
 ## Vendor promotions (paid placements)
 

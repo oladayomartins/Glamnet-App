@@ -1,9 +1,13 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import {
   arrivedFromAnotherSite,
   DISCOVERY_COOKIE,
+  DISCOVERY_TOKEN_PARAM,
+  signDiscoveryToken,
+  signedStorefrontUrl,
+  verifyDiscoveryToken,
   discoveredSlugs,
   discoveryTarget,
   storefrontSource,
@@ -264,5 +268,100 @@ describe("proxy matcher", () => {
     expect(await runs("/logo.png")).toBe(false);
     expect(await runs("/api/webhooks/stripe")).toBe(false);
     expect(await runs("/account")).toBe(true);
+  });
+});
+
+describe("signed email links", () => {
+  const secret = "s".repeat(40);
+  const now = new Date("2026-12-21T12:00:00Z");
+  const later = new Date("2027-01-21T12:00:00Z");
+
+  it("accepts a token for its own storefront until it expires", async () => {
+    const token = await signDiscoveryToken("ada-nails", later, secret);
+    expect(await verifyDiscoveryToken(token, "ada-nails", secret, now)).toBe(true);
+    expect(await verifyDiscoveryToken(token, "ADA-NAILS", secret, now)).toBe(true);
+    expect(await verifyDiscoveryToken(token, "ada-nails", secret, new Date("2027-01-21T12:00:01Z"))).toBe(false);
+  });
+
+  it("refuses a token for another storefront, another secret, or one edited by hand", async () => {
+    const token = await signDiscoveryToken("ada-nails", later, secret);
+    expect(await verifyDiscoveryToken(token, "bee-braids", secret, now)).toBe(false);
+    expect(await verifyDiscoveryToken(token, "ada-nails", "t".repeat(40), now)).toBe(false);
+    expect(await verifyDiscoveryToken(token, "ada-nails", null, now)).toBe(false);
+    const [expires, sig] = token.split(".");
+    // Pushing the expiry out breaks the signature.
+    expect(await verifyDiscoveryToken(`${(parseInt(expires, 36) + 1).toString(36)}.${sig}`, "ada-nails", secret, now)).toBe(false);
+    const flipped = sig.slice(0, -1) + (sig.endsWith("A") ? "B" : "A");
+    expect(await verifyDiscoveryToken(`${expires}.${flipped}`, "ada-nails", secret, now)).toBe(false);
+    expect(await verifyDiscoveryToken("", "ada-nails", secret, now)).toBe(false);
+    expect(await verifyDiscoveryToken("nonsense", "ada-nails", secret, now)).toBe(false);
+  });
+
+  it("builds a storefront address with the marker and a 60-day token", async () => {
+    const url = new URL(await signedStorefrontUrl("https://glamnetapp.com", "Ada-Nails", now, secret));
+    expect(url.pathname).toBe("/pro/ada-nails");
+    expect(url.searchParams.get("via")).toBe("directory");
+    const token = url.searchParams.get(DISCOVERY_TOKEN_PARAM)!;
+    expect(await verifyDiscoveryToken(token, "ada-nails", secret, new Date("2027-02-18T12:00:00Z"))).toBe(true);
+    expect(await verifyDiscoveryToken(token, "ada-nails", secret, new Date("2027-02-19T12:00:01Z"))).toBe(false);
+  });
+
+  it("falls back to the plain storefront address without a secret", async () => {
+    expect(await signedStorefrontUrl("https://glamnetapp.com", "ada-nails", now, null)).toBe(
+      "https://glamnetapp.com/pro/ada-nails",
+    );
+  });
+
+  describe("in the proxy", () => {
+    beforeEach(() => {
+      vi.stubEnv("DISCOVERY_LINK_SECRET", secret);
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    async function open(url: string) {
+      const { proxy } = await import("@/proxy");
+      return proxy(new NextRequest(url, { headers: { "sec-fetch-site": "cross-site" } }));
+    }
+
+    it("records a vendor opened from a GLAMNET email, and drops the marker and token", async () => {
+      const link = new URL(await signedStorefrontUrl("https://glamnetapp.com", "ada-nails"));
+      link.searchParams.set("book", "s1");
+      const response = await open(link.toString());
+      expect(response.status).toBe(307);
+      expect(response.cookies.get(DISCOVERY_COOKIE)?.value).toBe("ada-nails");
+      const location = new URL(response.headers.get("location")!);
+      expect(location.pathname).toBe("/pro/ada-nails");
+      expect(location.searchParams.get("via")).toBeNull();
+      expect(location.searchParams.get(DISCOVERY_TOKEN_PARAM)).toBeNull();
+      expect(location.searchParams.get("book")).toBe("s1");
+    });
+
+    it("records nothing for an email token pasted onto another vendor's link", async () => {
+      const link = new URL(await signedStorefrontUrl("https://glamnetapp.com", "ada-nails"));
+      const token = link.searchParams.get(DISCOVERY_TOKEN_PARAM)!;
+      const response = await open(`https://glamnetapp.com/pro/bee-braids?via=directory&${DISCOVERY_TOKEN_PARAM}=${token}`);
+      expect(response.status).toBe(307);
+      expect(response.cookies.get(DISCOVERY_COOKIE)).toBeUndefined();
+      expect(new URL(response.headers.get("location")!).search).toBe("");
+    });
+
+    it("records nothing when the deployment has no secret", async () => {
+      const link = await signedStorefrontUrl("https://glamnetapp.com", "ada-nails");
+      vi.stubEnv("DISCOVERY_LINK_SECRET", "");
+      const response = await open(link);
+      expect(response.cookies.get(DISCOVERY_COOKIE)).toBeUndefined();
+    });
+
+    it("still records a click inside GLAMNET that carries a bad token", async () => {
+      const { proxy } = await import("@/proxy");
+      const response = await proxy(
+        new NextRequest(`https://glamnetapp.com/pro/ada-nails?via=directory&${DISCOVERY_TOKEN_PARAM}=bad`, {
+          headers: { "sec-fetch-site": "same-origin" },
+        }),
+      );
+      expect(response.cookies.get(DISCOVERY_COOKIE)?.value).toBe("ada-nails");
+    });
   });
 });
