@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/server/prisma";
 import { listCategories } from "@/lib/server/categories";
 import { listDirectory } from "@/lib/server/storefront";
-import { BookingTypeTag, Card, EmptyState, SectionTitle, LifecycleChip } from "@/components/ui";
+import { BookingTypeTag, EmptyState, SectionTitle, LifecycleChip } from "@/components/ui";
 import { CampaignNotice } from "@/components/campaign-banner";
 import { liveBanners } from "@/lib/server/admin/marketing";
 import { GlamImage } from "@/components/glam-image";
@@ -122,16 +122,16 @@ export default async function AccountPage({
   return (
     <div data-page-width="wide" className="space-y-10 pb-6">
       {/* --- Welcome + find vendors ------------------------------------------ */}
-      <section className="overflow-hidden rounded-glam-lg border border-line bg-surface p-6 sm:p-8">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink">Your GLAMNET</p>
-        <h1 className="mt-1 font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">
+      <section className="on-dark overflow-hidden rounded-glam-lg bg-black p-6 ring-1 ring-line sm:p-10">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-muted">Your GLAMNET</p>
+        <h1 className="mt-3 max-w-3xl font-display text-[2.25rem] font-extrabold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[3.25rem]">
           Hi {firstName}, who are we booking today?
         </h1>
-        <p className="mt-2 max-w-xl text-[15px] text-ink-muted">
+        <p className="mt-4 max-w-xl text-base text-ink-muted">
           Verified independent vendors near you, with real availability. Your card is only held, and paid when
           you&rsquo;re happy.
         </p>
-        <div className="mt-6 max-w-2xl">
+        <div className="mt-8 max-w-2xl">
           <NearYou savedPostcode={customer?.postcode ?? ""} />
         </div>
       </section>
@@ -148,10 +148,10 @@ export default async function AccountPage({
             <Link
               key={category.slug}
               href={`/salons?hub=${category.slug}${nearQuery}`}
-              className="rounded-glam border border-line bg-surface p-4 transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-ink"
+              className="rounded-glam-lg bg-sunken p-4 transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98] sm:p-5"
             >
-              <span aria-hidden className="text-2xl">{category.emoji}</span>
-              <span className="mt-2 block font-display text-[15px] font-bold leading-tight text-ink">{category.name}</span>
+              <span aria-hidden className="text-3xl">{category.emoji}</span>
+              <span className="mt-3 block font-display text-base font-extrabold leading-tight tracking-[-0.02em] text-ink">{category.name}</span>
               <span className="mt-1 block text-xs text-ink-muted">{category.blurb}</span>
             </Link>
           ))}
@@ -169,7 +169,7 @@ export default async function AccountPage({
               <Link
                 key={provider.id}
                 href={`/pro/${provider.slug}`}
-                className="rounded-glam border border-line bg-surface p-3 transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-ink"
+                className="rounded-glam-lg bg-sunken p-4 transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98]"
               >
                 <GlamImage
                   src={provider.avatarUrl}
@@ -178,7 +178,7 @@ export default async function AccountPage({
                   height={160}
                   className="h-14 w-14 rounded-full object-cover"
                 />
-                <span className="mt-2 block truncate font-display text-[15px] font-bold leading-tight text-ink">
+                <span className="mt-3 block truncate font-display text-[15px] font-extrabold leading-tight tracking-[-0.02em] text-ink">
                   {provider.name}
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-ink-muted">
@@ -207,16 +207,16 @@ export default async function AccountPage({
               <li key={vendor.id}>
                 <Link
                   href={`/pro/${vendor.slug}?via=directory`}
-                  className="group block overflow-hidden rounded-glam border border-line bg-surface shadow-card transition hover:border-ink"
+                  className="group block"
                 >
-                  <div className="relative aspect-[4/3]">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-glam-lg bg-sunken">
                     <GlamImage
                       src={vendor.lookbook[0] ?? vendor.avatarUrl}
                       alt={`Work by ${vendor.name}`}
                       width={480}
                       height={360}
                       sizes="(max-width: 640px) 100vw, 25vw"
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover transition duration-500 ease-glam group-hover:scale-[1.04]"
                     />
                     {vendor.distanceKm !== null ? (
                       <span data-numeric className="absolute left-3 top-3 rounded-full bg-obsidian/85 px-2.5 py-1 text-xs font-semibold text-on-obsidian">
@@ -224,12 +224,12 @@ export default async function AccountPage({
                       </span>
                     ) : null}
                   </div>
-                  <div className="p-3">
-                    <p className="flex items-center gap-1.5 font-display font-bold text-ink">
+                  <div className="pt-3">
+                    <p className="flex items-center gap-1.5 font-display font-extrabold tracking-[-0.02em] text-ink group-hover:underline group-hover:underline-offset-4">
                       {vendor.name}
                       <VerifiedBadge verified={vendor.isVerified} portfolioChecked={vendor.portfolioChecked} size={14} />
                     </p>
-                    <p className="mt-0.5 flex items-center justify-between text-xs text-ink-muted">
+                    <p className="mt-1 flex items-center justify-between text-xs text-ink-muted">
                       <span className="flex items-center gap-1" data-numeric>
                         <Star size={12} weight="fill" className="text-accent-500" aria-hidden />
                         {vendor.rating.toFixed(1)} · {vendor.sector}
@@ -248,20 +248,20 @@ export default async function AccountPage({
 
       {/* --- How it works, until the first booking ------------------------- */}
       {everBooked === 0 ? (
-        <section className="grid gap-3 sm:grid-cols-3">
+        <section className="grid gap-4 sm:grid-cols-3">
           {[
             { icon: MagnifyingGlass, title: "Find your vendor", body: "Browse by specialty and postcode — their looks, menus and reviews." },
             { icon: CalendarCheck, title: "Book a real slot", body: "Pick a time from their own calendar. Your card is only held." },
             { icon: LockKey, title: "Pay with your PIN", body: "Happy with the result? Give your vendor your 4-digit PIN and they're paid." },
           ].map(({ icon: Icon, title, body }, index) => (
-            <Card key={title} className="p-4">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-sunken text-ink">
-                <Icon size={20} aria-hidden />
+            <div key={title} className="rounded-glam-lg bg-sunken p-5 sm:p-6">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-cta text-on-cta">
+                <Icon size={22} weight="bold" aria-hidden />
               </span>
-              <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">Step 0{index + 1}</p>
-              <p className="mt-1 font-display font-semibold text-ink">{title}</p>
-              <p className="mt-1 text-sm text-ink-muted">{body}</p>
-            </Card>
+              <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">Step 0{index + 1}</p>
+              <p className="mt-1 font-display text-xl font-extrabold tracking-[-0.03em] text-ink">{title}</p>
+              <p className="mt-1.5 text-sm text-ink-muted">{body}</p>
+            </div>
           ))}
         </section>
       ) : null}
@@ -283,7 +283,7 @@ export default async function AccountPage({
               className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition duration-[180ms] ease-glam ${
                 tab === entry.key
                   ? "bg-cta text-on-cta"
-                  : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+                  : "bg-sunken text-ink hover:bg-line"
               }`}
             >
               {entry.label}
@@ -304,7 +304,7 @@ export default async function AccountPage({
             action={
               <Link
                 href={customer?.postcode ? `/salons?near=${encodeURIComponent(customer.postcode)}` : "/salons"}
-                className="inline-flex min-h-11 items-center rounded-full bg-metal px-6 text-sm font-bold text-metal-ink active:scale-[0.98]"
+                className="inline-flex min-h-12 items-center rounded-full bg-cta px-6 text-[15px] font-bold text-on-cta active:scale-[0.98]"
               >
                 Find a vendor
               </Link>
@@ -320,7 +320,7 @@ export default async function AccountPage({
               <Link
                 key={booking.id}
                 href={`/bookings/${booking.id}`}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-glam border border-line bg-surface p-3 shadow-card transition hover:border-ink"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-glam-lg bg-sunken px-4 py-4 transition duration-[180ms] ease-glam hover:bg-line sm:px-5"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -335,7 +335,7 @@ export default async function AccountPage({
                     {booking.provider ? ` · ${booking.provider.name}` : " · awaiting vendor"}
                   </p>
                 </div>
-                <span data-numeric className="text-sm font-bold text-ink">
+                <span data-numeric className="font-display text-base font-extrabold tracking-[-0.02em] text-ink">
                   {formatMoney(booking.totalInvoicePriceMinor + booking.tipMinor - booking.discountMinor)}
                 </span>
               </Link>
@@ -351,7 +351,7 @@ export default async function AccountPage({
       />
 
       <section id="details" className="scroll-mt-24 grid gap-6 md:grid-cols-[minmax(0,1fr)_16rem]">
-        <Card className="p-5">
+        <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
           <SectionTitle>Your details</SectionTitle>
           <div className="mb-5">
             <PhotoPicker
@@ -359,10 +359,10 @@ export default async function AccountPage({
             />
           </div>
           <DetailsForm name={customer?.name ?? ""} phone={customer?.phone ?? ""} email={user.email} />
-        </Card>
-        <Card className="flex flex-col justify-between gap-4 p-5">
+        </div>
+        <div className="flex flex-col justify-between gap-4 rounded-glam-lg bg-sunken p-5 sm:p-6">
           <div>
-            <p className="font-display font-semibold text-ink">Need a hand?</p>
+            <p className="font-display text-lg font-extrabold tracking-[-0.02em] text-ink">Need a hand?</p>
             <p className="mt-1 text-sm text-ink-muted">
               Every booking has a 24-hour window to raise a problem after it&rsquo;s finished.
             </p>
@@ -372,7 +372,7 @@ export default async function AccountPage({
               Sign out
             </button>
           </form>
-        </Card>
+        </div>
       </section>
     </div>
   );
