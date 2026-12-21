@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui";
 import { formatMoney } from "@/lib/domain/pricing";
 import { settleVoucherPurchase } from "@/lib/server/gift-vouchers";
+import { VoucherCard } from "../voucher-card";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,7 @@ export default async function VoucherConfirmationPage({
     return (
       <Shell heading="Not paid yet">
         <p className="text-sm text-ink-muted">{message}</p>
-        <Link href="/gift-vouchers" className="text-sm font-semibold text-brand-700 underline">
+        <Link href="/gift-vouchers" className="text-sm font-semibold text-ink underline underline-offset-4">
           Back to gift vouchers
         </Link>
       </Shell>
@@ -69,12 +70,7 @@ export default async function VoucherConfirmationPage({
         We have emailed the voucher to {outcome.recipientEmail}, and sent you a copy. The code is
         here too, in case you would rather give it to them yourself.
       </p>
-      <div className="rounded-glam border border-dashed border-line px-4 py-5 text-center">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">Code</p>
-        <p className="mt-1 select-all font-mono text-2xl font-bold tracking-[0.08em] text-ink">
-          {outcome.code}
-        </p>
-      </div>
+      <VoucherCard amount={formatMoney(outcome.amountMinor)} name={outcome.recipientName} code={outcome.code ?? undefined} />
       <p className="text-sm text-ink-muted">
         Valid until {EXPIRY.format(outcome.expiresAt)}. It can be spent in parts, and whatever is
         left stays on it.
@@ -87,7 +83,7 @@ function Shell({ heading, children }: { heading: string; children: React.ReactNo
   return (
     <div className="mx-auto max-w-xl py-10">
       <Card className="space-y-4 p-6">
-        <h1 className="font-display text-2xl font-extrabold leading-tight tracking-[-0.02em] text-ink">
+        <h1 className="font-display text-[1.75rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink sm:text-[2rem]">
           {heading}
         </h1>
         {children}
