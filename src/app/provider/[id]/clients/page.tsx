@@ -64,18 +64,18 @@ export default async function VendorClientsPage({
             : "No clients yet. Everyone who books you will appear here, with space for your own notes."}
         </EmptyState>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-3">
           {clients.map((client) => (
             <li key={client.customerId}>
               <Link href={`/provider/${id}/clients/${client.customerId}`} className="block">
-                <div className="flex gap-4 rounded-glam-lg bg-sunken p-4 transition duration-[180ms] ease-glam hover:bg-line sm:p-5">
-                  <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cta font-display text-base font-extrabold text-on-cta">
+                <div className="flex items-center gap-4 rounded-glam-lg bg-sunken p-4 transition duration-[180ms] ease-glam hover:bg-line sm:px-5 sm:py-5">
+                  <span aria-hidden className="flex size-12 shrink-0 items-center justify-center self-start rounded-full bg-cta font-display text-base font-extrabold text-on-cta sm:size-14 sm:text-lg">
                     {initials(client.name)}
                   </span>
                   <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <span className="font-display text-lg font-extrabold tracking-[-0.02em] text-ink">{client.name}</span>
-                    <span className="text-xs text-ink-muted" data-numeric>
+                    <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-ink-muted" data-numeric>
                       {client.visits === 0 ? "New client" : `${client.visits} ${client.visits === 1 ? "visit" : "visits"}`}
                       {client.earnedMinor > 0 ? ` · ${formatMoney(client.earnedMinor)}` : ""}
                       {client.averageRating !== null ? ` · gave ${client.averageRating.toFixed(1)}★` : ""}
@@ -101,6 +101,7 @@ export default async function VendorClientsPage({
                     </p>
                   ) : null}
                   </div>
+                  <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink">→</span>
                 </div>
               </Link>
             </li>
