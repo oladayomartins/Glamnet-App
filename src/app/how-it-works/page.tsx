@@ -45,7 +45,7 @@ export default async function HowItWorksPage() {
   return (
     <div className="space-y-10 pb-4">
       <section className="pt-4">
-        <h1 className="max-w-2xl font-display text-3xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">
+        <h1 className="max-w-3xl font-display text-[2.75rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[4rem]">
           How GLAMNET works
         </h1>
         <JsonLd
@@ -64,36 +64,36 @@ export default async function HowItWorksPage() {
           }}
         />
         <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "How it works", path: "/how-it-works" }])} />
-        <p className="mt-3 max-w-xl text-base text-ink-muted">
+        <p className="mt-4 max-w-xl text-base text-ink-muted sm:text-[17px]">
           Four steps from &ldquo;I need my hair done&rdquo; to a verified
           vendor doing it — at their studio or at your door.
         </p>
       </section>
 
-      <ol className="grid gap-3 sm:grid-cols-2">
+      <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {STEPS.map((step, index) => (
           <li key={step.title}>
-            <Card className="h-full p-5">
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+            <div className="h-full rounded-glam-lg bg-sunken p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cta text-on-cta">
                   {step.icon}
                 </span>
-                <span className="font-mono text-xs text-ink-muted">
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
                   Step {index + 1}
                 </span>
               </div>
-              <h2 className="mt-3 font-display text-lg font-semibold text-ink">
+              <h2 className="mt-6 font-display text-xl font-extrabold leading-tight tracking-[-0.02em] text-ink">
                 {step.title}
               </h2>
-              <p className="mt-1.5 text-sm text-ink-muted">{step.body}</p>
-            </Card>
+              <p className="mt-2 text-sm text-ink-muted">{step.body}</p>
+            </div>
           </li>
         ))}
       </ol>
 
       <section>
-        <Card className="border-l-4 border-l-emergency p-5">
-          <h2 className="font-display text-xl font-semibold text-ink">
+        <Card className="border-l-4 border-l-emergency p-5 sm:p-6">
+          <h2 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-ink">
             Need someone at short notice?
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-ink-muted">
@@ -110,32 +110,32 @@ export default async function HowItWorksPage() {
       </section>
 
       <section>
-        <Card className="p-5">
-          <h2 className="font-display text-xl font-semibold text-ink">
+        <div className="on-dark rounded-glam-lg bg-black p-6 ring-1 ring-line sm:p-10">
+          <h2 className="font-display text-[2rem] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-[2.5rem]">
             For vendors
           </h2>
-          <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+          <p className="mt-3 max-w-2xl text-[15px] text-ink-muted">
             Set your services, your area and your working hours. Requests come
             to you with the time, duration, location and exactly what you will
             earn — including any short-notice uplift — so you can decide before
             accepting. Accepting reserves the slot plus a 15-minute gap, so you
             are never sent a job that overlaps one you already have.
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/sign-up"
-              className="rounded-glam-sm bg-brand-700 px-4 py-2.5 text-sm font-semibold text-on-brand"
+              className="inline-flex min-h-12 items-center rounded-full bg-cta px-6 text-[15px] font-bold text-on-cta transition duration-[180ms] ease-glam active:scale-[0.98]"
             >
               Apply to join
             </Link>
             <Link
               href="/search"
-              className="rounded-glam-sm bg-surface px-4 py-2.5 text-sm font-semibold text-ink ring-1 ring-line"
+              className="inline-flex min-h-12 items-center rounded-full px-6 text-[15px] font-bold text-ink ring-1 ring-line transition duration-[180ms] ease-glam hover:ring-ink"
             >
               Find a service
             </Link>
           </div>
-        </Card>
+        </div>
       </section>
     </div>
   );
