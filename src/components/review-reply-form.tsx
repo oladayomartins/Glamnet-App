@@ -39,7 +39,7 @@ export function ReviewReplyForm({ bookingId, initialReply }: { bookingId: string
 
   if (reply && !editing) {
     return (
-      <div className="mt-3 rounded-glam-sm border-l-2 border-ink bg-sunken p-3">
+      <div className="mt-3 rounded-glam border-l-2 border-ink bg-surface p-4">
         <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">Your reply</p>
         <p className="mt-1 whitespace-pre-line text-sm text-ink">{reply}</p>
         <button
@@ -48,7 +48,7 @@ export function ReviewReplyForm({ bookingId, initialReply }: { bookingId: string
             setDraft(reply);
             setEditing(true);
           }}
-          className="tap-44 mt-1 text-sm font-semibold text-brand-700 hover:underline"
+          className="tap-44 mt-1 text-sm font-semibold text-ink underline-offset-4 hover:underline"
         >
           Edit reply
         </button>
@@ -61,7 +61,7 @@ export function ReviewReplyForm({ bookingId, initialReply }: { bookingId: string
       <button
         type="button"
         onClick={() => setEditing(true)}
-        className="tap-44 mt-2 text-sm font-semibold text-brand-700 hover:underline"
+        className="tap-44 mt-2 text-sm font-semibold text-ink underline-offset-4 hover:underline"
       >
         Reply publicly
       </button>
