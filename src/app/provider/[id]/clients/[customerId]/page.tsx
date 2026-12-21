@@ -32,7 +32,15 @@ export default async function VendorClientPage({
         <Link href={`/provider/${id}/clients`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-ink">
           ← Clients
         </Link>
-        <h1 className="mt-1 font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">{summary.name}</h1>
+        <div className="mt-2 flex items-center gap-4">
+          <span
+            aria-hidden
+            className="flex size-14 shrink-0 items-center justify-center rounded-full bg-cta font-display text-lg font-bold text-on-cta sm:size-16 sm:text-xl"
+          >
+            {initials(summary.name)}
+          </span>
+          <h1 className="min-w-0 font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">{summary.name}</h1>
+        </div>
         <p className="mt-3 text-[15px] text-ink-muted" data-numeric>
           {summary.visits === 0 ? "New client" : `${summary.visits} ${summary.visits === 1 ? "visit" : "visits"}`}
           {summary.earnedMinor > 0 ? ` · ${formatMoney(summary.earnedMinor)} earned` : ""}
@@ -65,26 +73,29 @@ export default async function VendorClientPage({
           {client.bookings.map((booking) => (
             <li key={booking.id}>
               <Link href={`/bookings/${booking.id}`} className="block">
-                <div className="rounded-glam-lg bg-sunken p-4 transition duration-[180ms] ease-glam hover:bg-line sm:p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[15px] font-semibold text-ink">{formatDayTime(booking.at)}</span>
-                    <LifecycleChip status={booking.status} size="sm" />
-                  </div>
-                  <p className="mt-1 text-sm text-ink-muted">
-                    {booking.services.join(" + ")}
-                    {booking.atWorkspace ? " · at your workspace" : " · at their address"}
-                    {booking.payoutMinor > 0 && ["COMPLETED", "REVIEWED", "PAYMENT_RELEASED"].includes(booking.status)
-                      ? ` · ${formatMoney(booking.payoutMinor)}`
-                      : ""}
-                  </p>
-                  {booking.rating !== null ? (
-                    <p className="mt-2 flex items-start gap-1.5 text-sm text-ink">
-                      <Star size={14} weight="fill" className="mt-0.5 shrink-0 text-accent-500" aria-hidden />
-                      <span>
-                        {booking.rating}/5{booking.reviewNote ? ` — “${booking.reviewNote}”` : ""}
-                      </span>
+                <div className="flex items-center gap-4 rounded-glam-lg bg-sunken px-5 py-4 transition duration-[180ms] ease-glam hover:bg-line">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[15px] font-semibold text-ink">{formatDayTime(booking.at)}</span>
+                      <LifecycleChip status={booking.status} size="sm" />
+                    </div>
+                    <p className="mt-1 text-sm text-ink-muted">
+                      {booking.services.join(" + ")}
+                      {booking.atWorkspace ? " · at your workspace" : " · at their address"}
+                      {booking.payoutMinor > 0 && ["COMPLETED", "REVIEWED", "PAYMENT_RELEASED"].includes(booking.status)
+                        ? ` · ${formatMoney(booking.payoutMinor)}`
+                        : ""}
                     </p>
-                  ) : null}
+                    {booking.rating !== null ? (
+                      <p className="mt-2 flex items-start gap-1.5 text-sm text-ink">
+                        <Star size={14} weight="fill" className="mt-0.5 shrink-0 text-accent-500" aria-hidden />
+                        <span>
+                          {booking.rating}/5{booking.reviewNote ? ` — “${booking.reviewNote}”` : ""}
+                        </span>
+                      </p>
+                    ) : null}
+                  </div>
+                  <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink">→</span>
                 </div>
               </Link>
             </li>
@@ -93,4 +104,10 @@ export default async function VendorClientPage({
       </section>
     </div>
   );
+}
+
+/** Up to two initials for the client's avatar circle. */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
 }
