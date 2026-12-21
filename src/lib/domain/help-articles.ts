@@ -1,5 +1,6 @@
 import { FREE_CANCELLATION_HOURS } from "./cancellation";
 import { AUTO_RELEASE_HOURS, REQUIRED_COMPLETION_PHOTOS, SERVICE_DISPUTE_HOURS } from "./completion";
+import { PAYOUT_WAIT_DAYS } from "./vendor-payouts";
 
 /**
  * The support knowledge base: short answers to the questions people actually
@@ -217,7 +218,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["held", "payout", "not paid", "where is my money", "earnings"],
     body: [
       p("Until your bank is linked through Stripe, your clients are charged as normal when they give you their PIN, but your share is kept safe by GLAMNET. You don't need the Verified badge to be paid."),
-      p("The moment Stripe has checked your ID and bank, everything held is sent to your bank automatically. Your dashboard shows how much is waiting for you."),
+      p(`The moment Stripe has checked your ID and bank, everything held is released to you, and paid to your bank once each booking's ${PAYOUT_WAIT_DAYS}-day refund window has passed. Your dashboard shows how much is waiting for you.`),
     ],
   },
   {
@@ -227,7 +228,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: `Without a report backed by photos, the payment releases to you automatically after ${AUTO_RELEASE_HOURS} hours.`,
     keywords: ["pin", "won't give pin", "refused pin", "forgot pin", "client left", "not paid", "withhold"],
     body: [
-      p(`Even if a client forgets or refuses to read out their PIN, they can't get their money back without reporting a problem, with photo proof of an incomplete job, within ${SERVICE_DISPUTE_HOURS} hours of the appointment's end. Otherwise the money is released to your bank automatically ${AUTO_RELEASE_HOURS} hours after the appointment was due to end.`),
+      p(`Even if a client forgets or refuses to read out their PIN, they can't get their money back without reporting a problem, with photo proof of an incomplete job, within ${SERVICE_DISPUTE_HOURS} hours of the appointment's end. Otherwise the money is released to you automatically ${AUTO_RELEASE_HOURS} hours after the appointment was due to end, and paid to your bank ${PAYOUT_WAIT_DAYS} days after that.`),
       p(`Your ${REQUIRED_COMPLETION_PHOTOS} finished-work photos are your proof that the client turned up and got the full service. Take them clearly, in good light, before you ask for the PIN.`),
       p("If a client does report a problem, our team compares their photos with yours before deciding anything."),
     ],
@@ -239,7 +240,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Payouts go through Stripe — GLAMNET never sees your bank details.",
     keywords: ["bank", "stripe", "payout", "account details"],
     body: [
-      p("Link your bank from the Payouts step of your storefront setup. Stripe asks for a few details to confirm who you are, then your payouts go straight to your bank."),
+      p("Link your bank from the Payouts step of your storefront setup. Stripe asks for a few details to confirm who you are. Use a bank account rather than a debit card: payouts can't be made to a card."),
+      p(`Each booking's money is paid to your bank ${PAYOUT_WAIT_DAYS} days after the appointment is complete, once the window for refunds has closed. If a client is refunded or their bank reverses the payment after that, your share is taken from your next earnings or, if there are none, from your bank account.`),
       p("If Stripe asks for more information later, your dashboard will tell you."),
       link("/provider/onboarding?step=payouts", "Link your bank"),
     ],

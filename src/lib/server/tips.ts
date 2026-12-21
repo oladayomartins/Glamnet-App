@@ -200,7 +200,8 @@ export async function releaseHeldTips(providerId: string, onlyBookingId?: string
       });
       await prisma.booking.updateMany({
         where: { id: tip.id, reviewTipTransferId: "" },
-        data: { reviewTipTransferId: transferId },
+        // A new transfer to pay out to the vendor's bank (vendor-payouts.ts).
+        data: { reviewTipTransferId: transferId, vendorPayoutSettledAt: null },
       });
       released += 1;
     } catch (error) {

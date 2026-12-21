@@ -3,6 +3,7 @@ import { errorResponse } from "@/lib/api/respond";
 import { isCronRequest, logCronRefusal, logCronRun } from "@/lib/api/cron-auth";
 import { autoReleaseUnclaimedPayouts, closeExpiredDisputeWindows } from "@/lib/server/escrow";
 import { endLeftoverRequests } from "@/lib/server/payment-flow";
+import { checkVendorBalances } from "@/lib/server/vendor-payouts";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,9 @@ export const dynamic = "force-dynamic";
  *     scheduled end, unless the client has reported a problem (policy §4.3);
  *   - mark every booking past its dispute window closed_uncontestable;
  *   - end requests left over from the retired request-to-many flow and
- *     release their card holds, so none sits on a card for a day.
+ *     release their card holds, so none sits on a card for a day;
+ *   - alert GLAMNET to any vendor whose Stripe balance is below zero, which
+ *     GLAMNET covers until Stripe's debit from their bank succeeds.
  *
  * Hourly so a vendor is paid within the hour the 24 hours end, rather than
  * at the next daily run. Opening the booking page or the vendor's dashboard
@@ -34,8 +37,9 @@ export async function GET(request: Request) {
     const autoReleased = await autoReleaseUnclaimedPayouts();
     const closed = await closeExpiredDisputeWindows();
     const leftoverRequestsEnded = await endLeftoverRequests();
-    logCronRun("releases", startedAt, { autoReleased, closed, leftoverRequestsEnded });
-    return NextResponse.json({ autoReleased, closed, leftoverRequestsEnded });
+    const balances = await checkVendorBalances();
+    logCronRun("releases", startedAt, { autoReleased, closed, leftoverRequestsEnded, balances });
+    return NextResponse.json({ autoReleased, closed, leftoverRequestsEnded, balances });
   } catch (error) {
     console.error(`[cron releases] failed after ${Date.now() - startedAt}ms`, error);
     return errorResponse(error);

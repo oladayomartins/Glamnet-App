@@ -111,6 +111,26 @@ export function splitCardFirst(input: {
 }
 
 /**
+ * How much of a refund is taken back from the vendor: the same share of
+ * their payout as the share of the charge refunded, so refunding half the
+ * charge takes back half the payout and GLAMNET refunds its own cut. Rounded
+ * to the penny; never more than the payout, and nothing on a zero charge.
+ */
+export function vendorShareOfRefund(input: {
+  refundMinor: number;
+  /** The whole amount paid. */
+  chargeMinor: number;
+  /** What the vendor was paid out of it. */
+  payoutMinor: number;
+}): number {
+  const charge = Math.max(0, input.chargeMinor);
+  const payout = Math.max(0, input.payoutMinor);
+  const refund = Math.min(Math.max(0, input.refundMinor), charge);
+  if (charge === 0 || payout === 0) return 0;
+  return Math.min(payout, Math.round((refund * payout) / charge));
+}
+
+/**
  * How much of a refund goes back on the gift voucher rather than the card:
  * the voucher's share of what was paid, so a half refund gives back half of
  * each. Rounded to the penny, and never more than either side holds.

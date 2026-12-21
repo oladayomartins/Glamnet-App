@@ -5,6 +5,8 @@ import { onHoldCancelled, securePayment } from "./payment-flow";
 import { formatMoney } from "@/lib/domain/pricing";
 import { confirmPromotion, expirePromotionCheckout } from "./promotions";
 import { confirmTip } from "./tips";
+import { payoutControlsOf } from "./payments";
+import { ensurePayoutControls, recoverVendorShare } from "./vendor-payouts";
 
 /**
  * What Stripe tells us, as it happens.
@@ -25,6 +27,15 @@ type Handler = (object: Record<string, unknown>) => Promise<void>;
 
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 const num = (value: unknown) => (typeof value === "number" ? value : 0);
+
+/** The booking a charge belongs to: its own payment, or a tip added after the job. */
+async function bookingOfPayment(paymentIntentId: string) {
+  if (!paymentIntentId) return null;
+  const booking = await prisma.booking.findFirst({ where: { paymentIntentId } });
+  if (booking) return { booking, tip: false };
+  const tipped = await prisma.booking.findFirst({ where: { reviewTipPaymentIntentId: paymentIntentId } });
+  return tipped ? { booking: tipped, tip: true } : null;
+}
 
 const HANDLERS: Record<string, Handler> = {
   /**
@@ -83,6 +94,19 @@ const HANDLERS: Record<string, Handler> = {
     // working is paid what was held for them.
     const vendors = await prisma.provider.findMany({ where: { stripeAccountId: str(account.id) }, select: { id: true } });
     for (const vendor of vendors) await syncPortfolioCheck(vendor.id);
+    // Payout guardrails: put back manual payouts or bank debits if they were
+    // changed, and only count the controls confirmed while Stripe says so.
+    const controls = payoutControlsOf(account);
+    for (const vendor of vendors) {
+      if (!controls.manualPayouts || !controls.debitNegativeBalances) {
+        await ensurePayoutControls(vendor.id);
+      } else {
+        await prisma.provider.update({
+          where: { id: vendor.id },
+          data: { payoutControlsAt: controls.lossesOnPlatform ? new Date() : null },
+        });
+      }
+    }
     if (account.payouts_enabled === true) {
       for (const vendor of vendors) await releaseHeldPayouts(vendor.id);
     }
@@ -96,6 +120,10 @@ const HANDLERS: Record<string, Handler> = {
     const booking = await prisma.booking.findFirst({ where: { paymentIntentId: str(charge.payment_intent) } });
     const refunded = num(charge.amount_refunded);
     if (!booking || refunded <= booking.refundedMinor) return;
+    // A refund GLAMNET made itself (an admin refund or a dispute ruling) is
+    // claimed on the booking first and takes the vendor's share back there;
+    // one made in the Stripe dashboard has to take it back here.
+    const madeHere = booking.refundId !== "" || booking.status === "DISPUTED" || booking.settlementStatus === "DISPUTED";
     await prisma.booking.update({
       where: { id: booking.id },
       data: {
@@ -111,6 +139,14 @@ const HANDLERS: Record<string, Handler> = {
         },
       },
     });
+    if (!madeHere) {
+      await recoverVendorShare(booking.id, {
+        lostMinor: refunded - booking.refundedMinor,
+        // One reversal per refund, whatever the order the events arrive in.
+        idempotencyKey: `refund-reversal-${booking.id}-${refunded}`,
+        reason: `the client was refunded ${formatMoney(refunded - booking.refundedMinor)}.`,
+      });
+    }
   },
 
   /**
@@ -119,10 +155,16 @@ const HANDLERS: Record<string, Handler> = {
    * team is alerted with the details.
    */
   "charge.dispute.created": async (dispute) => {
-    const booking = await prisma.booking.findFirst({ where: { paymentIntentId: str(dispute.payment_intent) } });
-    if (!booking) return;
-    const note = `Card chargeback opened: ${formatMoney(num(dispute.amount))}, reason "${str(dispute.reason) || "unknown"}". Respond in the Stripe dashboard.`;
+    const found = await bookingOfPayment(str(dispute.payment_intent));
+    if (!found) return;
+    const { booking } = found;
+    const note = `Card chargeback opened${found.tip ? " on the tip" : ""}: ${formatMoney(num(dispute.amount))}, reason "${str(dispute.reason) || "unknown"}". Respond in the Stripe dashboard. Payouts on this booking are frozen until it closes.`;
     await prisma.$transaction([
+      // Nothing more goes to the vendor's bank while the chargeback is open.
+      prisma.booking.update({
+        where: { id: booking.id },
+        data: { payoutFrozen: true, payoutFrozenReason: "A card chargeback is open." },
+      }),
       prisma.bookingStatusEvent.create({
         data: { bookingId: booking.id, fromStatus: booking.status, toStatus: booking.status, actor: "STRIPE", note },
       }),
@@ -158,17 +200,38 @@ const HANDLERS: Record<string, Handler> = {
     await expirePromotionCheckout(str(session.id));
   },
 
+  /**
+   * A chargeback closed. Lost (or accepted, which closes it as lost): the
+   * money has gone back to the customer's bank, so the vendor's share is
+   * taken back from them. Won: nothing is owed. Either way the freeze lifts,
+   * and whatever is left is paid out as usual.
+   */
   "charge.dispute.closed": async (dispute) => {
-    const booking = await prisma.booking.findFirst({ where: { paymentIntentId: str(dispute.payment_intent) } });
-    if (!booking) return;
+    const found = await bookingOfPayment(str(dispute.payment_intent));
+    if (!found) return;
+    const { booking } = found;
+    const status = str(dispute.status) || "closed";
     await prisma.bookingStatusEvent.create({
       data: {
         bookingId: booking.id,
         fromStatus: booking.status,
         toStatus: booking.status,
         actor: "STRIPE",
-        note: `Card chargeback closed: ${str(dispute.status) || "closed"}.`,
+        note: `Card chargeback closed: ${status}.`,
       },
+    });
+    if (status === "lost") {
+      // Thrown if Stripe refuses, so the event is retried and the freeze stays.
+      await recoverVendorShare(booking.id, {
+        lostMinor: num(dispute.amount),
+        idempotencyKey: `chargeback-reversal-${str(dispute.id)}`,
+        reason: `a card chargeback${found.tip ? " on the tip" : ""} was lost.`,
+        tip: found.tip,
+      });
+    }
+    await prisma.booking.update({
+      where: { id: booking.id },
+      data: { payoutFrozen: false, payoutFrozenReason: "" },
     });
   },
 };

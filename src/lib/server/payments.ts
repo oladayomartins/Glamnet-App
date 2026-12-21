@@ -9,6 +9,11 @@
  *               Express connected account, tied to the charge with
  *               source_transaction so it cannot outrun the funds.
  *   cancel    → cancel the PaymentIntent, releasing the hold.
+ *   payout    → vendor accounts are on manual payouts: the vendor's money
+ *               leaves their Stripe balance for their bank only when GLAMNET
+ *               pays it out, booking by booking, after the refund window
+ *               (lib/server/vendor-payouts.ts). A refund or chargeback can
+ *               still take it back until then.
  *
  * Stripe drops an uncaptured hold after about seven days, so a booking
  * further off saves the card instead (a SetupIntent on a Stripe Customer) and
@@ -144,7 +149,30 @@ export interface PaymentGateway {
   /** Refund part or all of a captured charge. */
   refund(input: { bookingId: string; paymentIntentId: string; amountMinor: number }): Promise<{ refundId: string }>;
   /** Take back part or all of what a vendor was transferred. */
-  reverseTransfer(input: { bookingId: string; transferId: string; amountMinor: number }): Promise<{ reversalId: string }>;
+  reverseTransfer(input: {
+    bookingId: string;
+    transferId: string;
+    amountMinor: number;
+    /** Defaults to one per booking; pass another for a second reversal (a chargeback, a dashboard refund). */
+    idempotencyKey?: string;
+  }): Promise<{ reversalId: string }>;
+  /**
+   * Payout guardrails 1 and 3 (lib/server/vendor-payouts.ts): put a vendor's
+   * account on manual payouts with debits for a negative balance, and read
+   * back what Stripe holds, including who is responsible for losses.
+   */
+  applyPayoutControls(accountId: string): Promise<PayoutControls>;
+  /** A vendor's Stripe balance in GBP and whether their bank can be paid. */
+  vendorAccountState(accountId: string): Promise<VendorAccountState>;
+  /** What a transfer still leaves with the vendor: sent less reversed. */
+  transferNet(transferId: string): Promise<number>;
+  /** Pay out from a vendor's Stripe balance to their bank. */
+  createVendorPayout(input: {
+    accountId: string;
+    bookingId: string;
+    amountMinor: number;
+    idempotencyKey: string;
+  }): Promise<{ payoutId: string }>;
 
   /**
    * A one-off charge on Stripe's hosted Checkout page, captured straight
@@ -163,6 +191,24 @@ export interface PaymentGateway {
   cancelPayment(paymentIntentId: string): Promise<void>;
   /** Refund part or all of a Checkout or in-page payment. */
   refundPayment(input: { reference: string; paymentIntentId: string; amountMinor: number }): Promise<{ refundId: string }>;
+}
+
+/** The payout guardrails as Stripe reports them on a vendor's account. */
+export interface PayoutControls {
+  manualPayouts: boolean;
+  debitNegativeBalances: boolean;
+  /** controller.losses.payments is "application": GLAMNET covers a negative balance. */
+  lossesOnPlatform: boolean;
+}
+
+export interface VendorAccountState {
+  availableMinor: number;
+  pendingMinor: number;
+  payoutsEnabled: boolean;
+  /** Stripe has restricted the account (requirements.disabled_reason). */
+  underReview: boolean;
+  /** The payout destination is a debit card, which can't be debited back. */
+  paysToCard: boolean;
 }
 
 export interface CheckoutRequest {
@@ -242,6 +288,32 @@ export function isUnknownAccountError(error: unknown): boolean {
 
 // --- Stripe -------------------------------------------------------------
 
+/**
+ * Payout guardrails 1 and 3, set on every vendor account: nothing leaves for
+ * their bank unless GLAMNET pays it out per booking, and a negative balance
+ * (a refund or chargeback after the money went out) is debited from their
+ * bank account rather than left for GLAMNET to cover.
+ */
+const PAYOUT_CONTROL_SETTINGS = {
+  payouts: { schedule: { interval: "manual" }, debit_negative_balances: true },
+};
+
+interface StripeAccount {
+  payouts_enabled?: boolean;
+  settings?: { payouts?: { schedule?: { interval?: string }; debit_negative_balances?: boolean } };
+  controller?: { losses?: { payments?: string } };
+  requirements?: { disabled_reason?: string | null };
+  external_accounts?: { data?: { object?: string; default_for_currency?: boolean }[] };
+}
+
+export function payoutControlsOf(account: StripeAccount): PayoutControls {
+  return {
+    manualPayouts: account.settings?.payouts?.schedule?.interval === "manual",
+    debitNegativeBalances: account.settings?.payouts?.debit_negative_balances === true,
+    lossesOnPlatform: account.controller?.losses?.payments === "application",
+  };
+}
+
 /** Overridable only so the Stripe paths can be exercised against a local stand-in. */
 const STRIPE_API = process.env.STRIPE_API_BASE?.trim() || "https://api.stripe.com/v1";
 
@@ -306,6 +378,8 @@ class StripeGateway implements PaymentGateway {
     path: string,
     params: Record<string, unknown> = {},
     idempotencyKey?: string,
+    /** Act on a vendor's connected account rather than GLAMNET's own. */
+    stripeAccount?: string,
   ): Promise<T> {
     const body = encodeForm(params).join("&");
     const url = method === "GET" && body ? `${STRIPE_API}${path}?${body}` : `${STRIPE_API}${path}`;
@@ -320,6 +394,7 @@ class StripeGateway implements PaymentGateway {
         // Retrying a request that timed out must not place a second hold or
         // pay a vendor twice.
         ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
+        ...(stripeAccount ? { "stripe-account": stripeAccount } : {}),
       },
       body: method === "POST" ? body : undefined,
       cache: "no-store",
@@ -359,11 +434,21 @@ class StripeGateway implements PaymentGateway {
       "POST",
       "/accounts",
       {
-        type: "express",
+        // An Express account, spelled out so who carries what is explicit:
+        // GLAMNET pays Stripe's fees and is responsible for losses (a
+        // negative balance), and the vendor gets the Express dashboard.
+        controller: {
+          fees: { payer: "application" },
+          losses: { payments: "application" },
+          requirement_collection: "stripe",
+          stripe_dashboard: { type: "express" },
+        },
         country: "GB",
         email: input.email,
         business_type: "individual",
         capabilities: { transfers: { requested: true } },
+        // Payout guardrails 1 and 3 from the start, before any money arrives.
+        settings: PAYOUT_CONTROL_SETTINGS,
         metadata: { providerId: input.providerId },
       },
       // Unique per attempt. Stripe replays whatever it first answered to a
@@ -716,14 +801,67 @@ class StripeGateway implements PaymentGateway {
     return { refundId: refund.id };
   }
 
-  async reverseTransfer(input: { bookingId: string; transferId: string; amountMinor: number }) {
+  async reverseTransfer(input: { bookingId: string; transferId: string; amountMinor: number; idempotencyKey?: string }) {
     const reversal = await this.call<{ id: string }>(
       "POST",
       `/transfers/${encodeURIComponent(input.transferId)}/reversals`,
       { amount: input.amountMinor, metadata: { bookingId: input.bookingId } },
-      `reversal-${input.bookingId}`,
+      input.idempotencyKey ?? `reversal-${input.bookingId}`,
     );
     return { reversalId: reversal.id };
+  }
+
+  async applyPayoutControls(accountId: string) {
+    // The update answers with the account as Stripe now holds it: the read-back.
+    const account = await this.call<StripeAccount>(
+      "POST",
+      `/accounts/${encodeURIComponent(accountId)}`,
+      { settings: PAYOUT_CONTROL_SETTINGS },
+    );
+    return payoutControlsOf(account);
+  }
+
+  async vendorAccountState(accountId: string): Promise<VendorAccountState> {
+    const account = await this.call<StripeAccount>("GET", `/accounts/${encodeURIComponent(accountId)}`);
+    const balance = await this.call<{
+      available?: { amount: number; currency: string }[];
+      pending?: { amount: number; currency: string }[];
+    }>("GET", "/balance", {}, undefined, accountId);
+    const gbp = (rows: { amount: number; currency: string }[] = []) =>
+      rows.filter((row) => row.currency === "gbp").reduce((sum, row) => sum + row.amount, 0);
+    const destinations = account.external_accounts?.data ?? [];
+    const main = destinations.find((destination) => destination.default_for_currency) ?? destinations[0];
+    return {
+      availableMinor: gbp(balance.available),
+      pendingMinor: gbp(balance.pending),
+      payoutsEnabled: Boolean(account.payouts_enabled),
+      underReview: Boolean(account.requirements?.disabled_reason),
+      paysToCard: main?.object === "card",
+    };
+  }
+
+  async transferNet(transferId: string) {
+    const transfer = await this.call<{ amount: number; amount_reversed?: number }>(
+      "GET",
+      `/transfers/${encodeURIComponent(transferId)}`,
+    );
+    return transfer.amount - (transfer.amount_reversed ?? 0);
+  }
+
+  async createVendorPayout(input: { accountId: string; bookingId: string; amountMinor: number; idempotencyKey: string }) {
+    const payout = await this.call<{ id: string }>(
+      "POST",
+      "/payouts",
+      {
+        amount: input.amountMinor,
+        currency: "gbp",
+        description: `GLAMNET booking ${input.bookingId}`,
+        metadata: { bookingId: input.bookingId },
+      },
+      input.idempotencyKey,
+      input.accountId,
+    );
+    return { payoutId: payout.id };
   }
 
   async createCheckout(input: CheckoutRequest) {
@@ -863,6 +1001,23 @@ class SimulatedGateway implements PaymentGateway {
 
   async createConnectedAccount(input: { providerId: string }) {
     return `sim_acct_${input.providerId}`;
+  }
+
+  async applyPayoutControls(): Promise<PayoutControls> {
+    return { manualPayouts: true, debitNegativeBalances: true, lossesOnPlatform: true };
+  }
+
+  async vendorAccountState(): Promise<VendorAccountState> {
+    return { availableMinor: 0, pendingMinor: 0, payoutsEnabled: true, underReview: false, paysToCard: false };
+  }
+
+  async transferNet() {
+    // No money moved, so none waits to be paid out.
+    return 0;
+  }
+
+  async createVendorPayout(input: { bookingId: string }) {
+    return { payoutId: `sim_po_${input.bookingId}` };
   }
 
   async createOnboardingLink(input: { returnUrl: string }) {

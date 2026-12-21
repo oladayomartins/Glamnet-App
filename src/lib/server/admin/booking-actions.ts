@@ -2,8 +2,9 @@ import { z } from "zod";
 import { prisma } from "../prisma";
 import { paymentGateway, PaymentError } from "../payments";
 import { deliverBookingNotice, formatAppointment } from "../notifications";
-import { disputedAmountsOf, voucherShareOfRefund } from "@/lib/domain/payment-rules";
+import { disputedAmountsOf, vendorShareOfRefund, voucherShareOfRefund } from "@/lib/domain/payment-rules";
 import { keepVoucherValue, voucherAppliedToBooking } from "../gift-vouchers";
+import { payOutBookingNow } from "../vendor-payouts";
 import { formatMoney } from "@/lib/domain/pricing";
 import { AdminError, audit } from "./core";
 import { CALENDAR_HOLDING_STATUSES } from "../schedules";
@@ -26,7 +27,6 @@ const firstName = (name: string) => name.split(/\s+/)[0] || name;
 
 export const refundInput = z.object({
   refundMinor: z.number().int().min(1).max(10_000_000),
-  clawbackMinor: z.number().int().min(0).max(10_000_000).default(0),
   note: z.string().trim().min(5, "Say briefly why — the customer is told.").max(1_000),
 });
 
@@ -71,8 +71,11 @@ export function refundability(booking: {
 /**
  * A goodwill or correction refund on a booking that has been paid for.
  *
- * Optionally recovers part of it from the vendor by reversing their
- * transfer; whatever isn't recovered GLAMNET absorbs. One refund per
+ * Takes the vendor's share of it back by reversing their transfer: the same
+ * share of their payout as the share of the charge refunded
+ * (vendorShareOfRefund), so GLAMNET refunds its own cut. If their money has
+ * already gone to their bank, their Stripe balance goes negative and Stripe
+ * debits their bank (lib/server/vendor-payouts.ts). One refund per
  * booking: Stripe's idempotency key is the booking, so a second would be
  * refused, and a booking that needs more goes through a dispute.
  */
@@ -92,15 +95,9 @@ export async function refundBooking(actorEmail: string, bookingId: string, raw: 
   if (input.refundMinor > terms.chargeMinor) {
     throw new AdminError(`At most ${formatMoney(terms.chargeMinor)} was charged.`, 422);
   }
-  if (input.clawbackMinor > 0 && !terms.canRecover) {
-    throw new AdminError("There's no transfer to the vendor on record to recover from.", 422);
-  }
-  if (input.clawbackMinor > Math.min(input.refundMinor, terms.payoutMinor)) {
-    throw new AdminError(
-      `Recover at most ${formatMoney(Math.min(input.refundMinor, terms.payoutMinor))}: no more than the refund or the vendor's payout.`,
-      422,
-    );
-  }
+  const clawbackMinor = terms.canRecover
+    ? vendorShareOfRefund({ refundMinor: input.refundMinor, chargeMinor: terms.chargeMinor, payoutMinor: terms.payoutMinor })
+    : 0;
 
   const { chargeMinor } = terms;
   const paid = booking;
@@ -128,11 +125,11 @@ export async function refundBooking(actorEmail: string, bookingId: string, raw: 
       ({ refundId } = await gateway.refund({ bookingId, paymentIntentId: booking.paymentIntentId, amountMinor: cardRefundMinor }));
     }
     // A held payout isn't reversed: the clawback is just never paid out.
-    if (input.clawbackMinor > 0 && !booking.payoutHeld) {
+    if (clawbackMinor > 0 && !booking.payoutHeld) {
       ({ reversalId } = await gateway.reverseTransfer({
         bookingId,
         transferId: booking.transferId,
-        amountMinor: input.clawbackMinor,
+        amountMinor: clawbackMinor,
       }));
     }
   } catch (error) {
@@ -155,7 +152,7 @@ export async function refundBooking(actorEmail: string, bookingId: string, raw: 
     }
     throw error;
   }
-  await record(input.clawbackMinor);
+  await record(clawbackMinor);
 
   async function record(recoveredMinor: number) {
     const full = input.refundMinor >= chargeMinor;
@@ -458,4 +455,30 @@ export async function reassignBooking(actorEmail: string, bookingId: string, raw
   ]);
 
   return prisma.booking.findUniqueOrThrow({ where: { id: bookingId } });
+}
+
+// --- Paying out without the checks ------------------------------------------
+
+export const payoutOverrideInput = z.object({
+  note: z.string().trim().min(10, "Say why this payout can't wait for the usual checks.").max(1_000),
+});
+
+/**
+ * A staff override: pay out what a booking owes its vendor now, skipping the
+ * pre-payout checks (lib/server/vendor-payouts.ts). Who approved it and why
+ * are kept on the payout, in the booking's history and in the audit log. It
+ * still pays only what hasn't been paid, and Stripe still has to accept it.
+ */
+export async function overrideVendorPayout(actorEmail: string, bookingId: string, raw: unknown) {
+  const input = payoutOverrideInput.parse(raw);
+  const outcome = await payOutBookingNow(bookingId, { actorEmail, note: input.note });
+  if (outcome.kind === "held" || outcome.kind === "failed") throw new AdminError(outcome.reason, 409);
+  if (outcome.kind !== "paid") throw new AdminError("There's nothing left to pay out on this booking.", 409);
+  await audit(
+    actorEmail,
+    "booking.payout_override",
+    { type: "Booking", id: bookingId },
+    `${formatMoney(outcome.amountMinor)} paid out without the usual checks — ${input.note}`,
+  );
+  return outcome;
 }

@@ -5,6 +5,7 @@ import { runPaymentSweep } from "@/lib/server/payment-flow";
 import { sendCancellationReminders } from "@/lib/server/cancellations";
 import { retryHeldPayouts } from "@/lib/server/held-payouts";
 import { sendSetupReminders } from "@/lib/server/setup-reminders";
+import { payOutDueBookings } from "@/lib/server/vendor-payouts";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,9 @@ export const dynamic = "force-dynamic";
  *   - remind customers the day before free cancellation ends;
  *   - retry payouts still held for listed vendors (a refused transfer, a
  *     dispute since ruled, or a bank that started working unnoticed);
- *   - remind vendors who aren't fully set up of their setup percentage and what's left.
+ *   - remind vendors who aren't fully set up of their setup percentage and what's left;
+ *   - pay out to vendors' banks the bookings whose refund window has closed
+ *     and that pass the pre-payout checks (lib/server/vendor-payouts.ts).
  *
  * Automatic releases and closing dispute windows run hourly instead, from
  * /api/cron/releases, so a vendor is paid within the hour the 24 hours end.
@@ -40,8 +43,9 @@ export async function GET(request: Request) {
     const reminders = await sendCancellationReminders();
     const heldPayouts = await retryHeldPayouts();
     const setupReminders = await sendSetupReminders();
-    logCronRun("settlements", startedAt, { payments, reminders, heldPayouts, setupReminders });
-    return NextResponse.json({ payments, reminders, heldPayouts, setupReminders });
+    const vendorPayouts = await payOutDueBookings();
+    logCronRun("settlements", startedAt, { payments, reminders, heldPayouts, setupReminders, vendorPayouts });
+    return NextResponse.json({ payments, reminders, heldPayouts, setupReminders, vendorPayouts });
   } catch (error) {
     console.error(`[cron settlements] failed after ${Date.now() - startedAt}ms`, error);
     return errorResponse(error);
