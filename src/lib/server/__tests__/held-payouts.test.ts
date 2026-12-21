@@ -4,6 +4,7 @@ const db = vi.hoisted(() => ({
   provider: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
   booking: { findMany: vi.fn(), updateMany: vi.fn() },
   bookingStatusEvent: { create: vi.fn() },
+  voucherRedemption: { findUnique: vi.fn() },
 }));
 
 vi.mock("@/lib/server/prisma", () => ({ prisma: db }));
@@ -70,6 +71,49 @@ describe("releaseHeldPayouts", () => {
     expect(db.booking.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { providerId: "p1", payoutHeld: true, NOT: { settlementStatus: "DISPUTED" } } }),
     );
+    expect(db.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: "b1", payoutHeld: true },
+      data: { payoutHeld: false, transferId: "sim_tr_b1" },
+    });
+  });
+});
+
+describe("releaseHeldPayouts on a booking a gift voucher paid for", () => {
+  const voucherOn = (amountMinor: number) => ({ id: "r1", voucherId: "v1", amountMinor, returnedMinor: 0, reversedAt: null });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    db.booking.updateMany.mockResolvedValue({ count: 1 });
+    db.provider.findUnique.mockResolvedValue({ isVerified: true, stripeAccountId: "", payoutsEnabled: false });
+  });
+
+  it("pays a fully voucher-paid booking from the balance, rather than marking it paid with no transfer", async () => {
+    db.booking.findMany.mockResolvedValue([{ ...amounts, id: "b1", status: "PAYMENT_RELEASED", paymentIntentId: "" }]);
+    db.voucherRedemption.findUnique.mockResolvedValue(voucherOn(6_000));
+
+    await expect(releaseHeldPayouts("p1")).resolves.toEqual({ released: 1, totalMinor: 5_000, failed: 0 });
+    expect(db.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: "b1", payoutHeld: true },
+      data: { payoutHeld: false, transferId: "sim_tr_voucher_b1" },
+    });
+  });
+
+  it("pays a partly voucher-paid booking from the balance, not tied to the smaller card charge", async () => {
+    db.booking.findMany.mockResolvedValue([{ ...amounts, id: "b1", status: "PAYMENT_RELEASED", paymentIntentId: "pi_1" }]);
+    db.voucherRedemption.findUnique.mockResolvedValue(voucherOn(4_000));
+
+    await releaseHeldPayouts("p1");
+    expect(db.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: "b1", payoutHeld: true },
+      data: { payoutHeld: false, transferId: "sim_tr_voucher_b1" },
+    });
+  });
+
+  it("still ties a card-only booking's payout to its charge", async () => {
+    db.booking.findMany.mockResolvedValue([{ ...amounts, id: "b1", status: "PAYMENT_RELEASED", paymentIntentId: "pi_1" }]);
+    db.voucherRedemption.findUnique.mockResolvedValue(null);
+
+    await releaseHeldPayouts("p1");
     expect(db.booking.updateMany).toHaveBeenCalledWith({
       where: { id: "b1", payoutHeld: true },
       data: { payoutHeld: false, transferId: "sim_tr_b1" },

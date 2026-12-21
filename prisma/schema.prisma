@@ -1171,6 +1171,10 @@ model VoucherRedemption {
   bookingId String      @unique
   /// Taken off the voucher. Always positive.
   amountMinor Int
+  /// Put back on the voucher since, while the booking kept the rest: the
+  /// unused part after a cancellation fee, or a partial refund. What the
+  /// booking still holds of the voucher is amountMinor - returnedMinor.
+  returnedMinor Int @default(0)
   /// Set when the booking was cancelled or refunded and the value put back,
   /// so the row stays as a record rather than being deleted.
   reversedAt DateTime?

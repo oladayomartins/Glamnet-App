@@ -88,21 +88,75 @@ export function chargeMinorOf(booking: {
 }
 
 /**
+ * Split an amount the customer owes between their card and their gift
+ * voucher: the card first, then the voucher, never more than the two hold
+ * between them. Whatever of the voucher isn't needed goes back on it.
+ *
+ * Card first because the voucher is the customer's own stored value: a fee
+ * the card can pay should not eat into a voucher they can spend elsewhere.
+ */
+export function splitCardFirst(input: {
+  amountMinor: number;
+  /** What the card is (or would be) held for. */
+  cardMinor: number;
+  /** What the voucher paid towards the booking. */
+  voucherMinor: number;
+}): { fromCardMinor: number; fromVoucherMinor: number; voucherReturnedMinor: number } {
+  const card = Math.max(0, Math.round(input.cardMinor));
+  const voucher = Math.max(0, Math.round(input.voucherMinor));
+  const amount = Math.max(0, Math.min(Math.round(input.amountMinor), card + voucher));
+  const fromCardMinor = Math.min(amount, card);
+  const fromVoucherMinor = amount - fromCardMinor;
+  return { fromCardMinor, fromVoucherMinor, voucherReturnedMinor: voucher - fromVoucherMinor };
+}
+
+/**
+ * How much of a refund goes back on the gift voucher rather than the card:
+ * the voucher's share of what was paid, so a half refund gives back half of
+ * each. Rounded to the penny, and never more than either side holds.
+ */
+export function voucherShareOfRefund(input: {
+  refundMinor: number;
+  /** The whole amount paid, card and voucher together. */
+  chargeMinor: number;
+  /** The part of chargeMinor the voucher paid. */
+  voucherMinor: number;
+}): number {
+  const charge = Math.max(0, input.chargeMinor);
+  const voucher = Math.min(Math.max(0, input.voucherMinor), charge);
+  const refund = Math.min(Math.max(0, input.refundMinor), charge);
+  if (charge === 0 || voucher === 0) return 0;
+  const proportional = Math.round((refund * voucher) / charge);
+  // The card can't give back more than it paid, so any rounding spill lands
+  // on the voucher; and the voucher can't give back more than it paid either.
+  return Math.min(voucher, Math.max(refund - (charge - voucher), proportional));
+}
+
+/**
  * What a dispute is about: the whole booking, or — on a booking that was
  * cancelled late or missed — just the fee that was taken for it.
+ *
+ * `voucherMinor` is what a gift voucher still pays towards it (see
+ * voucherAppliedToBooking): after a fee, that is the fee's voucher part. The
+ * charge is always the whole amount, card and voucher together; `cardMinor`
+ * and `voucherMinor` say how it was paid.
  */
-export function disputedAmountsOf(booking: {
-  totalInvoicePriceMinor: number;
-  tipMinor: number;
-  discountMinor: number;
-  providerPayoutMinor: number;
-  cancellationFeeMinor: number;
-  cancellationFeePayoutMinor: number;
-}): { chargeMinor: number; payoutMinor: number; feeOnly: boolean } {
-  if (booking.cancellationFeeMinor > 0) {
-    return { chargeMinor: booking.cancellationFeeMinor, payoutMinor: booking.cancellationFeePayoutMinor, feeOnly: true };
-  }
-  return { chargeMinor: chargeMinorOf(booking), payoutMinor: booking.providerPayoutMinor, feeOnly: false };
+export function disputedAmountsOf(
+  booking: {
+    totalInvoicePriceMinor: number;
+    tipMinor: number;
+    discountMinor: number;
+    providerPayoutMinor: number;
+    cancellationFeeMinor: number;
+    cancellationFeePayoutMinor: number;
+  },
+  voucherMinor = 0,
+): { chargeMinor: number; payoutMinor: number; feeOnly: boolean; cardMinor: number; voucherMinor: number } {
+  const feeOnly = booking.cancellationFeeMinor > 0;
+  const chargeMinor = feeOnly ? booking.cancellationFeeMinor : chargeMinorOf(booking);
+  const payoutMinor = feeOnly ? booking.cancellationFeePayoutMinor : booking.providerPayoutMinor;
+  const voucher = Math.min(Math.max(0, voucherMinor), chargeMinor);
+  return { chargeMinor, payoutMinor, feeOnly, cardMinor: chargeMinor - voucher, voucherMinor: voucher };
 }
 
 /**
@@ -130,6 +184,12 @@ export interface DisputePlan extends DisputeRuling {
   stage: DisputeStage;
   /** HELD only: what is captured from the hold (0 = release it entirely). */
   captureMinor: number;
+  /** The part of the refund that goes back to the card. */
+  cardRefundMinor: number;
+  /** The part of the refund that goes back on the gift voucher. */
+  voucherRefundMinor: number;
+  /** What the voucher still pays towards the booking afterwards. */
+  voucherKeptMinor: number;
   /** What the vendor ends up with. */
   vendorPayMinor: number;
   /** What GLAMNET absorbs: refunded to the customer but not recovered. */
@@ -147,11 +207,16 @@ export class DisputeRulingError extends Error {}
  */
 export function planDisputeRuling(input: {
   stage: DisputeStage;
+  /** The whole amount paid: card and voucher together. */
   chargeMinor: number;
   payoutMinor: number;
+  /** The part of chargeMinor a gift voucher paid. */
+  voucherMinor?: number;
   ruling: DisputeRuling;
 }): DisputePlan {
   const { stage, chargeMinor, payoutMinor } = input;
+  const voucherMinor = Math.min(Math.max(0, input.voucherMinor ?? 0), chargeMinor);
+  const cardMinor = chargeMinor - voucherMinor;
   const refundMinor = Math.round(input.ruling.refundMinor);
   const clawbackMinor = Math.round(input.ruling.clawbackMinor);
 
@@ -168,11 +233,19 @@ export function planDisputeRuling(input: {
     throw new DisputeRulingError("There's no card payment on this booking to refund.");
   }
 
+  // A refund goes back the way it was paid, in proportion: so much to the
+  // card, so much back on the gift voucher.
+  const voucherRefundMinor = voucherShareOfRefund({ refundMinor, chargeMinor, voucherMinor });
+  const cardRefundMinor = refundMinor - voucherRefundMinor;
+  const voucherKeptMinor = voucherMinor - voucherRefundMinor;
+
   const vendorPayMinor = payoutMinor - clawbackMinor;
-  const captureMinor = stage === "HELD" ? chargeMinor - refundMinor : 0;
-  // Before release the vendor is paid out of what is captured, so they can't
-  // be paid more than the customer is charged.
-  if (stage === "HELD" && vendorPayMinor > captureMinor) {
+  // Before release only the card is held, so only the card's part is
+  // captured; the voucher's part is already in GLAMNET's balance.
+  const captureMinor = stage === "HELD" ? cardMinor - cardRefundMinor : 0;
+  // The vendor can't be paid more than the customer ends up paying, card and
+  // voucher together.
+  if (stage === "HELD" && vendorPayMinor > captureMinor + voucherKeptMinor) {
     throw new DisputeRulingError(
       "The vendor would be paid more than the customer is charged. Recover more from the vendor, or refund less.",
     );
@@ -181,7 +254,7 @@ export function planDisputeRuling(input: {
   const fullyRefunded = refundMinor === chargeMinor && chargeMinor > 0;
   const paymentStatus =
     stage === "HELD"
-      ? captureMinor === 0
+      ? captureMinor === 0 && voucherKeptMinor === 0
         ? "VOIDED"
         : "ESCROW_RELEASED"
       : stage === "RELEASED"
@@ -197,6 +270,9 @@ export function planDisputeRuling(input: {
     refundMinor,
     clawbackMinor,
     captureMinor,
+    cardRefundMinor,
+    voucherRefundMinor,
+    voucherKeptMinor,
     vendorPayMinor,
     platformCostMinor: Math.max(0, refundMinor - clawbackMinor),
     paymentStatus,

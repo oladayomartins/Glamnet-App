@@ -9,6 +9,7 @@ import { hasPriorBooking } from "./escrow";
 import { evaluatePromoCode, type PromoResult } from "./promos";
 import { lookupOutcode } from "./geo";
 import { paymentGateway } from "./payments";
+import { reverseVoucherClaim } from "./gift-vouchers";
 import {
   addDays,
   addMinutes,
@@ -343,6 +344,13 @@ export async function releaseAbandonedCheckouts(providerId: string, now = new Da
         .catch((error) => console.error("[storefront] could not cancel abandoned checkout", booking.id, error)),
     ),
   );
+  // A voucher put towards a checkout that was then left goes back on the
+  // voucher: nothing was taken. Idempotent, so a repeat returns it once.
+  for (const bookingId of expired) {
+    await reverseVoucherClaim(bookingId, now).catch((error) =>
+      console.error("[storefront] could not return the gift voucher", bookingId, error),
+    );
+  }
 }
 
 async function loadMenuFor(providerId: string, serviceIds: string[]) {

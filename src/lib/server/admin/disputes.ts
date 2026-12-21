@@ -13,6 +13,7 @@ import {
 } from "@/lib/domain/payment-rules";
 import { formatMoney } from "@/lib/domain/pricing";
 import { notifyIfRepeatWithholder } from "../pin-withholding";
+import { keepVoucherValue, voucherAppliedToBooking } from "../gift-vouchers";
 import { AdminError, audit } from "./core";
 
 /**
@@ -27,6 +28,12 @@ import { AdminError, audit } from "./core";
  *                                      the rest of the hold go;
  *   after release                    → refund the customer, and reverse part
  *                                      of the vendor's transfer.
+ *
+ * A booking a gift voucher paid for in part or whole is refunded the way it
+ * was paid, in proportion: the card's share to the card, the voucher's share
+ * back on the voucher. Only the card is ever held, so only its part is
+ * captured, and the vendor's pay then goes out of GLAMNET's balance (as at
+ * release, see moveReleasedMoney in escrow.ts).
  *
  * GLAMNET absorbs any refund it doesn't recover from the vendor. Money moves
  * first and the record after, so a booking never says "refunded" for a refund
@@ -43,8 +50,11 @@ export const rulingInput = z.object({
 export async function disputeFacts(bookingId: string) {
   const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
   if (!booking) throw new AdminError("Booking not found.", 404, "NOT_FOUND");
-  const { chargeMinor, payoutMinor, feeOnly } = disputedAmountsOf(booking);
-  return { stage: disputeStageOf(booking.paymentStatus), chargeMinor, payoutMinor, feeOnly };
+  const { chargeMinor, payoutMinor, feeOnly, voucherMinor } = disputedAmountsOf(
+    booking,
+    await voucherAppliedToBooking(booking.id),
+  );
+  return { stage: disputeStageOf(booking.paymentStatus), chargeMinor, payoutMinor, feeOnly, voucherMinor };
 }
 
 export async function resolveDispute(actorEmail: string, bookingId: string, raw: unknown) {
@@ -63,13 +73,15 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
 
   // On a cancelled or missed booking the dispute is about the fee alone, and
   // the booking stays cancelled or missed whatever the ruling.
-  const amounts = disputedAmountsOf(booking);
+  const amounts = disputedAmountsOf(booking, await voucherAppliedToBooking(booking.id));
+  const voucherFunded = amounts.voucherMinor > 0;
   let plan: DisputePlan;
   try {
     plan = planDisputeRuling({
       stage: disputeStageOf(booking.paymentStatus),
       chargeMinor: amounts.chargeMinor,
       payoutMinor: amounts.payoutMinor,
+      voucherMinor: amounts.voucherMinor,
       ruling: { refundMinor: input.refundMinor, clawbackMinor: input.clawbackMinor },
     });
   } catch (error) {
@@ -85,7 +97,7 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
   // and the booking still saying DISPUTED.
   // Stripe allows one refund per booking here (its idempotency key is the
   // booking), so one already given from the booking page can't be topped up.
-  if (plan.stage === "RELEASED" && plan.refundMinor > 0 && booking.refundedMinor > 0) {
+  if (plan.stage === "RELEASED" && plan.cardRefundMinor > 0 && booking.refundedMinor > 0) {
     throw new AdminError(
       `${formatMoney(booking.refundedMinor)} has already been refunded on this booking. Rule with no further refund, or refund the rest in the Stripe dashboard.`,
     );
@@ -118,25 +130,42 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
         paymentIntentId = (await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } })).paymentIntentId;
       }
 
+      const destinationAccountId = booking.provider?.stripeAccountId || `sim_acct_${booking.providerId}`;
+      const vendorPayNow = holdVendorPay ? 0 : plan.vendorPayMinor;
       if (plan.captureMinor === 0) {
         if (paymentIntentId) await gateway.void(paymentIntentId);
       } else {
         const { transferId } = await gateway.captureAndTransfer({
           bookingId: booking.id,
           paymentIntentId,
-          destinationAccountId: booking.provider?.stripeAccountId || `sim_acct_${booking.providerId}`,
-          payoutMinor: holdVendorPay ? 0 : plan.vendorPayMinor,
+          destinationAccountId,
+          // With a voucher in it, the card pays nobody directly: see below.
+          payoutMinor: voucherFunded ? 0 : vendorPayNow,
           captureMinor: plan.captureMinor,
         });
         money.transferId = transferId;
         money.captured = true;
       }
+      // A voucher paid some of it: the vendor is paid from the balance,
+      // where the voucher money sits. A transfer tied to the card's charge
+      // may not exceed it — and on a voucher-only booking there's no charge.
+      if (voucherFunded && plan.vendorPayMinor > 0) {
+        const { transferId } = await gateway.transferFromBalance({
+          bookingId: booking.id,
+          destinationAccountId,
+          amountMinor: vendorPayNow,
+        });
+        money.transferId = transferId;
+        money.captured = true;
+      }
     } else if (plan.stage === "RELEASED") {
-      if (plan.refundMinor > 0) {
+      // Only the card's share goes back through Stripe; the voucher's share
+      // goes back on the voucher, after the money has moved.
+      if (plan.cardRefundMinor > 0) {
         ({ refundId: money.refundId } = await gateway.refund({
           bookingId: booking.id,
           paymentIntentId: booking.paymentIntentId,
-          amountMinor: plan.refundMinor,
+          amountMinor: plan.cardRefundMinor,
         }));
       }
       // On a held payout the clawback is simply not paid out later.
@@ -160,6 +189,9 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
   }
 
   const now = new Date();
+  // The voucher keeps what it still pays towards; the refunded share goes
+  // back on it. A full refund returns it all. Idempotent.
+  if (voucherFunded) await keepVoucherValue(booking.id, plan.voucherKeptMinor, now);
   const summary = rulingSummary(plan);
   const updated = await prisma.$transaction(async (tx) => {
     const claimed = await tx.booking.updateMany({
@@ -234,7 +266,9 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
     heading: "Dispute resolved",
     lead:
       plan.refundMinor > 0
-        ? `We've reviewed your booking. ${formatMoney(plan.refundMinor)} ${plan.stage === "RELEASED" ? "is being refunded to your card — banks usually take 5–10 working days" : "has been taken off what you're charged"}.`
+        ? `We've reviewed your booking. ${formatMoney(plan.refundMinor)} ${plan.stage === "RELEASED" ? "is being refunded to your card — banks usually take 5–10 working days" : "has been taken off what you're charged"}.${
+            plan.voucherRefundMinor > 0 ? ` ${formatMoney(plan.voucherRefundMinor)} of it goes back on your gift voucher.` : ""
+          }`
         : "We've reviewed your booking and the photos from the appointment, and no refund was due this time.",
     facts: [["Our note", input.note]],
     cta: "View booking",
@@ -269,6 +303,7 @@ function rulingSummary(plan: DisputePlan): string {
     plan.refundMinor > 0 ? `customer refunded ${formatMoney(plan.refundMinor)}` : "no refund",
     plan.clawbackMinor > 0 ? `${formatMoney(plan.clawbackMinor)} recovered from vendor` : "vendor payout unchanged",
   ];
+  if (plan.voucherRefundMinor > 0) parts.push(`${formatMoney(plan.voucherRefundMinor)} of it back on the gift voucher`);
   if (plan.platformCostMinor > 0) parts.push(`GLAMNET absorbs ${formatMoney(plan.platformCostMinor)}`);
   return parts.join("; ");
 }
