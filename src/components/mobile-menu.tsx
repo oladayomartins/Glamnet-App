@@ -53,12 +53,12 @@ export function MobileMenu({
             type="button"
             aria-label="Close menu"
             onClick={close}
-            className="fixed inset-0 top-[var(--glam-header-h,4.25rem)] z-30 bg-obsidian/50 backdrop-blur-[2px]"
+            className="fixed inset-0 top-[var(--glam-header-h,4.0625rem)] z-30 bg-obsidian/50 backdrop-blur-[2px]"
           />
           <nav
             id="mobile-menu"
             aria-label="Menu"
-            className="rise-in fixed inset-x-0 top-[var(--glam-header-h,4.25rem)] z-40 max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-b border-line bg-surface px-4 pb-6 pt-2 shadow-raised"
+            className="rise-in fixed inset-x-0 top-[var(--glam-header-h,4.0625rem)] z-40 max-h-[calc(100dvh-4.0625rem)] overflow-y-auto border-b border-line bg-surface px-4 pb-6 pt-2 shadow-raised"
           >
             <ul className="divide-y divide-line">
               {links.map((link) => (

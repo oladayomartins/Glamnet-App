@@ -38,7 +38,7 @@ export function GlamImage({
     return (
       <div
         aria-hidden
-        className={`bg-metal ${className}`}
+        className={`bg-placeholder ${className}`}
         style={{ aspectRatio: `${width} / ${height}` }}
       />
     );

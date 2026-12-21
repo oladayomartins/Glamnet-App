@@ -125,13 +125,13 @@ export async function DirectoryView({
               aria-current={active ? "page" : undefined}
               className={`rounded-glam border p-4 transition duration-[180ms] ease-glam ${
                 active
-                  ? "border-accent-500 bg-accent-500 text-metal-ink"
+                  ? "border-cta bg-cta text-on-cta"
                   : "border-line bg-surface text-ink hover:border-accent-500"
               }`}
             >
               <span aria-hidden className="text-2xl">{tile.emoji}</span>
               <span className="mt-2 block font-display text-[15px] font-bold leading-tight">{tile.name}</span>
-              <span className={`mt-1 block text-xs ${active ? "text-metal-ink/80" : "text-ink-muted"}`}>
+              <span className={`mt-1 block text-xs ${active ? "text-on-cta/80" : "text-ink-muted"}`}>
                 {tile.blurb}
               </span>
             </Link>
@@ -163,7 +163,7 @@ export async function DirectoryView({
               aria-current={active ? "page" : undefined}
               className={`tap-44 inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-medium transition duration-[180ms] ease-glam ${
                 active
-                  ? "border-accent-500 bg-accent-500 text-metal-ink"
+                  ? "border-cta bg-cta text-on-cta"
                   : "border-line bg-surface text-ink-muted hover:border-accent-500 hover:text-ink"
               }`}
             >

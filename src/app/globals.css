@@ -37,16 +37,27 @@
  * the inherited dark one regardless of specificity.
  */
 .on-light {
-  /* --- Brand: metallic rose gold ------------------------------------- */
-  --glam-rose-50: oklch(0.955 0.025 40);
-  --glam-rose-100: oklch(0.92 0.04 38);
-  --glam-rose-200: oklch(0.86 0.055 36);
-  --glam-rose-400: oklch(0.68 0.09 32);
-  --glam-rose-600: oklch(0.55 0.1 28);
-  --glam-rose-700: oklch(0.42 0.08 32);
-  --glam-rose-900: oklch(0.3 0.06 32);
+  /* --- Brand scale: monochrome --------------------------------------
+     The product chrome is black and white — bold, quiet, out of the way of
+     the photography. The `brand-*` names are kept so every screen picks the
+     new scale up from here; the gold lives on in the accent below. */
+  --glam-rose-50: #f3f3f3;
+  --glam-rose-100: #e8e8e8;
+  --glam-rose-200: #d6d6d6;
+  --glam-rose-400: #8f8f8f;
+  --glam-rose-600: #333333;
+  --glam-rose-700: #000000;
+  --glam-rose-900: #000000;
   /* Foreground for solid brand fills. */
-  --glam-on-brand: oklch(0.99 0.005 90);
+  --glam-on-brand: #ffffff;
+
+  /* --- Primary action ----------------------------------------------------
+     One solid fill for the thing to do next: black on white, white on
+     black. It replaces the metal sheen on every button and link that is
+     filled with it (see `.bg-metal` below). */
+  --glam-cta: #000000;
+  --glam-cta-hover: #262626;
+  --glam-on-cta: #ffffff;
 
   /* --- Accent: champagne --------------------------------------------- */
   --glam-champagne-100: oklch(0.965 0.03 88);
@@ -68,16 +79,17 @@
   --glam-metal-ink: #121212;
 
   /* --- Surfaces --------------------------------------------------------
-     In light mode elevation is carried by shadow first, surface second. */
-  --glam-canvas: oklch(0.985 0.004 90);
-  --glam-surface: oklch(1 0 0);
-  --glam-surface-sunken: oklch(0.968 0.005 85);
-  --glam-border: oklch(0.905 0.006 85);
+     Pure white canvas, a single grey for wells and fields, hairline borders.
+     Elevation is mostly the border; shadow only for things that float. */
+  --glam-canvas: #ffffff;
+  --glam-surface: #ffffff;
+  --glam-surface-sunken: #f3f3f3;
+  --glam-border: #e5e5e5;
 
   /* --- Text ------------------------------------------------------------
-     Never rose gold, never champagne: body copy must clear 4.5:1. [§03] */
-  --glam-ink: oklch(0.21 0.012 285);
-  --glam-ink-muted: oklch(0.45 0.01 285);
+     Never champagne: body copy must clear 4.5:1. [§03] */
+  --glam-ink: #000000;
+  --glam-ink-muted: #5e5e5e;
 
   /* --- Status ----------------------------------------------------------
      `-ink` variants are for text on the matching `-soft` tint; the base
@@ -95,14 +107,14 @@
   --glam-warning: oklch(0.52 0.11 70);
 
   /* --- Shape & elevation -----------------------------------------------
-     6 inputs · 12 tiles & slots · 18 cards & sheets · pill for every button
+     8 inputs · 10 tiles & slots · 14 cards & sheets · pill for every button
      and tag. [§04] */
-  --glam-radius: 18px;
-  --glam-radius-sm: 12px;
-  --glam-radius-lg: 22px;
-  --glam-radius-input: 6px;
-  --glam-shadow-card: 0 6px 20px oklch(0.2 0.01 285 / 0.08);
-  --glam-shadow-raised: 0 18px 46px oklch(0.2 0.01 285 / 0.1);
+  --glam-radius: 14px;
+  --glam-radius-sm: 10px;
+  --glam-radius-lg: 20px;
+  --glam-radius-input: 8px;
+  --glam-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
+  --glam-shadow-raised: 0 12px 32px rgb(0 0 0 / 0.12);
 
   /* --- Fixed dark ------------------------------------------------------
      Obsidian and its foreground, deliberately NOT redefined for dark mode.
@@ -111,13 +123,7 @@
      token that flipped underneath them would invert light text onto a light
      ground. Everything else keeps using the pairs that do flip. */
   /* Obsidian Black #121212 — the platform canvas (Directory §1). */
-  --glam-obsidian: #121212;
-  /*
-   * Sampled from the hero artwork's own negative space, so the band can run
-   * past the edges of the photograph without a seam. A palette entry would be
-   * close but not equal, and the join is exactly where that shows.
-   */
-  --glam-hero-ground: #f4e3d4;
+  --glam-obsidian: #000000;
   --glam-on-obsidian: oklch(0.96 0.008 80);
   --glam-on-obsidian-muted: oklch(0.74 0.01 80);
 
@@ -153,111 +159,44 @@
   --glam-page-max: 64rem;
 }
 
-/* --- Hero copy column ----------------------------------------------------
-   The width of the copy and the booking bar in the hero band.
-
-   A token rather than three Tailwind variants on one element. `lg:` and an
-   arbitrary `min-[1400px]:` have equal specificity, and Tailwind emits the
-   arbitrary one FIRST — checked by byte offset in the compiled stylesheet —
-   so `lg:max-w-[31rem]` won at 1440px and the bar's button spilled out of a
-   bar narrower than it was meant to be. Declaring the two media queries here,
-   in this order, settles it: the widths are read in the order written.
-
-   32rem between 1024 and 1400 keeps the copy clear of the photograph's own
-   column; 38rem from 1400 is the full-bleed arrangement, where the bar has
-   the cream half of the band to sit in. */
-:root {
-  --glam-hero-col: 34rem;
-}
-
-@media (min-width: 1024px) {
-  :root {
-    --glam-hero-col: 32rem;
-  }
-}
-
-@media (min-width: 1400px) {
-  :root {
-    --glam-hero-col: 38rem;
-  }
-}
-
-/* --- Hero photograph -----------------------------------------------------
-   Two arrangements, switched at the same 1400px the copy column uses.
-
-   In Tailwind because the breakpoints sort themselves; in plain CSS because
-   they do not. `lg:` and a 1400px variant have equal specificity and Tailwind
-   emitted the 1400px one FIRST — so at 1440 the `lg:` rules won and the band
-   quietly stayed in its column arrangement while every class on the element
-   said otherwise. Registering a named breakpoint did not change the order.
-   Here the order is the order written, and it is checked by reading the
-   image's computed box rather than trusting the classes.
-
-   Below 1400 the picture takes a column on the right, which is the only way
-   to keep the copy on cream when the crop zooms. From 1400 it runs the whole
-   band, with a wash of the band's own ground colour holding the left. */
-.hero-picture {
-  position: absolute;
-  inset-block: 0;
-  right: 0;
-  width: 46%;
-}
-
-.hero-picture img {
-  object-position: 60% center;
-}
-
-.hero-fade-wash {
-  display: none;
-}
-
-@media (min-width: 1400px) {
-  .hero-picture {
-    inset-inline: 0;
-    width: auto;
-  }
-
-  .hero-picture img {
-    object-position: 72% center;
-  }
-
-  .hero-fade-edge {
-    display: none;
-  }
-
-  .hero-fade-wash {
-    display: block;
-  }
-}
-
-[data-theme="dark"] {
-  /* Rose inverts to light-on-dark. Anything sitting *on* a brand fill must
+[data-theme="dark"],
+/*
+ * A region that is dark in BOTH themes — the site header is a black bar
+ * whatever the page beneath it is doing. Same trick as `.on-light`: it
+ * redeclares the dark palette, so everything inside renders its dark self.
+ */
+.on-dark {
+  /* The monochrome scale inverts. Anything sitting *on* a brand fill must
      therefore flip too — that is what --glam-on-brand is for. */
-  --glam-rose-50: oklch(0.28 0.035 40);
-  --glam-rose-100: oklch(0.33 0.045 40);
-  --glam-rose-200: oklch(0.4 0.055 38);
-  --glam-rose-400: oklch(0.58 0.07 36);
-  --glam-rose-600: oklch(0.72 0.075 34);
-  --glam-rose-700: oklch(0.8 0.075 34);
-  --glam-rose-900: oklch(0.88 0.065 36);
-  --glam-on-brand: oklch(0.18 0.015 40);
+  --glam-rose-50: #1f1f1f;
+  --glam-rose-100: #2a2a2a;
+  --glam-rose-200: #3a3a3a;
+  --glam-rose-400: #8a8a8a;
+  --glam-rose-600: #d4d4d4;
+  --glam-rose-700: #ffffff;
+  --glam-rose-900: #ffffff;
+  --glam-on-brand: #000000;
 
-  --glam-champagne-100: #3a3120;
+  --glam-cta: #ffffff;
+  --glam-cta-hover: #e2e2e2;
+  --glam-on-cta: #000000;
+
+  --glam-champagne-100: #2e2719;
   --glam-champagne-300: #8a7340;
   --glam-champagne-500: #d9b061;
-  /* Gold as text on obsidian: headlines, prices, accents. */
+  /* Gold as text on black: prices, accents. */
   --glam-champagne-700: #d9b061;
 
-  /* Obsidian Black #121212 canvas (Directory §1). In dark mode elevation is
-     carried by surface lightness first, shadow second — the reverse of light
-     mode — so cards step up from the canvas in small neutral increments. */
-  --glam-canvas: #121212;
-  --glam-surface: #1c1c1c;
-  --glam-surface-sunken: #171717;
-  --glam-border: #2f2b24;
+  /* True black canvas. In dark mode elevation is carried by surface
+     lightness first, shadow second — cards step up from the canvas in small
+     neutral increments. */
+  --glam-canvas: #000000;
+  --glam-surface: #141414;
+  --glam-surface-sunken: #1c1c1c;
+  --glam-border: #2b2b2b;
 
-  --glam-ink: oklch(0.96 0.008 80);
-  --glam-ink-muted: oklch(0.74 0.01 80);
+  --glam-ink: #ffffff;
+  --glam-ink-muted: #a8a8a8;
 
   --glam-emergency: oklch(0.62 0.21 22);
   --glam-emergency-ink: oklch(0.85 0.13 28);
@@ -270,8 +209,8 @@
 
   --glam-warning: oklch(0.8 0.1 75);
 
-  --glam-shadow-card: 0 8px 24px oklch(0.08 0.01 285 / 0.45);
-  --glam-shadow-raised: 0 18px 50px oklch(0.06 0.01 285 / 0.6);
+  --glam-shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+  --glam-shadow-raised: 0 16px 40px rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
@@ -291,6 +230,8 @@
   --color-accent-700: var(--glam-champagne-700);
 
   --color-metal-ink: var(--glam-metal-ink);
+  --color-cta: var(--glam-cta);
+  --color-on-cta: var(--glam-on-cta);
 
   --color-canvas: var(--glam-canvas);
   --color-surface: var(--glam-surface);
@@ -343,7 +284,8 @@ html {
   color-scheme: light;
 }
 
-[data-theme="dark"] {
+[data-theme="dark"],
+.on-dark {
   color-scheme: dark;
 }
 
@@ -489,6 +431,40 @@ body:has([data-booking-bar]) {
   /* The brand's metal gradient. Fill only — never text, never a border. */
   .bg-metal {
     background: var(--glam-metal);
+  }
+
+  /*
+   * An empty photo slot: a quiet neutral wash rather than the gold, so a
+   * grid of vendors still waiting on photos reads as calm, not as a wall of
+   * metal.
+   */
+  .bg-placeholder {
+    background: linear-gradient(
+      135deg,
+      var(--glam-surface-sunken) 0%,
+      var(--glam-rose-100) 100%
+    );
+  }
+
+  /*
+   * The primary action. Anything you can press that used to carry the metal
+   * now carries the solid CTA fill instead — black on white, white on black —
+   * so the next step reads the same way on every screen. Decorative metal
+   * (empty photo slots, progress, the auth panel) keeps its gold.
+   *
+   * Written against the element rather than by renaming 80-odd class lists,
+   * so a button added tomorrow with `bg-metal` gets the same treatment.
+   */
+  :is(a, button, summary, input[type="submit"]).bg-metal {
+    background: var(--glam-cta);
+    color: var(--glam-on-cta);
+  }
+  :is(a, button, summary).bg-metal :is(.text-metal-ink, [class*="text-metal-ink/"]) {
+    color: inherit;
+  }
+  :is(a, button, summary, input[type="submit"]).bg-metal:not(:disabled):hover {
+    background: var(--glam-cta-hover);
+    filter: none;
   }
 
   /*

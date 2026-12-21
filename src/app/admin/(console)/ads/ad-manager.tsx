@@ -253,7 +253,7 @@ function FilterChips({
           onClick={() => onChange(option.key)}
           className={`min-h-8 rounded-full border px-3 text-xs font-semibold transition ${
             value === option.key
-              ? "border-accent-500 bg-accent-500 text-metal-ink"
+              ? "border-cta bg-cta text-on-cta"
               : "border-line bg-surface text-ink-muted hover:border-accent-500 hover:text-ink"
           }`}
         >
