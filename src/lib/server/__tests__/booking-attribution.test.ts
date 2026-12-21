@@ -10,7 +10,18 @@ import {
 import { storefrontCheckoutSchema } from "@/lib/api/schemas";
 
 const quoteStorefront = vi.fn();
-vi.mock("@/lib/server/storefront", () => ({ quoteStorefront: (...args: unknown[]) => quoteStorefront(...args) }));
+const createStorefrontBooking = vi.fn();
+vi.mock("@/lib/server/storefront", () => ({
+  quoteStorefront: (...args: unknown[]) => quoteStorefront(...args),
+  createStorefrontBooking: (...args: unknown[]) => createStorefrontBooking(...args),
+}));
+vi.mock("@/lib/auth/api-guard", () => ({
+  requireApiRole: vi.fn(async () => ({ user: { customerId: "c1", email: "c1@example.com" } })),
+}));
+vi.mock("@/lib/server/payment-flow", () => ({
+  startPayment: vi.fn(async () => ({ kind: "secured" })),
+}));
+vi.mock("@/lib/server/payments", () => ({ paymentGateway: () => ({ mode: "simulated" }) }));
 vi.mock("@/lib/server/prisma", () => ({
   prisma: { provider: { findUnique: vi.fn(async () => ({ id: "p1" })) } },
 }));
@@ -119,5 +130,51 @@ describe("quote route", () => {
 
   it("prices a booking with no discovery record as a direct link, whatever the body says", async () => {
     expect(await quote(null, "MARKETPLACE")).toBe("DIRECT_LINK");
+  });
+});
+
+describe("checkout route", () => {
+  beforeEach(() => {
+    createStorefrontBooking.mockReset();
+    createStorefrontBooking.mockResolvedValue({ bookingId: "b1" });
+  });
+
+  async function checkout(cookie: string | null, source: string | undefined) {
+    const { POST } = await import("@/app/api/pro/[slug]/checkout/route");
+    const headers = new Headers({ "content-type": "application/json" });
+    if (cookie) headers.set("cookie", `${DISCOVERY_COOKIE}=${cookie}`);
+    const request = new NextRequest("https://glamnetapp.com/api/pro/ada-nails/checkout", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        serviceIds: ["s1"],
+        appointmentStartAt: "2030-01-01T10:00:00.000Z",
+        ...(source ? { source } : {}),
+        serviceLocation: "VENDOR_PREMISES",
+      }),
+    });
+    const response = await POST(request, { params: Promise.resolve({ slug: "ada-nails" }) });
+    expect(response.status).toBe(201);
+    return createStorefrontBooking.mock.calls[0][0].source;
+  }
+
+  it("records a vendor found through GLAMNET as a marketplace booking when the body claims a direct link", async () => {
+    expect(await checkout("ada-nails", "DIRECT_LINK")).toBe("MARKETPLACE");
+  });
+
+  it("records a marketplace booking when the body leaves the source out", async () => {
+    expect(await checkout("bee-braids.ada-nails", undefined)).toBe("MARKETPLACE");
+  });
+
+  it("records a direct link when the cookie names other vendors only, whatever the body says", async () => {
+    expect(await checkout("bee-braids", "MARKETPLACE")).toBe("DIRECT_LINK");
+  });
+
+  it("records a direct link with no discovery cookie, whatever the body says", async () => {
+    expect(await checkout(null, "MARKETPLACE")).toBe("DIRECT_LINK");
+  });
+
+  it("ignores a forged discovery cookie for a slug that cannot exist", async () => {
+    expect(await checkout("ada-nails/../x", "MARKETPLACE")).toBe("DIRECT_LINK");
   });
 });
