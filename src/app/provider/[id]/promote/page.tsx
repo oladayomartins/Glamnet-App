@@ -76,7 +76,7 @@ export default async function PromotePage({
         <Link href={`/provider/${id}/settings`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-ink">
           ← Profile &amp; settings
         </Link>
-        <h1 className="font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.25rem]">Promote your storefront</h1>
+        <h1 className="font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">Promote your storefront</h1>
         <p className="mt-3 max-w-2xl text-[15px] text-ink-muted">
           Pay once to be seen first, for a set number of days. No subscription and nothing renews on its own. Clients
           see promoted spots marked <span className="font-semibold text-ink">Sponsored</span>.
@@ -86,8 +86,8 @@ export default async function PromotePage({
       {notice ? (
         <p
           role="status"
-          className={`rounded-glam px-4 py-3 text-sm ${
-            notice.tone === "positive" ? "bg-normal-soft text-normal-ink ring-1 ring-normal/25" : "bg-sunken text-ink ring-1 ring-line"
+          className={`rounded-glam-lg px-5 py-4 text-sm ${
+            notice.tone === "positive" ? "bg-normal-soft text-normal-ink" : "bg-sunken text-ink"
           }`}
         >
           {notice.text}
@@ -95,7 +95,7 @@ export default async function PromotePage({
       ) : null}
 
       {overview.testMode ? (
-        <p className="rounded-glam bg-sunken px-4 py-3 text-sm text-warning ring-1 ring-line">
+        <p className="rounded-glam-lg border-l-4 border-warning bg-sunken px-5 py-4 text-sm text-ink">
           Test mode: payments aren&rsquo;t connected on this site, so promotions are booked without a charge.
         </p>
       ) : null}

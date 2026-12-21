@@ -114,7 +114,7 @@ export function BuyPromotion({
               role="radio"
               aria-checked={selected}
               onClick={() => setDays(option.days)}
-              className={`flex min-h-16 flex-col items-center justify-center rounded-glam px-2 py-2.5 text-sm transition duration-[180ms] ease-glam active:scale-[0.98] ${
+              className={`flex min-h-16 flex-col items-center justify-center rounded-glam-lg px-2 py-2.5 text-sm transition duration-[180ms] ease-glam active:scale-[0.98] ${
                 selected ? "bg-cta text-on-cta" : "bg-surface text-ink hover:bg-line"
               }`}
             >
@@ -181,7 +181,7 @@ function PromotionPayment({
           <PaymentForm payment={payment} promoteUrl={promoteUrl} onPaid={onPaid} />
         </Elements>
       ) : (
-        <p role="alert" className="rounded-glam border-l-4 border-warning bg-surface p-3 text-sm text-ink">
+        <p role="alert" className="rounded-glam-lg border-l-4 border-warning bg-surface p-4 text-sm text-ink">
           Card payments are not configured on this deployment (NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is missing).
         </p>
       )}
@@ -249,12 +249,12 @@ function PaymentForm({
         {busy ? "Paying…" : `Pay ${formatMoney(payment.amountMinor)}`}
       </Button>
       {lapsed ? (
-        <p role="alert" className="rounded-glam border-l-4 border-warning bg-surface p-3 text-sm text-ink">
+        <p role="alert" className="rounded-glam-lg border-l-4 border-warning bg-surface p-4 text-sm text-ink">
           The hold on this slot ran out, so nothing was charged. Cancel and start again.
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="rounded-glam border-l-4 border-warning bg-surface p-3 text-sm text-ink">
+        <p role="alert" className="rounded-glam-lg border-l-4 border-warning bg-surface p-4 text-sm text-ink">
           {error}
         </p>
       ) : null}
