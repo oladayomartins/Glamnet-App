@@ -623,7 +623,7 @@ export default async function BookingPage({
       ) : null}
 
       {booking.status === "DISPUTED" && booking.disputeReason ? (
-        <Card className="border-l-4 border-l-warning p-4">
+        <div className="rounded-glam-lg border-l-4 border-warning bg-sunken p-5 sm:p-6">
           <SectionTitle>Dispute filed</SectionTitle>
           <p className="text-[15px] text-ink">{booking.disputeReason}</p>
           {booking.disputePhotos.length > 0 ? (
@@ -640,7 +640,7 @@ export default async function BookingPage({
               ))}
             </div>
           ) : null}
-        </Card>
+        </div>
       ) : null}
 
       {booking.rating ? (

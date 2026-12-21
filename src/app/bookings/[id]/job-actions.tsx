@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { NavigationArrow } from "@phosphor-icons/react";
-import { Button, Card, SectionTitle } from "@/components/ui";
+import { Button, SectionTitle } from "@/components/ui";
 import { ImageUpload, type UploadedImage } from "@/components/image-upload";
 import { nextStatusFor, type BookingStatus } from "@/lib/domain/types";
 import { REQUIRED_COMPLETION_PHOTOS } from "@/lib/domain/completion";
@@ -78,7 +78,7 @@ export function JobActions({
   // is in place.
   if (paymentStatus === "AUTHORISATION_FAILED") {
     return (
-      <Card className="border-warning/60 p-4">
+      <div className="rounded-glam-lg border-l-4 border-warning bg-sunken p-5 sm:p-6">
         <SectionTitle>Waiting on the client&rsquo;s card</SectionTitle>
         <p className="text-sm text-ink-muted">
           We couldn&rsquo;t hold the client&rsquo;s payment, and we&rsquo;ve asked them to update their card. If
@@ -88,7 +88,7 @@ export function JobActions({
         {/* Still the vendor's to call off: the server allows it, and a vendor
             who can no longer make the slot should not have to wait it out. */}
         {mayCancel ? <VendorCancel bookingId={bookingId} onDone={() => router.refresh()} /> : null}
-      </Card>
+      </div>
     );
   }
 
@@ -128,7 +128,7 @@ export function JobActions({
   };
 
   return (
-    <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
+    <div className="on-dark rounded-glam-lg bg-black p-5 ring-1 ring-line sm:p-6">
       <SectionTitle>Your next step</SectionTitle>
 
       {/* The address exists on the booking from the moment it is placed, but
