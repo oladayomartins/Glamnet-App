@@ -74,18 +74,20 @@ export function WelcomeIntro({
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cta text-on-cta">
               <Icon size={20} weight="bold" aria-hidden />
             </span>
-            <p className="mt-3 font-display font-semibold text-ink">{title}</p>
-            <p className="mt-1 text-sm text-ink-muted">{body}</p>
+            <p className="mt-4 font-display text-lg font-extrabold leading-tight tracking-[-0.02em] text-ink">{title}</p>
+            <p className="mt-1.5 text-sm text-ink-muted">{body}</p>
           </div>
         ))}
       </section>
 
       <section className="rise-in mt-8 rounded-glam-lg bg-sunken p-5 sm:p-6" style={{ animationDelay: "380ms" }}>
-        <p className="font-display font-semibold text-ink">Have these handy</p>
-        <ul className="mt-3 space-y-2.5">
+        <p className="font-display text-lg font-extrabold tracking-[-0.02em] text-ink">Have these handy</p>
+        <ul className="mt-4 space-y-3">
           {NEEDS.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-3 text-sm text-ink">
-              <Icon size={18} className="shrink-0 text-ink" aria-hidden />
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-ink">
+                <Icon size={18} aria-hidden />
+              </span>
               {text}
             </li>
           ))}
