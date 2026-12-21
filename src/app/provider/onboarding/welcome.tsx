@@ -1,6 +1,7 @@
 "use client";
 
 import { AUTO_RELEASE_HOURS } from "@/lib/domain/completion";
+import { PAYOUT_WAIT_DAYS } from "@/lib/domain/vendor-payouts";
 import { ArrowRight, Camera, CurrencyGbp, IdentificationCard, LockKey, MapPin, Scissors, Sparkle } from "@phosphor-icons/react";
 
 const perks = (commissionPct: string, cardFeePct: string) => [
@@ -15,7 +16,7 @@ const perks = (commissionPct: string, cardFeePct: string) => [
   {
     icon: LockKey,
     title: "Paid by PIN, never chased",
-    body: `The client's card is held when they book, and their 4-digit PIN releases it to your bank. Even if a client forgets or refuses to read out their PIN, they can't get their money back without submitting photo proof of an incomplete job — otherwise the money is released to your bank automatically in ${AUTO_RELEASE_HOURS} hours.`,
+    body: `The client's card is held when they book, and their 4-digit PIN releases it to you, paid to your bank ${PAYOUT_WAIT_DAYS} days later. Even if a client forgets or refuses to read out their PIN, they can't get their money back without submitting photo proof of an incomplete job — otherwise the money is released to you automatically in ${AUTO_RELEASE_HOURS} hours.`,
   },
   { icon: MapPin, title: "Found by clients near you", body: "Your storefront shows up for people searching nearby, anywhere in the UK." },
 ];

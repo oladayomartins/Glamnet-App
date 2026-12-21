@@ -21,6 +21,7 @@ import { formatMoney } from "@/lib/format";
 import { cardFeeLabel, COMMISSION_CHANGE_NOTICE_DAYS, percent } from "@/lib/domain/fee-rates";
 import { currentFeeRates } from "@/lib/server/fee-config";
 import { AUTO_RELEASE_HOURS, REQUIRED_COMPLETION_PHOTOS, SERVICE_DISPUTE_HOURS } from "@/lib/domain/completion";
+import { PAYOUT_WAIT_DAYS } from "@/lib/domain/vendor-payouts";
 import {
   decideCommission,
   trustFeeFor,
@@ -233,7 +234,7 @@ export default async function BecomeVendorPage() {
           </Feature>
           <Feature icon={<LockKey size={22} weight="bold" />} title="Paid by PIN, never chased">
             The client&rsquo;s card is held at booking. Their 4-digit PIN at the end releases the
-            money straight to your bank through Stripe.
+            money to you, and Stripe pays it to your bank {PAYOUT_WAIT_DAYS} days later.
           </Feature>
           <Feature icon={<Star size={22} weight="bold" />} title="Reviews that build trust">
             Only clients who actually had an appointment can review you, and reviews can&rsquo;t be
@@ -410,7 +411,7 @@ export default async function BecomeVendorPage() {
           <Faq q="How do I receive bookings and get paid?">
             Clients book an open slot on your calendar and their card is held. At the end you
             upload {REQUIRED_COMPLETION_PHOTOS} photos, they read you a 4-digit PIN, and the money
-            goes to your bank through Stripe. The PIN is final. Even if a client forgets or refuses
+            is released to you, then paid to your bank through Stripe {PAYOUT_WAIT_DAYS} days later. The PIN is final. Even if a client forgets or refuses
             to give it, they can&rsquo;t get their money back without reporting a problem with photo
             proof within {SERVICE_DISPUTE_HOURS} hours — otherwise the payment releases to you
             automatically after {AUTO_RELEASE_HOURS} hours.

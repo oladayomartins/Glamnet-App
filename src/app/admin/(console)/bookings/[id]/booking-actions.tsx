@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Button, SectionTitle } from "@/components/ui";
 import { formatMoney } from "@/lib/domain/pricing";
-import { ErrorNote, fieldClass, Panel } from "../../_components/bits";
+import { vendorShareOfRefund } from "@/lib/domain/payment-rules";
+import { ErrorNote, fieldClass, Panel as AdminPanel } from "../../_components/bits";
 import { useAdminAction } from "../../_components/use-admin-action";
 
 type Panel = "cancel" | "refund" | "reassign" | null;
@@ -40,7 +41,6 @@ export function BookingActions({
   const [panel, setPanel] = useState<Panel>(null);
   const [note, setNote] = useState("");
   const [refundPounds, setRefundPounds] = useState("");
-  const [recoverPounds, setRecoverPounds] = useState("0");
   const [vendor, setVendor] = useState("");
 
   const open = (next: Panel) => {
@@ -69,10 +69,15 @@ export function BookingActions({
   );
 
   const refundMinor = toPence(refundPounds);
-  const recoverMinor = toPence(recoverPounds);
+  // The vendor gives back their share of what is refunded; the server works
+  // it out the same way (refundBooking).
+  const recoverMinor =
+    refund.allowed && refund.canRecover
+      ? vendorShareOfRefund({ refundMinor, chargeMinor: refund.chargeMinor, payoutMinor: refund.payoutMinor })
+      : 0;
 
   return (
-    <Panel className="space-y-4 p-4">
+    <AdminPanel className="space-y-4 p-4">
       <SectionTitle>Step in</SectionTitle>
       <div className="flex flex-wrap items-start gap-3">
         {option("cancel", "Cancel booking", { allowed: cancel.allowed, why: cancel.why })}
@@ -107,27 +112,17 @@ export function BookingActions({
       {panel === "refund" && refund.allowed ? (
         <div className="rise-in space-y-3 border-t border-line pt-4">
           <p className="text-sm text-ink">
-            {formatMoney(refund.chargeMinor)} was charged; {formatMoney(refund.payoutMinor)} went to the vendor. Whatever you don&rsquo;t
-            recover from the vendor, GLAMNET covers. One refund per booking — for anything contested, use a dispute.
+            {formatMoney(refund.chargeMinor)} was charged; {formatMoney(refund.payoutMinor)} went to the vendor. The vendor gives back
+            the same share of their payout as the share of the charge you refund, and GLAMNET refunds its own cut. One refund per
+            booking — for anything contested, use a dispute.
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block">
-              <span className="text-xs text-ink-muted">Refund to the customer (£)</span>
-              <input inputMode="decimal" value={refundPounds} onChange={(e) => setRefundPounds(e.target.value)} className={fieldClass} />
-            </label>
-            <label className="block">
-              <span className="text-xs text-ink-muted">
-                Recover from the vendor (£){refund.canRecover ? "" : " — not possible, no transfer on record"}
-              </span>
-              <input
-                inputMode="decimal"
-                value={recoverPounds}
-                disabled={!refund.canRecover}
-                onChange={(e) => setRecoverPounds(e.target.value)}
-                className={`${fieldClass} disabled:opacity-60`}
-              />
-            </label>
-          </div>
+          <label className="block sm:max-w-xs">
+            <span className="text-xs text-ink-muted">Refund to the customer (£)</span>
+            <input inputMode="decimal" value={refundPounds} onChange={(e) => setRefundPounds(e.target.value)} className={fieldClass} />
+          </label>
+          {refund.canRecover ? null : (
+            <p className="text-xs text-ink-muted">Nothing can be taken back from the vendor: no transfer to them is on record.</p>
+          )}
           <label className="block">
             <span className="text-xs text-ink-muted">Reason (included in the customer&rsquo;s email)</span>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} className={fieldClass} />
@@ -137,14 +132,13 @@ export function BookingActions({
             {formatMoney(Math.max(0, refundMinor - recoverMinor))}
           </p>
           <Button
-            disabled={busy === "refund" || refundMinor <= 0 || refundMinor > refund.chargeMinor || recoverMinor > Math.min(refundMinor, refund.payoutMinor)}
+            disabled={busy === "refund" || refundMinor <= 0 || refundMinor > refund.chargeMinor}
             onClick={async () => {
               if (needNote("refund")) return;
               if (!window.confirm(`Refund ${formatMoney(refundMinor)} to the customer's card? This goes to Stripe straight away.`)) return;
               if (
                 await run("refund", `/api/admin/bookings/${bookingId}/refund`, "POST", {
                   refundMinor,
-                  clawbackMinor: refund.canRecover ? recoverMinor : 0,
                   note: note.trim(),
                 })
               ) {
@@ -200,6 +194,6 @@ export function BookingActions({
           </Button>
         </div>
       ) : null}
-    </Panel>
+    </AdminPanel>
   );
 }

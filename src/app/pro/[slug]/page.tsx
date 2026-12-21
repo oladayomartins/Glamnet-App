@@ -95,7 +95,8 @@ export default async function StorefrontPage({
     cookies(),
   ]);
   // What checkout will decide: the marker on this request (the proxy has just
-  // recorded it) or a discovery recorded on an earlier visit.
+  // recorded it; one followed from another website never gets this far, the
+  // proxy redirects it without the marker) or a discovery recorded earlier.
   const source =
     via === "directory" ? "MARKETPLACE" : storefrontSource(cookieStore.get(DISCOVERY_COOKIE)?.value, slug);
   // A basket carried through sign-in (see StorefrontBooking's `resume`).

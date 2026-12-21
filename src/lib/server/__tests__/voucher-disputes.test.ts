@@ -180,7 +180,7 @@ describe("an admin refund", () => {
   const paid = (overrides: Record<string, unknown> = {}) =>
     booking({ status: "PAYMENT_RELEASED", settlementStatus: "CLOSED_UNCONTESTABLE", paymentStatus: "ESCROW_RELEASED", transferId: "tr_1", ...overrides });
   const refund = (refundMinor: number) =>
-    refundBooking("admin@glamnet.test", "b1", { refundMinor, clawbackMinor: 0, note: "Goodwill gesture." });
+    refundBooking("admin@glamnet.test", "b1", { refundMinor, note: "Goodwill gesture." });
 
   it("refunds card and voucher in proportion", async () => {
     setUp(paid(), 6_000);
@@ -192,6 +192,34 @@ describe("an admin refund", () => {
     );
     expect(db.booking.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ refundedMinor: 5_000, paymentStatus: "PARTIALLY_REFUNDED" }) }),
+    );
+  });
+
+  it("takes back the vendor's share of a refund, so GLAMNET refunds its own cut", async () => {
+    setUp(paid(), 0);
+    // Half the £100 charge refunded: half the vendor's £80 comes back.
+    await refund(5_000);
+
+    expect(gateway.reverseTransfer).toHaveBeenCalledWith({ bookingId: "b1", transferId: "tr_1", amountMinor: 4_000 });
+    expect(db.booking.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ refundedMinor: 5_000, clawbackMinor: 4_000 }) }),
+    );
+  });
+
+  it("works out the vendor's share itself, whatever amount the browser sends", async () => {
+    setUp(paid(), 0);
+    await refundBooking("admin@glamnet.test", "b1", { refundMinor: 10_000, clawbackMinor: 1, note: "Goodwill gesture." });
+
+    expect(gateway.reverseTransfer).toHaveBeenCalledWith({ bookingId: "b1", transferId: "tr_1", amountMinor: 8_000 });
+  });
+
+  it("keeps the vendor's share back from a held payout instead of reversing a transfer", async () => {
+    setUp(paid({ transferId: "", payoutHeld: true }), 0);
+    await refund(2_500);
+
+    expect(gateway.reverseTransfer).not.toHaveBeenCalled();
+    expect(db.booking.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ refundedMinor: 2_500, clawbackMinor: 2_000 }) }),
     );
   });
 

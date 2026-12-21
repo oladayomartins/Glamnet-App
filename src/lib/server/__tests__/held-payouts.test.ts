@@ -78,7 +78,7 @@ describe("releaseHeldPayouts", () => {
     );
     expect(db.booking.updateMany).toHaveBeenCalledWith({
       where: { id: "b1", payoutHeld: true },
-      data: { payoutHeld: false, transferId: "sim_tr_b1" },
+      data: { payoutHeld: false, transferId: "sim_tr_b1", vendorPayoutSettledAt: null },
     });
   });
 });
@@ -99,7 +99,7 @@ describe("releaseHeldPayouts on a booking a gift voucher paid for", () => {
     await expect(releaseHeldPayouts("p1")).resolves.toEqual({ released: 1, totalMinor: 5_000, failed: 0 });
     expect(db.booking.updateMany).toHaveBeenCalledWith({
       where: { id: "b1", payoutHeld: true },
-      data: { payoutHeld: false, transferId: "sim_tr_voucher_b1" },
+      data: { payoutHeld: false, transferId: "sim_tr_voucher_b1", vendorPayoutSettledAt: null },
     });
   });
 
@@ -110,7 +110,7 @@ describe("releaseHeldPayouts on a booking a gift voucher paid for", () => {
     await releaseHeldPayouts("p1");
     expect(db.booking.updateMany).toHaveBeenCalledWith({
       where: { id: "b1", payoutHeld: true },
-      data: { payoutHeld: false, transferId: "sim_tr_voucher_b1" },
+      data: { payoutHeld: false, transferId: "sim_tr_voucher_b1", vendorPayoutSettledAt: null },
     });
   });
 
@@ -121,7 +121,7 @@ describe("releaseHeldPayouts on a booking a gift voucher paid for", () => {
     await releaseHeldPayouts("p1");
     expect(db.booking.updateMany).toHaveBeenCalledWith({
       where: { id: "b1", payoutHeld: true },
-      data: { payoutHeld: false, transferId: "sim_tr_b1" },
+      data: { payoutHeld: false, transferId: "sim_tr_b1", vendorPayoutSettledAt: null },
     });
   });
 });
