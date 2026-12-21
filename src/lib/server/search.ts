@@ -1,6 +1,7 @@
 import { lookupPlace } from "./geo";
 import { distanceKm, outwardCode } from "@/lib/domain/postcode";
 import { prisma } from "./prisma";
+import { MATCHABLE_VENDOR } from "@/lib/domain/vendor-setup";
 
 /**
  * Area lookups for the marketplace.
@@ -15,7 +16,7 @@ import { prisma } from "./prisma";
 export async function searchableAreas() {
   const hubs = await prisma.hub.findMany({
     where: {
-      providers: { some: { approvalStatus: "APPROVED", isAcceptingWork: true } },
+      providers: { some: { AND: [MATCHABLE_VENDOR], isAcceptingWork: true } },
     },
     orderBy: { city: "asc" },
     select: { id: true, name: true, city: true, sector: true, latitude: true, longitude: true },

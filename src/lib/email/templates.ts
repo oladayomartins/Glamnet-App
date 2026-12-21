@@ -261,7 +261,7 @@ export function providerApprovalEmail(
     APPROVED: {
       subject: "You're verified on GLAMNET",
       heading: "You're verified",
-      lead: "We've checked your details and you're now verified. Clients see your verified badge, you'll receive urgent requests in your area, and any earnings we were holding for you are on their way to your bank.",
+      lead: "We've checked your insurance, licence or certificate and you've earned the Verified badge. Clients see the gold seal on your storefront, and you can offer licensed treatments your insurance covers.",
       tag: "VERIFIED",
       cta: "Open your dashboard",
     },
@@ -275,7 +275,7 @@ export function providerApprovalEmail(
     PENDING: {
       subject: "Your GLAMNET verification is under review",
       heading: "Your verification is back under review",
-      lead: "Your verified badge has been paused while we review your details again. Your storefront stays live, marked \"Not verified\", and new earnings are held until we're done.",
+      lead: "Your Verified badge has been paused while we review your documents again. Your storefront stays live and bookable in the meantime.",
       tag: "UNDER REVIEW",
       cta: "View your application",
     },
@@ -424,6 +424,43 @@ export function supportReplyEmail(input: {
 }
 
 /**
+ * A new message from the GLAMNET team to one person — a vendor or a client —
+ * written in the admin console rather than as a reply to something they
+ * sent. Keeps the admin's paragraphs; replying reaches the support inbox.
+ */
+export function adminMessageEmail(input: { name: string; subject: string; message: string }): EmailBody {
+  const paragraphs = input.message
+    .trim()
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+  const html = shell({
+    preheader: input.message.trim().slice(0, 140),
+    heading: input.subject.trim(),
+    body:
+      paragraph(`Hi ${input.name},`) +
+      paragraphs
+        .map(
+          (block) =>
+            `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:${INK};">${escapeHtml(block).replace(/\n/g, "<br>")}</p>`,
+        )
+        .join("") +
+      paragraph("— The GLAMNET team"),
+    footerNote: "Reply to this email and it reaches the GLAMNET team.",
+  });
+  const text = textBlock([
+    `Hi ${input.name},`,
+    "",
+    input.message.trim(),
+    "",
+    "— The GLAMNET team",
+    "",
+    "Reply to this email and it reaches the GLAMNET team.",
+  ]);
+  return { subject: input.subject.trim(), html, text };
+}
+
+/**
  * Nudge to a vendor who hasn't finished setting up: their percentage, what's
  * left, and — the strongest reason to finish — any earnings held for them.
  */
@@ -444,10 +481,10 @@ export function vendorSetupReminderEmail(input: {
       ? `Your GLAMNET storefront is ${input.percent}% set up`
       : `You're ${input.percent}% of the way to going live on GLAMNET`;
   const lead = input.live
-    ? `Your storefront is live and ${input.percent}% set up. Finish the ${left === 1 ? "last step" : `last ${left} steps`} and we'll check you for your verified badge — clients book verified vendors with more confidence, and that's when your payouts start.`
+    ? `Your storefront is live and ${input.percent}% set up. Finish the ${left === 1 ? "last step" : `last ${left} steps`} to earn your Portfolio checked badge — 4 photos of your own work, your Instagram or TikTok, and your bank linked. Clients book with more confidence when they can see your work.`
     : `Your storefront is ${input.percent}% set up but not live yet. Finish the steps below and you're listed straight away, so clients can find and book you.`;
   const held = input.heldLabel
-    ? `You've already earned ${input.heldLabel}. We're keeping it safe and pay it to your bank as soon as you're verified.`
+    ? `You've already earned ${input.heldLabel}. We're keeping it safe and pay it to your bank as soon as you link it.`
     : null;
 
   const steps = `<ul style="margin:6px 0 4px;padding-left:20px;font-size:15px;line-height:1.7;color:${INK};">${input.missing
@@ -458,7 +495,7 @@ export function vendorSetupReminderEmail(input: {
   const html = shell({
     preheader: held ?? lead,
     tag: { label: `${input.percent}% SET UP`, color: ROSE_DEEP },
-    heading: input.live ? "A few steps from your verified badge" : "A few steps from going live",
+    heading: input.live ? "A few steps from Portfolio checked" : "A few steps from going live",
     body:
       paragraph(`Hi ${input.name},`) +
       meter +
@@ -470,7 +507,7 @@ export function vendorSetupReminderEmail(input: {
     footerNote: "You're receiving this because your GLAMNET storefront isn't finished. These reminders stop once it is.",
   });
   const text = textBlock([
-    input.live ? "A few steps from your verified badge" : "A few steps from going live",
+    input.live ? "A few steps from Portfolio checked" : "A few steps from going live",
     "",
     `Hi ${input.name},`,
     `${input.percent}% set up.`,

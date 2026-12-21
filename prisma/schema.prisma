@@ -49,6 +49,11 @@ model Service {
   kind            String  @default("SERVICE")
   category        String  @default("Hair")
   isActive        Boolean @default(true)
+  /// A licensed or higher-risk treatment (massage, chemical relaxers and
+  /// bleaching, lash extensions, acrylic and BIAB nails). A vendor can only
+  /// add it to their menu once GLAMNET has approved their UK public liability
+  /// and treatment insurance. Everything else needs no paperwork.
+  requiresInsurance Boolean @default(false)
   /// Illustrative image for category tiles and search results.
   imageUrl        String  @default("")
   imageFileId     String  @default("")
@@ -228,8 +233,14 @@ model Provider {
   /// out and how many have, so they stop instead of nagging forever.
   setupReminderSentAt DateTime?
   setupRemindersSent  Int       @default(0)
-  /// is_verified: approved by an admin (documents are optional).
-  /// Only verified vendors have a live storefront and booking calendar.
+  /// Trust tier 1, "Portfolio checked": set automatically while the vendor
+  /// has 4+ photos of their own work, a linked Instagram or TikTok, and a
+  /// Stripe-verified bank (lib/domain/vendor-setup.ts). Null otherwise.
+  /// Kept in step by syncPortfolioCheck after every save that can change it.
+  portfolioCheckedAt DateTime?
+  /// Trust tier 2, the optional Verified badge: an admin has checked the
+  /// vendor's insurance, licence or certificate. A reward, not a gate —
+  /// vendors are listed, bookable and paid without it.
   isVerified       Boolean       @default(false)
 
   // --- Payouts (Stripe Connect Express) -----------------------------------

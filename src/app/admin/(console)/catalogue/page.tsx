@@ -46,6 +46,7 @@ export default async function AdminCataloguePage() {
           priceMinor: service.priceMinor,
           durationMinutes: service.durationMinutes,
           isActive: service.isActive,
+          requiresInsurance: service.requiresInsurance,
           vendorCount: service._count.providers,
           bookingCount: service._count.bookingItems,
         }))}

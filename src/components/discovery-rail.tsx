@@ -41,7 +41,7 @@ export function DiscoveryRail({
           </span>
           <span className="mt-2 flex items-center gap-1.5 font-display text-[15px] font-bold leading-tight text-ink">
             <span className="truncate">{vendor.name}</span>
-            <VerifiedBadge verified={vendor.isVerified} size={14} />
+            <VerifiedBadge verified={vendor.isVerified} portfolioChecked={vendor.portfolioChecked} size={14} />
           </span>
           <span className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted">
             {vendor.rating === null ? (

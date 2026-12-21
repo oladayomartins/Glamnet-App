@@ -44,7 +44,7 @@ import { WelcomeIntro } from "./welcome";
 import { BioLink } from "@/components/bio-link";
 import { SetupMeter } from "@/components/setup-meter";
 import { VerifiedBadge } from "@/components/verified-badge";
-import type { SetupProgress } from "@/lib/domain/vendor-setup";
+import { PORTFOLIO_MIN_PHOTOS, type SetupProgress } from "@/lib/domain/vendor-setup";
 import { BrandImage } from "@/components/brand-image";
 import { DocumentUpload } from "@/components/document-upload";
 import { ImageUpload, type UploadedImage } from "@/components/image-upload";
@@ -97,10 +97,10 @@ const STEPS = [
   { key: "storefront", label: "Link & bio", title: "Claim your link", lede: "This is the page you share in your bio — clients from it cost you {commission} commission." },
   { key: "workspace", label: "Workspace", title: "Where do clients find you?", lede: "Only your postcode sector is ever shown publicly." },
   { key: "hours", label: "Hours", title: "When do you work?", lede: "Clients can only book inside these hours. Change them any time." },
-  { key: "lookbook", label: "Lookbook", title: "Show your best work", lede: "Three transformations sell better than any description. Optional for now." },
-  { key: "compliance", label: "Documents", title: "Documents", lede: "Add ID, insurance, a licence or a certificate. You can skip this and still go live — it's needed for your verified badge and to be paid." },
-  { key: "payouts", label: "Payouts", title: "Link your bank", lede: "Payments reach you through Stripe. You can skip this and still go live — your earnings are kept safe until you're verified." },
-  { key: "review", label: "Go live", title: "Ready when you are", lede: "You go live as soon as the basics are in. Finish the rest to get verified." },
+  { key: "lookbook", label: "Lookbook", title: "Show your best work", lede: "Three transformations sell better than any description. Add at least 4 real photos of your own work — that, your Instagram or TikTok and your linked bank make you Portfolio checked." },
+  { key: "compliance", label: "Documents", title: "Documents (optional)", lede: "No certificates needed to join. Have insurance, a licence or a certificate? Add it for the optional Verified badge. Offering massage, chemical relaxers or bleaching, lash extensions, or acrylic or BIAB nails? Those need UK public liability and treatment insurance approved first." },
+  { key: "payouts", label: "Payouts", title: "Link your bank", lede: "Payments reach you through Stripe, which checks your ID and bank. You can skip this and still go live — your earnings are kept safe until your bank is linked." },
+  { key: "review", label: "Go live", title: "Ready when you are", lede: "You go live as soon as the basics are in. Finish the rest to get Portfolio checked." },
 ] as const;
 
 const WORKSPACES = [
@@ -152,7 +152,7 @@ export function OnboardingWizard(props: {
   cardFeePct: string;
   testPayments: boolean;
   uploadsEnabled: boolean;
-  /** Verified: approved by GLAMNET after every step. */
+  /** The optional Verified badge: documents checked and approved by GLAMNET. */
   approved: boolean;
   /** Gone live (listed), verified or not. */
   submitted: boolean;
@@ -161,7 +161,7 @@ export function OnboardingWizard(props: {
   declarationAcceptedAt: string | null;
   /** The setup checklist and percentage, as last saved. */
   setup: SetupProgress;
-  /** Earnings kept back until the vendor is verified. */
+  /** Earnings kept back until the vendor's bank is linked. */
   heldMinor: number;
   profile: Profile;
   catalogue: CatalogueItem[];
@@ -188,7 +188,7 @@ export function OnboardingWizard(props: {
     );
     return props.categories.map((hub) => hub.name).filter((name) => fromMenu.has(name));
   });
-  const [looks, setLooks] = useState<Look[]>(() => [0, 1, 2].map((at) => props.lookbook[at] ?? null));
+  const [looks, setLooks] = useState<Look[]>(() => [0, 1, 2, 3, 4, 5].map((at) => props.lookbook[at] ?? null));
   const [docKind, setDocKind] = useState<string>("INSURANCE");
   const [area, setArea] = useState<ResolvedPlace | null>(null);
   const [showWelcome, setShowWelcome] = useState(Boolean(props.welcome));
@@ -382,7 +382,7 @@ export function OnboardingWizard(props: {
       Boolean(formatPostcode(profile.workspacePostcode)) &&
       (profile.workspaceType === "MOBILE" || profile.workspaceAddress.trim().length >= 3),
     hours: week.some((day) => day.working) && weekProblem(week) === null,
-    lookbook: looks.some((look) => look !== null),
+    lookbook: looks.filter((look) => look !== null).length >= PORTFOLIO_MIN_PHOTOS,
     compliance: props.documents.length > 0,
     payouts: profile.payoutsEnabled,
     review: props.submitted || props.approved,
@@ -1014,9 +1014,11 @@ export function OnboardingWizard(props: {
                   </ul>
                 ) : null}
                 <p className="text-sm text-ink-muted">
-                  Optional. If you have them, add your public liability insurance, a practitioner licence or a beauty
-                  qualification certificate — pick which one you&rsquo;re uploading, then add the file. You can skip this
-                  and add documents later.
+                  Optional, and never needed to join. If you have them, add your public liability insurance, a
+                  practitioner licence or a beauty qualification certificate for the Verified badge — pick which one
+                  you&rsquo;re uploading, then add the file. Licensed treatments (massage, chemical relaxers and
+                  bleaching, lash extensions, acrylic and BIAB nails) can only go on your menu once your insurance is
+                  approved.
                 </p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="What are you uploading?">
                   {DOCUMENT_KINDS.map(([kind, label]) => (
@@ -1174,12 +1176,12 @@ export function OnboardingWizard(props: {
                   /> : null}
                 <p className="text-sm text-ink-muted">
                   {props.approved
-                    ? "You're live and verified. Changes you save here show on your storefront straight away."
+                    ? "You're live and Verified. Changes you save here show on your storefront straight away."
                     : props.submitted
-                      ? props.setup.readyForApproval
-                        ? "You're live. Everything's done — we're checking your details, and you'll get your verified badge and your payouts once we approve you."
-                        : "You're live, marked “Not verified”. Clients can book you now; finish the items above and we'll check you for your verified badge."
-                      : "Finish the items marked “Needed to go live” and you're listed straight away — no need to wait for us — shown as “Not verified”. Your earnings are kept safe and paid out once you reach 100% and we've approved you."}
+                      ? props.setup.complete
+                        ? "You're live and Portfolio checked. Have insurance or a certificate? Add it in Documents for the optional Verified badge."
+                        : `You're live — clients can book you now. Add ${PORTFOLIO_MIN_PHOTOS} photos of your own work, your Instagram or TikTok, and link your bank to be shown as Portfolio checked.`
+                      : "Finish the items marked “Needed to go live” and you're listed straight away — no certificates, no waiting for us. Your earnings are paid to your bank once it's linked through Stripe."}
                 </p>
               </div>
             ) : null}
@@ -1268,7 +1270,7 @@ export function OnboardingWizard(props: {
             </span>
             <p className="flex items-center gap-1.5 font-display text-xl font-bold text-ink">
               <span className="truncate">{profile.name || "Your name"}</span>
-              <VerifiedBadge verified={props.approved} size={18} />
+              <VerifiedBadge verified={props.approved} portfolioChecked={props.setup.portfolioChecked} size={18} />
             </p>
             <p className="mt-1 truncate font-mono text-xs text-accent-700">
               {props.siteOrigin}/pro/{profile.slug || "your-link"}

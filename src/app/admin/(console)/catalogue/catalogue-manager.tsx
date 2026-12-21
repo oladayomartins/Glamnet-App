@@ -31,6 +31,7 @@ interface Service {
   priceMinor: number;
   durationMinutes: number;
   isActive: boolean;
+  requiresInsurance: boolean;
   vendorCount: number;
   bookingCount: number;
 }
@@ -273,6 +274,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
                       <span className="font-medium text-ink">{service.name}</span>
                       {service.kind === "ADDON" ? <Pill>add-on</Pill> : null}
                       {!service.isActive ? <Pill tone="muted">hidden</Pill> : null}
+                      {service.requiresInsurance ? <Pill tone="warning">insurance needed</Pill> : null}
                     </div>
                     <p className="text-xs text-ink-muted">
                       {service.category} · {service.durationMinutes} min · offered by {service.vendorCount} vendor
@@ -280,6 +282,19 @@ export function CatalogueManager({ categories, services }: { categories: Categor
                     </p>
                   </div>
                   <span data-numeric className="font-mono text-sm font-semibold text-ink">{pounds(service.priceMinor)}</span>
+                  <button
+                    type="button"
+                    disabled={busy === `service:${service.id}`}
+                    title="Licensed treatments need a vendor's insurance approved before they can offer them."
+                    onClick={() =>
+                      run(`service:${service.id}`, `/api/admin/services/${service.id}`, "PATCH", {
+                        requiresInsurance: !service.requiresInsurance,
+                      })
+                    }
+                    className="text-sm font-semibold text-accent-700 hover:underline"
+                  >
+                    {service.requiresInsurance ? "Don't require insurance" : "Require insurance"}
+                  </button>
                   <button
                     type="button"
                     onClick={() => setEditingService(service.id)}

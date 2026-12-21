@@ -32,6 +32,7 @@ const CARD_SELECT = {
   completedBookings: true,
   workspaceSector: true,
   isVerified: true,
+  portfolioCheckedAt: true,
   hub: { select: { city: true, sector: true } },
 } as const;
 
@@ -46,6 +47,7 @@ export interface DiscoveryVendor {
   rating: number | null;
   reviewCount: number;
   isVerified: boolean;
+  portfolioChecked: boolean;
 }
 
 /** How recently a vendor must have been approved to count as new. */
@@ -64,6 +66,7 @@ function shape(
     rating: number;
     workspaceSector: string;
     isVerified: boolean;
+    portfolioCheckedAt: Date | null;
     hub: { city: string; sector: string };
   },
   reviewCount: number,
@@ -79,6 +82,7 @@ function shape(
     rating: reviewCount > 0 ? provider.rating : null,
     reviewCount,
     isVerified: provider.isVerified,
+    portfolioChecked: provider.portfolioCheckedAt !== null,
   };
 }
 

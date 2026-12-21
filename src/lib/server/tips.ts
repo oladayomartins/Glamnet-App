@@ -174,7 +174,7 @@ export async function releaseHeldTips(providerId: string, onlyBookingId?: string
   const gateway = paymentGateway();
   const provider = await prisma.provider.findUnique({
     where: { id: providerId },
-    select: { isVerified: true, stripeAccountId: true, payoutsEnabled: true },
+    select: { approvalStatus: true, stripeAccountId: true, payoutsEnabled: true },
   });
   if (!provider || mustHoldPayout(provider, gateway.mode)) return 0;
 
