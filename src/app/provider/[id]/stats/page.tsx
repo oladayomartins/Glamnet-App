@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ChartBar } from "@phosphor-icons/react/dist/ssr";
 import { prisma } from "@/lib/server/prisma";
 import { storefrontStats } from "@/lib/server/storefront-stats";
-import { Card, EmptyState, SectionTitle } from "@/components/ui";
+import { EmptyState, SectionTitle } from "@/components/ui";
 import { formatMoney } from "@/lib/format";
 import { parseStatPeriod, STAT_PERIODS, type SourceTotals } from "@/lib/domain/storefront-stats";
 import { requireVendorPage } from "../access";
@@ -37,11 +37,11 @@ export default async function StorefrontStatsPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link href={`/provider/${id}`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-brand-700">
+        <Link href={`/provider/${id}`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-ink">
           ← Dashboard
         </Link>
-        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">Storefront stats</h1>
-        <p className="mt-1 text-sm text-ink-muted">
+        <h1 className="mt-2 font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">Storefront stats</h1>
+        <p className="mt-3 max-w-2xl text-[15px] text-ink-muted">
           How many people looked at your storefront, where they came from, and how many booked. Your own visits
           aren&rsquo;t counted.
         </p>
@@ -54,7 +54,7 @@ export default async function StorefrontStatsPage({
             href={`/provider/${id}/stats?period=${key}`}
             aria-current={period === key ? "page" : undefined}
             className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition duration-[180ms] ${
-              period === key ? "bg-brand-50 text-brand-700 ring-1 ring-brand-200" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+              period === key ? "bg-cta text-on-cta" : "bg-sunken text-ink hover:bg-line"
             }`}
           >
             Last {STAT_PERIODS[key]} days
@@ -83,24 +83,24 @@ export default async function StorefrontStatsPage({
               title="GLAMNET directory"
               hint="Clients who found you on GLAMNET"
               totals={stats.directory}
-              swatch="bg-brand-400"
+              swatch="bg-ink-muted"
             />
-            <SourceCard title="All together" hint={`Last ${STAT_PERIODS[period]} days`} totals={stats.total} />
+            <SourceCard title="All together" hint={`Last ${STAT_PERIODS[period]} days`} totals={stats.total} hero />
           </div>
 
           <section>
             <SectionTitle hint="Views per day">Visits</SectionTitle>
-            <Card className="p-4">
-              <div className="mb-3 flex flex-wrap gap-4 text-xs text-ink-muted">
+            <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
+              <div className="mb-4 flex flex-wrap gap-4 text-xs text-ink-muted">
                 <span className="inline-flex items-center gap-1.5">
                   <span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-ink" /> Your link
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-brand-400" /> Directory
+                  <span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-ink-muted" /> Directory
                 </span>
               </div>
               <ol
-                className="flex h-40 items-end gap-[2px]"
+                className="flex h-48 items-end gap-[3px]"
                 aria-label={`Storefront views per day over the last ${STAT_PERIODS[period]} days`}
               >
                 {stats.days.map((day) => {
@@ -112,7 +112,7 @@ export default async function StorefrontStatsPage({
                       {/* Stacked, with a 1px gap between the two sources. */}
                       <span
                         aria-hidden
-                        className="block w-full rounded-t-[2px] bg-brand-400"
+                        className="block w-full rounded-t-[2px] bg-ink-muted"
                         style={{ height: `${(day.directory / peak) * 100}%` }}
                       />
                       {day.link && day.directory ? <span aria-hidden className="block h-px w-full" /> : null}
@@ -129,7 +129,7 @@ export default async function StorefrontStatsPage({
                 <span>{dayLabel.format(new Date(`${stats.days[0].date}T00:00:00Z`))}</span>
                 <span>Today</span>
               </div>
-            </Card>
+            </div>
           </section>
 
           <p className="text-xs text-ink-muted">
@@ -148,27 +148,29 @@ function SourceCard({
   hint,
   totals,
   swatch,
+  hero = false,
 }: {
   title: string;
   hint: string;
   totals: SourceTotals;
   swatch?: string;
+  hero?: boolean;
 }) {
   return (
-    <Card className="p-4">
+    <div className={`rounded-glam-lg p-5 sm:p-6 ${hero ? "on-dark bg-black ring-1 ring-line" : "bg-sunken"}`}>
       <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
         {swatch ? <span aria-hidden className={`h-2.5 w-2.5 rounded-sm ${swatch}`} /> : null}
         {title}
       </p>
       <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>
-      <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2" data-numeric>
+      <dl className="mt-5 grid grid-cols-2 gap-x-3 gap-y-4" data-numeric>
         <div>
           <dt className="text-xs text-ink-muted">Views</dt>
-          <dd className="font-display text-2xl font-bold text-ink">{totals.views}</dd>
+          <dd className="font-display text-4xl font-extrabold leading-none tracking-[-0.04em] text-ink">{totals.views}</dd>
         </div>
         <div>
           <dt className="text-xs text-ink-muted">Bookings</dt>
-          <dd className="font-display text-2xl font-bold text-ink">{totals.bookings}</dd>
+          <dd className="font-display text-4xl font-extrabold leading-none tracking-[-0.04em] text-ink">{totals.bookings}</dd>
         </div>
         <div>
           <dt className="text-xs text-ink-muted">Booked</dt>
@@ -181,6 +183,6 @@ function SourceCard({
           <dd className="text-sm font-semibold text-ink">{formatMoney(totals.earnedMinor)}</dd>
         </div>
       </dl>
-    </Card>
+    </div>
   );
 }
