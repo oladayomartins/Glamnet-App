@@ -39,14 +39,14 @@ export default async function AvailabilityPage({
       <div>
         <Link
           href={`/provider/${provider.id}`}
-          className="tap-44 text-sm text-ink-muted hover:text-brand-700"
+          className="tap-44 text-sm text-ink-muted hover:text-ink"
         >
           ← Dashboard
         </Link>
-        <h1 className="mt-1 font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">
+        <h1 className="mt-2 font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">
           Availability
         </h1>
-        <p className="mt-1 text-sm text-ink-muted">
+        <p className="mt-3 text-[15px] text-ink-muted">
           {provider.name} · what we may offer customers on your behalf
         </p>
       </div>

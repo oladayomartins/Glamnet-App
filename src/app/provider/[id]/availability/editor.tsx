@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash } from "@phosphor-icons/react";
-import { Button, Card, EmptyState, SectionTitle } from "@/components/ui";
+import { Button, EmptyState, SectionTitle } from "@/components/ui";
 import { formatDay, formatTime } from "@/lib/format";
 
 const WEEKDAYS = [
@@ -143,14 +143,14 @@ export function AvailabilityEditor({
           Working hours
         </SectionTitle>
 
-        <Card className="divide-y divide-line">
+        <div className="divide-y divide-line overflow-hidden rounded-glam-lg bg-sunken">
           {WEEKDAYS.map(({ day, label }) => {
             const row = rows.find((entry) => entry.dayOfWeek === day);
             if (!row) return null;
             return (
               <div
                 key={day}
-                className="flex flex-wrap items-center gap-3 px-4 py-3"
+                className="flex flex-wrap items-center gap-3 px-5 py-4"
               >
                 <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3">
                   <input
@@ -188,7 +188,7 @@ export function AvailabilityEditor({
               </div>
             );
           })}
-        </Card>
+        </div>
 
         {splitDays.length > 0 ? (
           <p className="mt-2 text-xs text-ink-muted">
@@ -232,7 +232,7 @@ export function AvailabilityEditor({
       {/* --- Sector coverage -------------------------------------------- */}
       <section>
         <SectionTitle>Sector coverage</SectionTitle>
-        <Card className="p-4">
+        <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
           <p className="text-[15px] text-ink">
             You cover <span className="font-semibold">{sector}</span> in {city}.
           </p>
@@ -244,7 +244,7 @@ export function AvailabilityEditor({
             different sector, contact us — moving you would change where you
             appear in search.
           </p>
-        </Card>
+        </div>
       </section>
     </div>
   );
@@ -328,11 +328,11 @@ function BlockedPeriods({
           it to customers.
         </EmptyState>
       ) : (
-        <Card className="divide-y divide-line">
+        <div className="divide-y divide-line overflow-hidden rounded-glam-lg bg-sunken">
           {blocks.map((block) => (
             <div
               key={block.id}
-              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
             >
               <div>
                 <p data-numeric className="text-[15px] text-ink">
@@ -353,10 +353,10 @@ function BlockedPeriods({
               </button>
             </div>
           ))}
-        </Card>
+        </div>
       )}
 
-      <Card className="mt-3 p-4">
+      <div className="mt-3 rounded-glam-lg bg-sunken p-5 sm:p-6">
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block">
             <span className="text-sm font-medium text-ink">From</span>
@@ -364,7 +364,7 @@ function BlockedPeriods({
               type="datetime-local"
               value={startAt}
               onChange={(event) => setStartAt(event.target.value)}
-              className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-brand-400"
+              className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-ink"
             />
           </label>
           <label className="block">
@@ -373,7 +373,7 @@ function BlockedPeriods({
               type="datetime-local"
               value={endAt}
               onChange={(event) => setEndAt(event.target.value)}
-              className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-brand-400"
+              className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-ink"
             />
           </label>
           <label className="block">
@@ -382,7 +382,7 @@ function BlockedPeriods({
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               placeholder="Holiday"
-              className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-brand-400"
+              className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-ink"
             />
           </label>
         </div>
@@ -400,7 +400,7 @@ function BlockedPeriods({
             {error}
           </p>
         ) : null}
-      </Card>
+      </div>
     </section>
   );
 }
@@ -421,7 +421,7 @@ function TimeInput({
         type="time"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-11 rounded-glam-input border border-line bg-surface px-2 text-[15px] text-ink outline-none focus:border-brand-400"
+        className="min-h-11 rounded-glam-input border border-line bg-surface px-2 text-[15px] text-ink outline-none focus:border-ink"
       />
     </label>
   );
