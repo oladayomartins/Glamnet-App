@@ -37,7 +37,7 @@ export default async function BookPage() {
   return (
     <div className="space-y-8">
       <section>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.75rem]">
           Where are you?
         </h1>
         <p className="mt-2 max-w-xl text-sm text-ink-muted">
@@ -84,7 +84,7 @@ export default async function BookPage() {
                   </p>
                   <p className="text-sm text-ink-muted">{hub.city}</p>
                 </div>
-                <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold tracking-wider text-brand-700">
+                <span className="rounded-full bg-sunken px-2.5 py-1 font-mono text-xs font-semibold tracking-wider text-ink">
                   {hub.sector}
                 </span>
               </div>

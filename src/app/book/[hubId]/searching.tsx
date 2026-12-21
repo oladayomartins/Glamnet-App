@@ -127,7 +127,7 @@ export function SearchingForProvider({
   return (
     <div className="py-16 text-center">
       {/* One pulsing element on the screen, and it is this. */}
-      <span className="pulse-ring relative mx-auto flex h-16 w-16 items-center justify-center rounded-full text-brand-400">
+      <span className="pulse-ring relative mx-auto flex h-16 w-16 items-center justify-center rounded-full text-ink">
         <GlamNetMark size={36} className="rounded-[9px]" />
       </span>
 

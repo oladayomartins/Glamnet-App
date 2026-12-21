@@ -108,11 +108,11 @@ export default async function ConfirmPage({
       <div>
         <Link
           href="/search"
-          className="tap-44 text-sm text-ink-muted hover:text-brand-700"
+          className="tap-44 text-sm text-ink-muted hover:text-ink"
         >
           ← Back to results
         </Link>
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-[-0.02em] text-ink">
+        <h1 className="mt-1 font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] sm:text-[2.5rem] text-ink">
           Confirm your booking
         </h1>
         <p className="mt-1 text-[15px] text-ink-muted">
@@ -148,7 +148,7 @@ function Redirectish({ hubId }: { hubId: string }) {
         action={
           <Link
             href={`/book/${hubId}`}
-            className="inline-flex min-h-11 items-center rounded-full bg-metal px-6 text-sm font-bold text-metal-ink active:scale-[0.98]"
+            className="inline-flex min-h-12 items-center rounded-full bg-metal px-6 text-[15px] font-semibold text-metal-ink active:scale-[0.98]"
           >
             Choose a time
           </Link>
@@ -174,7 +174,7 @@ function SlotGone({ hubId }: { hubId: string }) {
           <div className="flex flex-wrap justify-center gap-3">
             <Link
               href={`/book/${hubId}`}
-              className="inline-flex min-h-11 items-center rounded-full bg-metal px-6 text-sm font-bold text-metal-ink active:scale-[0.98]"
+              className="inline-flex min-h-12 items-center rounded-full bg-metal px-6 text-[15px] font-semibold text-metal-ink active:scale-[0.98]"
             >
               Pick another time
             </Link>

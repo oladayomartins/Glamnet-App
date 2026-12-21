@@ -3,7 +3,7 @@
 import { InlineLoader } from "@/components/page-loader";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle, Clock, Lightning, Plus } from "@phosphor-icons/react";
+import { Check, CheckCircle, Clock, Lightning, Plus } from "@phosphor-icons/react";
 import { CardHold } from "@/components/card-hold";
 import { CancellationTerms } from "@/components/cancellation-terms";
 import { ImageUpload, type UploadedImage } from "@/components/image-upload";
@@ -429,13 +429,13 @@ export function BookingFlow({
   return (
     <div className="space-y-6 pb-4">
       <div>
-        <Link href="/search" className="tap-44 text-sm text-ink-muted hover:text-brand-700">
+        <Link href="/search" className="tap-44 text-sm font-medium text-ink-muted hover:text-ink">
           ← All vendors
         </Link>
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-[-0.02em] text-ink">
+        <h1 className="mt-2 font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.5rem]">
           {hub.name}
         </h1>
-        <p className="mt-1 text-sm text-ink-muted">
+        <p className="mt-2 text-[15px] text-ink-muted">
           {hub.city} · {hub.sector} ·{" "}
           <span data-numeric>{formatMoney(hub.travelFeeMinor)} travel fee</span>
         </p>
@@ -597,7 +597,7 @@ export function BookingFlow({
                       setDate(shiftDate(date, 1));
                       setSelectedSlot(null);
                     }}
-                    className="inline-flex min-h-11 items-center rounded-full bg-metal px-6 text-sm font-bold text-metal-ink active:scale-[0.98]"
+                    className="inline-flex min-h-12 items-center rounded-full bg-metal px-6 text-[15px] font-semibold text-metal-ink active:scale-[0.98]"
                   >
                     Try {formatDay(shiftDate(date, 1))}
                   </button>
@@ -626,7 +626,7 @@ export function BookingFlow({
                         setDate(shiftDate(date, 1));
                         setSelectedSlot(null);
                       }}
-                      className="inline-flex min-h-11 items-center rounded-full bg-metal px-5 text-sm font-bold text-metal-ink active:scale-[0.98]"
+                      className="inline-flex min-h-12 items-center rounded-full bg-metal px-6 text-[15px] font-semibold text-metal-ink active:scale-[0.98]"
                     >
                       Try {formatDay(shiftDate(date, 1))}
                     </button>
@@ -688,7 +688,7 @@ export function BookingFlow({
                 <div className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
                     <div>
-                      <p className="font-display text-lg font-semibold text-ink">
+                      <p className="font-display text-xl font-bold tracking-[-0.02em] text-ink">
                         {formatDay(quote.appointmentStartAt)},{" "}
                         {formatCustomerTime(quote.appointmentStartAt)}–
                         {formatCustomerTime(quote.appointmentEndAt)}
@@ -728,8 +728,8 @@ export function BookingFlow({
                       <dt className="text-base font-bold">Total</dt>
                       <dd
                         data-numeric
-                        className={`text-right text-xl font-bold ${
-                          quote.isEmergency ? "" : "text-accent-700"
+                        className={`text-right font-display text-2xl font-extrabold tracking-[-0.02em] ${
+                          quote.isEmergency ? "" : "text-ink"
                         }`}
                       >
                         {formatMoney(quote.price.totalMinor)}
@@ -758,7 +758,7 @@ export function BookingFlow({
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
                     rows={2}
-                    className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] outline-none transition duration-[180ms] focus:border-brand-400"
+                    className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] outline-none transition duration-[180ms] focus:border-ink"
                   />
                 </label>
               </Card>
@@ -880,10 +880,10 @@ function DateStrip({
             type="button"
             onClick={() => onChange(key)}
             aria-pressed={isSelected}
-            className={`min-h-[64px] min-w-[72px] shrink-0 grow basis-0 rounded-glam-sm px-2 py-2 text-center transition duration-[180ms] ease-glam active:scale-[0.98] ${
+            className={`min-h-[68px] min-w-[72px] shrink-0 grow basis-0 rounded-glam-sm px-2 py-2.5 text-center transition duration-[180ms] ease-glam active:scale-[0.98] ${
               isSelected
                 ? "bg-metal text-metal-ink"
-                : "bg-surface text-ink ring-1 ring-line hover:ring-brand-200"
+                : "bg-sunken text-ink hover:bg-brand-100"
             }`}
           >
             <span className="block text-[11px] font-medium uppercase tracking-wider opacity-75">
@@ -928,12 +928,12 @@ function SlotGrid({
         const isFree = slot.providerCount > 0;
 
         const tone = !isFree
-          ? "bg-sunken text-ink-muted/70 line-through cursor-not-allowed"
+          ? "bg-transparent text-ink-muted/60 line-through ring-1 ring-inset ring-line cursor-not-allowed"
           : isSelected
-            ? "border-[1.5px] border-brand-700 bg-brand-50 text-brand-700"
+            ? "bg-cta text-on-cta font-semibold"
             : isEmergency
-              ? "border border-emergency/50 bg-emergency-soft text-emergency-ink"
-              : "border border-line bg-surface text-ink hover:border-brand-400";
+              ? "bg-emergency-soft text-emergency-ink ring-1 ring-inset ring-emergency/50"
+              : "bg-sunken text-ink hover:bg-brand-100";
 
         return (
           <button
@@ -947,7 +947,7 @@ function SlotGrid({
                 ? `${formatCustomerTime(slot.startAt)}${isEmergency ? ", inside the emergency window" : ""}`
                 : `${formatCustomerTime(slot.startAt)}, no provider free`
             }
-            className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-glam-sm px-2 text-sm font-medium transition duration-[180ms] ease-glam active:scale-[0.98] ${tone}`}
+            className={`inline-flex min-h-12 items-center justify-center gap-1 rounded-glam-sm px-2 text-[15px] font-medium transition duration-[180ms] ease-glam active:scale-[0.98] ${tone}`}
           >
             {isFree && isEmergency ? (
               <Lightning size={13} weight="fill" aria-hidden />
@@ -967,7 +967,7 @@ function SlotLegend() {
       <li className="flex items-center gap-1.5">
         <span
           aria-hidden
-          className="h-3 w-5 rounded-[4px] border-[1.5px] border-brand-700 bg-brand-50"
+          className="h-3 w-5 rounded-[4px] bg-cta"
         />
         Selected
       </li>
@@ -981,7 +981,7 @@ function SlotLegend() {
         Inside 12h
       </li>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden className="h-3 w-5 rounded-[4px] bg-sunken" />
+        <span aria-hidden className="h-3 w-5 rounded-[4px] ring-1 ring-inset ring-line" />
         <span className="line-through">No vendor free</span>
       </li>
     </ul>
@@ -1002,24 +1002,24 @@ function ServiceRow({
       type="button"
       onClick={onToggle}
       aria-pressed={checked}
-      className={`flex items-start gap-3 rounded-glam border p-3 text-left transition duration-[180ms] ease-glam active:scale-[0.99] ${
+      className={`flex items-start gap-3 rounded-glam p-4 text-left transition duration-[180ms] ease-glam active:scale-[0.99] ${
         checked
-          ? "border-brand-700 bg-brand-50"
-          : "border-line bg-surface hover:border-brand-200"
+          ? "bg-surface ring-2 ring-inset ring-ink"
+          : "bg-surface ring-1 ring-inset ring-line hover:ring-ink/40"
       }`}
     >
       <span
         aria-hidden
         className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-          checked ? "bg-brand-700 text-on-brand" : "bg-sunken text-ink-muted"
+          checked ? "bg-cta text-on-cta" : "bg-sunken text-ink"
         }`}
       >
-        {checked ? <CheckCircle size={14} weight="fill" /> : <Plus size={12} />}
+        {checked ? <Check size={12} weight="bold" /> : <Plus size={12} weight="bold" />}
       </span>
       <span className="flex-1">
         <span className="flex justify-between gap-2">
-          <span className="text-sm font-semibold text-ink">{service.name}</span>
-          <span data-numeric className="text-sm font-semibold text-ink">
+          <span className="text-[15px] font-semibold text-ink">{service.name}</span>
+          <span data-numeric className="text-[15px] font-semibold text-ink">
             {formatMoney(service.priceMinor)}
           </span>
         </span>
@@ -1071,7 +1071,10 @@ function StepRail({
 }) {
   return (
     <nav aria-label="Booking steps">
-      <ol className="flex items-center gap-1.5">
+      {/* A segmented progress bar: one segment per step, filled up to and
+          including the current one, with the label beneath. Reachable steps
+          stay buttons so the customer can step back. */}
+      <ol className="grid grid-cols-3 gap-2">
         {BOOKING_STEPS.map((label, index) => {
           const step = index + 1;
           const isCurrent = step === current;
@@ -1079,34 +1082,38 @@ function StepRail({
           const isDone = step < current;
 
           return (
-            <li key={label} className="flex min-w-0 flex-1 items-center gap-1.5">
+            <li key={label} className="min-w-0">
               <button
                 type="button"
                 onClick={() => isReachable && onGoTo(step)}
                 disabled={!isReachable}
                 aria-current={isCurrent ? "step" : undefined}
-                className={`flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-semibold transition duration-[180ms] ease-glam ${
-                  isCurrent
-                    ? "bg-ink text-canvas"
-                    : isReachable
-                      ? "bg-sunken text-ink hover:bg-brand-50"
-                      : "text-ink-muted/60"
-                }`}
+                className="group flex min-h-11 w-full min-w-0 flex-col items-start gap-2 text-left disabled:cursor-default"
               >
-                {isDone ? (
-                  <CheckCircle size={15} weight="fill" aria-hidden />
-                ) : (
-                  <span
-                    data-numeric
-                    aria-hidden
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                      isCurrent ? "bg-canvas/20" : "bg-surface"
-                    }`}
-                  >
-                    {step}
-                  </span>
-                )}
-                <span className="truncate">{label}</span>
+                <span
+                  aria-hidden
+                  className={`block h-1 w-full rounded-full transition duration-[240ms] ease-glam ${
+                    isCurrent || isDone ? "bg-ink" : "bg-line"
+                  }`}
+                />
+                <span
+                  className={`flex min-w-0 items-center gap-1.5 text-sm font-semibold ${
+                    isCurrent
+                      ? "text-ink"
+                      : isReachable
+                        ? "text-ink-muted group-hover:text-ink"
+                        : "text-ink-muted/60"
+                  }`}
+                >
+                  {isDone ? (
+                    <CheckCircle size={15} weight="fill" aria-hidden />
+                  ) : (
+                    <span data-numeric aria-hidden>
+                      {step}.
+                    </span>
+                  )}
+                  <span className="truncate">{label}</span>
+                </span>
                 {isDone ? <span className="sr-only"> (completed)</span> : null}
               </button>
             </li>
@@ -1155,7 +1162,7 @@ function TotalBar({
   const showTotal = totalMinor !== null && step === 3;
 
   return (
-    <div className="safe-bottom sticky bottom-0 -mx-4 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
+    <div className="safe-bottom sticky bottom-0 -mx-4 border-t border-line bg-surface px-4 py-3 shadow-[0_-8px_24px_rgb(0_0_0/0.06)]">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           {serviceCount === 0 ? (
@@ -1164,7 +1171,7 @@ function TotalBar({
             <>
               <p
                 data-numeric
-                className={`text-lg font-bold ${
+                className={`font-display text-xl font-extrabold tracking-[-0.02em] ${
                   isEmergency ? "text-emergency-ink" : "text-ink"
                 }`}
               >
@@ -1184,7 +1191,7 @@ function TotalBar({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-ink-muted transition duration-[180ms] hover:bg-sunken hover:text-ink"
+              className="inline-flex min-h-12 items-center rounded-full bg-sunken px-5 text-[15px] font-semibold text-ink transition duration-[180ms] hover:bg-brand-100"
             >
               Back
             </button>

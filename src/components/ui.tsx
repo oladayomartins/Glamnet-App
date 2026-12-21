@@ -31,8 +31,8 @@ export function SectionTitle({
   hint?: ReactNode;
 }) {
   return (
-    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <h2 className="shrink-0 font-display text-lg font-bold tracking-[-0.015em] text-ink">
+    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <h2 className="shrink-0 font-display text-xl font-bold tracking-[-0.02em] text-ink">
         {children}
       </h2>
       {hint ? <span className="min-w-0 text-xs text-ink-muted">{hint}</span> : null}

@@ -253,7 +253,7 @@ export function ConfirmBooking({
             <dd
               data-numeric
               className={`text-right text-xl font-bold ${
-                quote.isEmergency ? "" : "text-accent-700"
+                quote.isEmergency ? "" : "text-ink"
               }`}
             >
               {formatMoney(quote.totalMinor)}
@@ -280,7 +280,7 @@ export function ConfirmBooking({
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
             rows={2}
-            className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] outline-none transition duration-[180ms] focus:border-brand-400"
+            className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] outline-none transition duration-[180ms] focus:border-ink"
           />
         </label>
 
