@@ -37,14 +37,14 @@ export function BookingTable({
             return (
               <tr key={booking.id} className="hover:bg-sunken">
                 <td className="px-3 py-2">
-                  <Link href={`/admin/bookings/${booking.id}`} className="font-medium text-ink hover:text-accent-700">
+                  <Link href={`/admin/bookings/${booking.id}`} className="font-medium text-ink hover:underline underline-offset-4">
                     {formatDayTime(booking.appointmentStartAt)}
                   </Link>
                   <span className="block font-mono text-[10px] text-ink-muted">{booking.id}</span>
                 </td>
                 <td className="px-3 py-2">
                   {other ? (
-                    <Link href={`/admin/accounts/${other.id}`} className="text-ink hover:text-accent-700">
+                    <Link href={`/admin/accounts/${other.id}`} className="text-ink hover:underline underline-offset-4">
                       {other.name}
                     </Link>
                   ) : (

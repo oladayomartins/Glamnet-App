@@ -45,7 +45,7 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
             href={`/admin/finance?range=${key}`}
             aria-current={range.key === key ? "page" : undefined}
             className={`inline-flex min-h-10 items-center rounded-full px-3.5 text-sm font-medium transition ${
-              range.key === key ? "bg-metal text-metal-ink" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+              range.key === key ? "bg-cta text-on-cta" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
             }`}
           >
             {RANGES[key]}
@@ -101,7 +101,7 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
                 <span className="flex-1 font-medium text-ink">{SOURCE_LABEL[row.source] ?? row.source}</span>
                 <span className="text-ink-muted">{row.bookings} bookings</span>
                 <span data-numeric className="font-mono text-ink">{formatMoney(row.gmvMinor)}</span>
-                <span data-numeric className="w-28 text-right font-mono font-semibold text-accent-700">
+                <span data-numeric className="w-28 text-right font-mono font-semibold text-ink">
                   {formatMoney(row.commissionMinor)}
                 </span>
               </div>
@@ -131,13 +131,13 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
                 {summary.vendors.map((vendor) => (
                   <tr key={vendor.id} className="border-b border-line/70 last:border-0">
                     <td className="px-4 py-2.5 font-medium text-ink">
-                      <Link href={`/admin/accounts/${vendor.id}`} className="hover:text-accent-700">
+                      <Link href={`/admin/accounts/${vendor.id}`} className="hover:underline underline-offset-4">
                         {vendor.name}
                       </Link>
                     </td>
                     <td data-numeric className="px-4 py-2.5 text-right font-mono">{vendor.bookings}</td>
                     <td data-numeric className="px-4 py-2.5 text-right font-mono">{formatMoney(vendor.gmvMinor)}</td>
-                    <td data-numeric className="px-4 py-2.5 text-right font-mono text-accent-700">{formatMoney(vendor.commissionMinor)}</td>
+                    <td data-numeric className="px-4 py-2.5 text-right font-mono text-ink">{formatMoney(vendor.commissionMinor)}</td>
                     <td data-numeric className="px-4 py-2.5 text-right font-mono font-semibold">{formatMoney(vendor.payoutMinor)}</td>
                     <td className={`px-4 py-2.5 text-xs ${vendor.payoutsEnabled ? "text-normal-ink" : "text-warning"}`}>
                       {vendor.payoutsEnabled ? "Linked" : "Not linked"}

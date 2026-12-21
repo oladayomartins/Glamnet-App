@@ -55,7 +55,7 @@ export function ActivityList({ entries, empty }: { entries: AdminAuditLog[]; emp
         return (
           <div key={entry.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-3 text-sm">
             {href ? (
-              <Link href={href} className="font-semibold text-ink hover:text-accent-700">
+              <Link href={href} className="font-semibold text-ink hover:underline underline-offset-4">
                 {describe(entry.action)}
               </Link>
             ) : (

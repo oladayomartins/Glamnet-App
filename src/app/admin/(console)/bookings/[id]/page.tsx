@@ -265,7 +265,7 @@ export default async function AdminBookingPage({
               href={`https://dashboard.stripe.com/payments/${booking.paymentIntentId}`}
               target="_blank"
               rel="noreferrer"
-              className="mt-3 inline-block text-sm font-semibold text-accent-700 hover:underline"
+              className="mt-3 inline-block text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
             >
               Open in Stripe →
             </a>
@@ -306,7 +306,7 @@ export default async function AdminBookingPage({
           This client has withheld their PIN {withholding.incidents} time{withholding.incidents === 1 ? "" : "s"} in the last{" "}
           {PIN_WITHHOLDING_WINDOW_DAYS} days ({withholding.autoReleased} released automatically,{" "}
           {withholding.rejectedDisputes} dispute{withholding.rejectedDisputes === 1 ? "" : "s"} ruled with no refund).{" "}
-          <Link href={`/admin/accounts/${booking.customerId}`} className="text-accent-700 hover:underline">
+          <Link href={`/admin/accounts/${booking.customerId}`} className="text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
             See their account
           </Link>
           .

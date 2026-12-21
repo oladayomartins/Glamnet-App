@@ -38,7 +38,7 @@ export function CityManager({ cities }: { cities: City[] }) {
           <button
             type="button"
             onClick={() => setEditing("new")}
-            className="inline-flex items-center gap-1 text-sm font-semibold text-accent-700 hover:underline"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
           >
             <Plus size={14} weight="bold" aria-hidden /> Add city
           </button>
@@ -75,7 +75,7 @@ export function CityManager({ cities }: { cities: City[] }) {
                 // eslint-disable-next-line @next/next/no-img-element -- ImageKit thumbnail
                 <img src={thumb(city.imageUrl)} alt="" className="h-14 w-16 shrink-0 rounded-glam-sm sm:h-16 sm:w-20 object-cover" />
               ) : (
-                <span className="flex h-16 w-20 shrink-0 items-center justify-center rounded-glam-sm bg-metal font-display text-2xl font-extrabold text-metal-ink/40">
+                <span className="flex h-16 w-20 shrink-0 items-center justify-center rounded-glam-sm bg-placeholder font-display text-2xl font-extrabold text-ink-muted/50">
                   {(city.label || city.name).slice(0, 1)}
                 </span>
               )}
@@ -184,7 +184,7 @@ function CityForm({
   const resolved = preview?.key === term ? preview.city : undefined;
 
   return (
-    <Card className="rise-in space-y-3 border-accent-500/50 p-4 md:col-span-2">
+    <Card className="rise-in space-y-3 border-line p-4 md:col-span-2">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-xs text-ink-muted">City-centre postcode or area (e.g. M2, LS1 4DY)</span>

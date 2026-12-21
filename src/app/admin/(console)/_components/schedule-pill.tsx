@@ -1,6 +1,6 @@
 const STYLE = {
   LIVE: "bg-normal-soft text-normal-ink ring-normal/25",
-  SCHEDULED: "bg-accent-100 text-accent-700 ring-accent-500/30",
+  SCHEDULED: "bg-sunken text-ink ring-line",
   PAUSED: "bg-sunken text-ink-muted ring-line",
   ENDED: "bg-sunken text-ink-muted ring-line",
 } as const;

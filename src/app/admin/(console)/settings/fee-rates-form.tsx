@@ -174,7 +174,7 @@ export function FeeRatesForm({ current, locked = false }: { current: FeeRates; /
                 <label key={field.key} className="block">
                   <span className="text-sm font-medium text-ink">
                     {field.label} ({field.unit})
-                    {edited ? <span className="ml-2 text-xs font-semibold text-accent-700">changed</span> : null}
+                    {edited ? <span className="ml-2 text-xs font-semibold text-ink">changed</span> : null}
                   </span>
                   <input
                     type="number"

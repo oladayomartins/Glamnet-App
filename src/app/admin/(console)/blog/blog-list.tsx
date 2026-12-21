@@ -24,7 +24,7 @@ export interface BlogRow {
 
 const STATE_STYLE: Record<BlogRow["state"], string> = {
   LIVE: "bg-normal/15 text-normal",
-  SCHEDULED: "bg-accent-100 text-accent-700",
+  SCHEDULED: "bg-sunken text-ink",
   DRAFT: "bg-sunken text-ink-muted",
 };
 
@@ -64,7 +64,7 @@ export function BlogList({ posts }: { posts: BlogRow[] }) {
                 ) : null}
                 <span className="text-xs text-ink-muted">{post.category}</span>
               </div>
-              <Link href={`/admin/blog/${post.id}`} className="mt-1.5 block font-semibold text-ink hover:text-accent-700">
+              <Link href={`/admin/blog/${post.id}`} className="mt-1.5 block font-semibold text-ink hover:underline underline-offset-4">
                 {post.title}
               </Link>
               <p className="mt-0.5 text-xs text-ink-muted">
@@ -75,7 +75,7 @@ export function BlogList({ posts }: { posts: BlogRow[] }) {
               </p>
             </div>
             <div className="text-right">
-              <p className={`font-display text-2xl font-bold tabular-nums ${scoreTone(post.score)}`} data-numeric>
+              <p className={`font-display text-2xl font-extrabold tracking-[-0.02em] tabular-nums ${scoreTone(post.score)}`} data-numeric>
                 {post.score}
               </p>
               <p className="text-[10px] uppercase tracking-[0.14em] text-ink-muted">SEO score</p>

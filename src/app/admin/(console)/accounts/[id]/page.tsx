@@ -57,12 +57,12 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
   return (
     <div className="space-y-8">
       <div>
-        <Link href="/admin/accounts" className="tap-44 text-sm text-ink-muted hover:text-accent-700">
+        <Link href="/admin/accounts" className="tap-44 text-sm text-ink-muted hover:underline underline-offset-4">
           ← Accounts
         </Link>
         <div className="mt-1 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">{name}</h1>
+            <h1 className="font-display text-[1.75rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2rem]">{name}</h1>
             <p className="mt-0.5 font-mono text-xs text-ink-muted">{email}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {login ? <Pill tone={login.role === "ADMIN" ? "positive" : "neutral"}>{login.role.toLowerCase()}</Pill> : <Pill>no login</Pill>}
@@ -114,11 +114,11 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
           <SectionTitle
             hint={
               <span className="flex flex-wrap gap-3">
-                <Link href={`/admin/providers?status=${provider.approvalStatus}&q=${encodeURIComponent(provider.email)}`} className="hover:text-accent-700">
+                <Link href={`/admin/providers?status=${provider.approvalStatus}&q=${encodeURIComponent(provider.email)}`} className="hover:underline underline-offset-4">
                   Vetting controls →
                 </Link>
                 {provider.slug ? (
-                  <a href={`/pro/${provider.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-accent-700">
+                  <a href={`/pro/${provider.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline underline-offset-4">
                     Storefront <ArrowSquareOut size={12} aria-hidden />
                   </a>
                 ) : null}
@@ -245,7 +245,7 @@ export default async function AdminAccountPage({ params }: { params: Promise<{ i
               <ul className="mt-2 space-y-1 text-sm">
                 {pinWithholding.list.map((incident) => (
                   <li key={`${incident.kind}-${incident.bookingId}`}>
-                    <Link href={`/admin/bookings/${incident.bookingId}`} className="text-accent-700 hover:underline">
+                    <Link href={`/admin/bookings/${incident.bookingId}`} className="text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
                       {day(incident.at)}
                     </Link>{" "}
                     <span className="text-ink-muted">

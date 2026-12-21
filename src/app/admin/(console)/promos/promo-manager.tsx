@@ -99,7 +99,7 @@ export function PromoManager({ promos, categories }: { promos: Promo[]; categori
                       setCopied(promo.id);
                       setTimeout(() => setCopied(null), 1500);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-glam-sm border border-dashed border-accent-500 px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-accent-700"
+                    className="inline-flex items-center gap-1.5 rounded-glam-sm border border-dashed border-ink px-2.5 py-1 font-mono text-sm font-bold tracking-wider text-ink"
                     title="Copy code"
                   >
                     {promo.code} <Copy size={13} aria-hidden />
@@ -121,7 +121,7 @@ export function PromoManager({ promos, categories }: { promos: Promo[]; categori
                     {promo.maxRedemptions > 0 ? ` / ${promo.maxRedemptions}` : ""} uses
                   </span>
                 </p>
-                <p data-numeric className="text-xs text-accent-700">{formatMoney(promo.givenMinor)} given</p>
+                <p data-numeric className="text-xs text-ink">{formatMoney(promo.givenMinor)} given</p>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
@@ -192,7 +192,7 @@ function PromoForm({
   const valid = code.trim().length >= 3 && value > 0 && (discountType === "FIXED" || value <= 10_000);
 
   return (
-    <Card className="rise-in space-y-3 border-accent-500/50 p-4">
+    <Card className="rise-in space-y-3 border-line p-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-xs text-ink-muted">Code</span>

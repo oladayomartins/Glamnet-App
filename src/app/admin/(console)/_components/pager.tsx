@@ -26,7 +26,7 @@ export function Pager({
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages <= 1) return null;
-  const link = "inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-accent-700 ring-1 ring-line hover:bg-sunken";
+  const link = "inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-ink ring-1 ring-line hover:bg-sunken";
   return (
     <nav aria-label={label} className="mt-3 flex items-center justify-between gap-3 text-sm">
       {page > 1 ? (

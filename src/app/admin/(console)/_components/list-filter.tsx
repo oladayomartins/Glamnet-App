@@ -36,7 +36,7 @@ export function ListFilter({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className="min-h-10 w-full rounded-glam-sm border border-line bg-surface py-2 pl-9 pr-3 text-sm text-ink outline-none transition focus:border-accent-500"
+          className="min-h-10 w-full rounded-glam-sm border border-line bg-surface py-2 pl-9 pr-3 text-sm text-ink outline-none transition focus:border-ink"
         />
       </label>
       {value.trim() && count !== undefined ? (

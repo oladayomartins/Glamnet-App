@@ -152,7 +152,7 @@ export default async function AdminProvidersPage({
               href={href(key)}
               aria-current={tab === key ? "page" : undefined}
               className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition duration-[180ms] ease-glam ${
-                tab === key ? "bg-metal text-metal-ink" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+                tab === key ? "bg-cta text-on-cta" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
               }`}
             >
               {label}
@@ -171,7 +171,7 @@ export default async function AdminProvidersPage({
         <a
           href={`/api/admin/exports/vendors?${new URLSearchParams({ status: tab === "ALL" ? "" : tab, q }).toString()}`}
           download
-          className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-accent-700 ring-1 ring-line hover:bg-sunken"
+          className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-ink ring-1 ring-line hover:bg-sunken"
         >
           Download CSV
         </a>

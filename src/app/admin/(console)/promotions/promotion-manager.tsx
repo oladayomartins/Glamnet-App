@@ -79,7 +79,7 @@ export function PromotionManager({ products, purchases }: { products: Product[];
               <Card key={product.key} className="flex flex-col gap-2 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent-700">{product.where}</p>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink">{product.where}</p>
                     <p className="font-semibold text-ink">{product.name}</p>
                   </div>
                   <LiveSwitch
@@ -197,7 +197,7 @@ function ProductForm({
   const toMinor = (value: string) => Math.round((Number(value) || 0) * 100);
 
   return (
-    <Card className="rise-in space-y-3 border-accent-500/50 p-4">
+    <Card className="rise-in space-y-3 border-line p-4">
       <label className="block">
         <span className="text-xs text-ink-muted">Name vendors see</span>
         <input value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} maxLength={60} />

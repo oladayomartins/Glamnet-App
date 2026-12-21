@@ -194,7 +194,7 @@ export function BlogEditor({ initial, siteOrigin }: { initial: EditablePost | nu
               </label>
               <label className="block">
                 <span className="text-xs text-ink-muted">URL</span>
-                <div className="mt-1 flex items-center rounded-glam-sm border border-line bg-surface pl-3 text-sm text-ink-muted focus-within:border-accent-500">
+                <div className="mt-1 flex items-center rounded-glam-sm border border-line bg-surface pl-3 text-sm text-ink-muted focus-within:border-ink">
                   /blog/
                   <input
                     value={post.slug}
@@ -259,7 +259,7 @@ export function BlogEditor({ initial, siteOrigin }: { initial: EditablePost | nu
               </>
             ) : (
               <div className="mt-4 max-w-2xl">
-                <h1 className="font-display text-3xl font-bold tracking-[-0.02em] text-ink">{post.title || "Untitled"}</h1>
+                <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">{post.title || "Untitled"}</h1>
                 {post.excerpt ? <p className="mt-2 text-[17px] text-ink-muted">{post.excerpt}</p> : null}
                 <div className="mt-6">
                   <Markdown blocks={analysis.blocks} />

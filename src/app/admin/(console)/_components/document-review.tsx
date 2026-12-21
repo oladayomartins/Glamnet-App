@@ -68,7 +68,7 @@ export function DocumentReview({ providerId, documents }: { providerId: string; 
                   href={doc.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-w-0 items-center gap-1 text-sm font-semibold text-ink hover:text-accent-700"
+                  className="inline-flex min-w-0 items-center gap-1 text-sm font-semibold text-ink hover:underline underline-offset-4"
                 >
                   <span className="truncate">{doc.fileName || doc.kind}</span>
                   <ArrowSquareOut size={13} aria-hidden />

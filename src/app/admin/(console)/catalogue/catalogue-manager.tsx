@@ -62,7 +62,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
             <button
               type="button"
               onClick={() => setEditingCategory("new")}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-accent-700 hover:underline"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
             >
               <Plus size={14} weight="bold" aria-hidden /> Add category
             </button>
@@ -206,7 +206,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
             <button
               type="button"
               onClick={() => setEditingService("new")}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-accent-700 hover:underline"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
             >
               <Plus size={14} weight="bold" aria-hidden /> Add service
             </button>
@@ -226,7 +226,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
               onClick={() => setFilter(name)}
               aria-pressed={filter === name}
               className={`min-h-9 rounded-full px-3 text-xs font-medium transition ${
-                filter === name ? "bg-metal text-metal-ink" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+                filter === name ? "bg-cta text-on-cta" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
               }`}
             >
               {name === "ALL" ? "All categories" : name}
@@ -291,14 +291,14 @@ export function CatalogueManager({ categories, services }: { categories: Categor
                         requiresInsurance: !service.requiresInsurance,
                       })
                     }
-                    className="text-sm font-semibold text-accent-700 hover:underline"
+                    className="text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
                   >
                     {service.requiresInsurance ? "Don't recommend insurance" : "Recommend insurance"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditingService(service.id)}
-                    className="text-sm font-semibold text-accent-700 hover:underline"
+                    className="text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
                   >
                     Edit
                   </button>
@@ -366,7 +366,7 @@ function CategoryForm({
   );
 
   return (
-    <Card className="rise-in space-y-3 border-accent-500/50 p-4">
+    <Card className="rise-in space-y-3 border-line p-4">
       <div className="grid gap-3 sm:grid-cols-[5rem_1fr]">
         <label className="block">
           <span className="text-xs text-ink-muted">Emoji</span>
@@ -456,7 +456,7 @@ function ServiceForm({
   const siblings = categorySiblings(category, existing, initial?.id);
 
   return (
-    <Card className="rise-in space-y-3 border-accent-500/50 p-4">
+    <Card className="rise-in space-y-3 border-line p-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-xs text-ink-muted">Service name</span>
@@ -506,7 +506,7 @@ function ServiceForm({
       ) : null}
 
       {duplicate ? (
-        <p className="rounded-glam border border-accent-500/50 p-2 text-xs text-ink">
+        <p className="rounded-glam border border-line p-2 text-xs text-ink">
           {duplicate.sameCategory
             ? `${category} already has “${duplicate.entry.name}” at ${pounds(duplicate.entry.priceMinor)}.`
             : `“${duplicate.entry.name}” already exists under ${duplicate.entry.category}.`}{" "}

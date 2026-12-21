@@ -6,7 +6,7 @@ export function AdminHeader({ title, lede, action }: { title: string; lede: stri
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">{title}</h1>
+        <h1 className="font-display text-[1.75rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2rem]">{title}</h1>
         <p className="mt-1 max-w-2xl text-sm text-ink-muted">{lede}</p>
       </div>
       {action}
@@ -30,8 +30,8 @@ export function Stat({
       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">{label}</p>
       <p
         data-numeric
-        className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${
-          tone === "gold" ? "text-accent-700" : tone === "warning" ? "text-warning" : "text-ink"
+        className={`mt-1.5 font-display text-2xl font-extrabold tracking-[-0.02em] tabular-nums ${
+          tone === "gold" ? "text-ink" : tone === "warning" ? "text-warning" : "text-ink"
         }`}
       >
         {value}
@@ -51,6 +51,6 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 }
 
 export const fieldClass =
-  "mt-1 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition focus:border-accent-500";
+  "mt-1 w-full rounded-glam-sm border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition focus:border-ink";
 
 export { LiveSwitch } from "./live-switch";

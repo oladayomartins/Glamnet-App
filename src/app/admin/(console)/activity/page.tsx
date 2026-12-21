@@ -119,7 +119,7 @@ export default async function AdminActivityPage({
             Filter
           </button>
           {filtered ? (
-            <Link href="/admin/activity" className="inline-flex min-h-10 items-center px-2 text-sm text-accent-700 hover:underline">
+            <Link href="/admin/activity" className="inline-flex min-h-10 items-center px-2 text-sm text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
               Clear
             </Link>
           ) : null}

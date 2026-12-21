@@ -45,7 +45,7 @@ export function AccountList({ rows }: { rows: AccountRow[] }) {
           <div key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <Link href={`/admin/accounts/${row.id}`} className="font-semibold text-ink hover:text-accent-700">
+                <Link href={`/admin/accounts/${row.id}`} className="font-semibold text-ink hover:underline underline-offset-4">
                   {row.name || row.email.split("@")[0]}
                 </Link>
                 <Pill tone={row.role === "ADMIN" ? "positive" : "neutral"}>{row.role.toLowerCase()}</Pill>
@@ -59,7 +59,7 @@ export function AccountList({ rows }: { rows: AccountRow[] }) {
                 {row.vendorSlug ? (
                   <>
                     {" · "}
-                    <Link href={`/pro/${row.vendorSlug}`} target="_blank" className="text-accent-700 hover:underline">
+                    <Link href={`/pro/${row.vendorSlug}`} target="_blank" className="text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
                       /pro/{row.vendorSlug}
                     </Link>
                   </>

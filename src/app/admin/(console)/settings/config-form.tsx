@@ -151,7 +151,7 @@ export function EmergencyConfigForm({
             type="checkbox"
             checked={isActive}
             onChange={(event) => setIsActive(event.target.checked)}
-            className="size-5 accent-[var(--glam-rose-700)]"
+            className="size-5 accent-[var(--glam-ink)]"
           />
           <span className="text-sm font-medium text-ink">Surcharge on</span>
           <span className="text-xs text-ink-muted">(untick and publish to switch it off)</span>

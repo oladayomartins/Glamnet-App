@@ -108,15 +108,15 @@ export function AdManager({ slots, ads, cities }: { slots: Slot[]; ads: Ad[]; ci
       <section className="grid grid-cols-3 gap-3">
         <Card className="p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">Live now</p>
-          <p data-numeric className="mt-1 font-display text-2xl font-bold text-ink">{totals.live}</p>
+          <p data-numeric className="mt-1 font-display text-2xl font-extrabold tracking-[-0.02em] text-ink">{totals.live}</p>
         </Card>
         <Card className="p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">Views, all time</p>
-          <p data-numeric className="mt-1 font-display text-2xl font-bold text-ink">{totals.views.toLocaleString("en-GB")}</p>
+          <p data-numeric className="mt-1 font-display text-2xl font-extrabold tracking-[-0.02em] text-ink">{totals.views.toLocaleString("en-GB")}</p>
         </Card>
         <Card className="p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">Clicks · CTR</p>
-          <p data-numeric className="mt-1 font-display text-2xl font-bold text-ink">
+          <p data-numeric className="mt-1 font-display text-2xl font-extrabold tracking-[-0.02em] text-ink">
             {totals.clicks.toLocaleString("en-GB")}
             {totals.views > 0 ? <span className="ml-2 text-base text-ink-muted">{((totals.clicks / totals.views) * 100).toFixed(1)}%</span> : null}
           </p>
@@ -150,7 +150,7 @@ export function AdManager({ slots, ads, cities }: { slots: Slot[]; ads: Ad[]; ci
                 <button
                   type="button"
                   onClick={() => setEditing(newKey)}
-                  className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-accent-700 hover:underline"
+                  className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
                 >
                   <Plus size={14} weight="bold" aria-hidden /> {inSlot.length > 0 ? "Add another slide" : "Add ad"}
                 </button>
@@ -254,7 +254,7 @@ function FilterChips({
           className={`min-h-8 rounded-full border px-3 text-xs font-semibold transition ${
             value === option.key
               ? "border-cta bg-cta text-on-cta"
-              : "border-line bg-surface text-ink-muted hover:border-accent-500 hover:text-ink"
+              : "border-line bg-surface text-ink-muted hover:border-ink hover:text-ink"
           }`}
         >
           {option.label}
@@ -310,7 +310,7 @@ function AdRow({
         // eslint-disable-next-line @next/next/no-img-element -- ImageKit thumbnail
         <img src={`${ad.imageUrl}?tr=w-320,h-120,fo-auto`} alt="" className="h-16 w-40 shrink-0 rounded-glam-sm object-cover" />
       ) : (
-        <span className="flex h-16 w-40 shrink-0 items-center justify-center rounded-glam-sm bg-metal text-xs font-bold text-metal-ink">
+        <span className="flex h-16 w-40 shrink-0 items-center justify-center rounded-glam-sm bg-placeholder text-xs font-bold text-ink-muted">
           Text only
         </span>
       )}
@@ -470,9 +470,9 @@ function AdForm({
                   : null;
 
   return (
-    <Card className="rise-in mb-3 space-y-5 border-accent-500/50 p-4">
+    <Card className="rise-in mb-3 space-y-5 border-line p-4">
       <fieldset className="space-y-3">
-        <legend className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-accent-700">Content</legend>
+        <legend className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-ink">Content</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field
             label={image ? "Ad name" : "Headline"}
@@ -509,7 +509,7 @@ function AdForm({
       </fieldset>
 
       <fieldset className="space-y-3">
-        <legend className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-accent-700">Position</legend>
+        <legend className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-ink">Position</legend>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Slot" hint={slotInfo?.hint}>
             <select value={slot} onChange={(e) => setSlot(e.target.value)} className={fieldClass}>
@@ -560,7 +560,7 @@ function AdForm({
       </fieldset>
 
       <fieldset className="space-y-3">
-        <legend className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-accent-700">Size and layout</legend>
+        <legend className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-ink">Size and layout</legend>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Size">
             <select
@@ -649,7 +649,7 @@ function AdForm({
       </fieldset>
 
       <fieldset className="space-y-3">
-        <legend className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-accent-700">Schedule</legend>
+        <legend className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-ink">Schedule</legend>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Starts">
             <input

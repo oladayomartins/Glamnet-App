@@ -182,7 +182,7 @@ function CampaignForm({
   const valid = name.trim().length >= 2 && title.trim().length >= 2 && message.trim().length >= 2;
 
   return (
-    <Card className="rise-in space-y-3 border-accent-500/50 p-4">
+    <Card className="rise-in space-y-3 border-line p-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-xs text-ink-muted">Internal name</span>

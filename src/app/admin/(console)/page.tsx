@@ -65,11 +65,11 @@ export default async function AdminOverviewPage() {
               <li key={href}>
                 <Link
                   href={href}
-                  className="group flex items-center gap-3 rounded-glam border border-accent-500/40 bg-surface p-4 text-sm text-ink transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-accent-500 hover:shadow-card"
+                  className="group flex items-center gap-3 rounded-glam border border-line bg-surface p-4 text-sm text-ink transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-ink hover:shadow-card"
                 >
-                  <Icon size={20} className="text-accent-700" aria-hidden />
+                  <Icon size={20} className="text-ink" aria-hidden />
                   <span className="flex-1">{text}</span>
-                  <ArrowRight size={14} className="text-accent-700 transition group-hover:translate-x-0.5" aria-hidden />
+                  <ArrowRight size={14} className="text-ink transition group-hover:translate-x-0.5" aria-hidden />
                 </Link>
               </li>
             ))}
@@ -79,29 +79,29 @@ export default async function AdminOverviewPage() {
 
       <section className="grid gap-3 sm:grid-cols-2">
         <Card className="flex items-center gap-4 p-4">
-          <Megaphone size={24} className="text-accent-700" aria-hidden />
+          <Megaphone size={24} className="text-ink" aria-hidden />
           <div className="flex-1">
             <p className="text-sm font-semibold text-ink">{stats.liveCampaigns} live campaign{stats.liveCampaigns === 1 ? "" : "s"}</p>
             <p className="text-xs text-ink-muted">Site banners and email</p>
           </div>
-          <Link href="/admin/campaigns" className="text-sm font-semibold text-accent-700 hover:underline">
+          <Link href="/admin/campaigns" className="text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
             Manage
           </Link>
         </Card>
         <Card className="flex items-center gap-4 p-4">
-          <Television size={24} className="text-accent-700" aria-hidden />
+          <Television size={24} className="text-ink" aria-hidden />
           <div className="flex-1">
             <p className="text-sm font-semibold text-ink">{stats.liveAds} live ad{stats.liveAds === 1 ? "" : "s"}</p>
             <p className="text-xs text-ink-muted">Home, directory and storefront slots</p>
           </div>
-          <Link href="/admin/ads" className="text-sm font-semibold text-accent-700 hover:underline">
+          <Link href="/admin/ads" className="text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
             Manage
           </Link>
         </Card>
       </section>
 
       <section>
-        <SectionTitle hint={<Link href="/admin/activity" className="hover:text-accent-700">See all →</Link>}>
+        <SectionTitle hint={<Link href="/admin/activity" className="hover:underline underline-offset-4">See all →</Link>}>
           Recent admin activity
         </SectionTitle>
         <ActivityList entries={recent} />

@@ -55,7 +55,7 @@ export default async function AdminSupportPage({
             href={`/admin/support?status=${tab.key}`}
             aria-current={status === tab.key ? "page" : undefined}
             className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium ${
-              status === tab.key ? "bg-metal text-metal-ink" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+              status === tab.key ? "bg-cta text-on-cta" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
             }`}
           >
             {tab.label}
@@ -93,7 +93,7 @@ export default async function AdminSupportPage({
                       {enquiry.name} ·{" "}
                       <a
                         href={`mailto:${enquiry.email}?subject=${encodeURIComponent(`Re: ${enquiry.reference} · ${enquiry.topic}`)}`}
-                        className="font-semibold text-accent-700 hover:underline"
+                        className="font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
                       >
                         {enquiry.email}
                       </a>{" "}
@@ -104,7 +104,7 @@ export default async function AdminSupportPage({
                       {enquiry.bookingRef ? (
                         <>
                           {" · booking "}
-                          <Link href={`/admin/bookings/${enquiry.bookingRef}`} className="font-mono text-accent-700 hover:underline">
+                          <Link href={`/admin/bookings/${enquiry.bookingRef}`} className="font-mono text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
                             {enquiry.bookingRef}
                           </Link>
                         </>

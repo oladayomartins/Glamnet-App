@@ -77,7 +77,7 @@ export default async function AdminBookingsPage({
      */
     <div data-page-width="wide" className="space-y-8">
       <div>
-        <h1 className="font-display text-2xl font-bold text-ink">Bookings</h1>
+        <h1 className="font-display text-[1.75rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2rem]">Bookings</h1>
         <p className="mt-1 text-sm text-ink-muted">
           Every booking on the platform, with emergency performance. Open a booking to step in on it.
         </p>
@@ -149,7 +149,7 @@ export default async function AdminBookingsPage({
                 <a
                   href={`/api/admin/exports/bookings?${new URLSearchParams({ filter, q }).toString()}`}
                   download
-                  className="font-semibold text-accent-700 hover:underline"
+                  className="font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
                 >
                   Download CSV
                 </a>
@@ -167,13 +167,13 @@ export default async function AdminBookingsPage({
             defaultValue={q}
             placeholder="Search booking id, customer or vendor name or email"
             aria-label="Search bookings"
-            className="min-h-11 w-full max-w-md rounded-glam-sm border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-accent-500"
+            className="min-h-11 w-full max-w-md rounded-glam-sm border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-ink"
           />
           <button type="submit" className="min-h-11 rounded-full bg-surface px-4 text-sm font-semibold text-ink ring-1 ring-line hover:bg-sunken">
             Search
           </button>
           {q ? (
-            <Link href={hrefFor({ page: 1, q: "" })} className="inline-flex min-h-11 items-center px-2 text-sm text-accent-700 hover:underline">
+            <Link href={hrefFor({ page: 1, q: "" })} className="inline-flex min-h-11 items-center px-2 text-sm text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
               Clear search
             </Link>
           ) : null}
@@ -264,7 +264,7 @@ export default async function AdminBookingsPage({
                     </Td>
                     <Td>
                       {booking.provider && booking.providerId ? (
-                        <Link href={`/admin/accounts/${booking.providerId}`} className="hover:text-accent-700">
+                        <Link href={`/admin/accounts/${booking.providerId}`} className="hover:underline underline-offset-4">
                           {booking.provider.name}
                         </Link>
                       ) : (
@@ -272,7 +272,7 @@ export default async function AdminBookingsPage({
                       )}
                     </Td>
                     <Td>
-                      <Link href={`/admin/accounts/${booking.customerId}`} className="hover:text-accent-700">
+                      <Link href={`/admin/accounts/${booking.customerId}`} className="hover:underline underline-offset-4">
                         {booking.customer.name}
                       </Link>
                     </Td>
@@ -294,7 +294,7 @@ export default async function AdminBookingsPage({
         {pages > 1 ? (
           <nav aria-label="Booking pages" className="mt-3 flex items-center justify-between gap-3 text-sm">
             {page > 1 ? (
-              <Link href={hrefFor({ page: page - 1 })} className="inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-accent-700 ring-1 ring-line hover:bg-sunken">
+              <Link href={hrefFor({ page: page - 1 })} className="inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-ink ring-1 ring-line hover:bg-sunken">
                 ← Newer
               </Link>
             ) : (
@@ -304,7 +304,7 @@ export default async function AdminBookingsPage({
               Page {page} of {pages}
             </span>
             {page < pages ? (
-              <Link href={hrefFor({ page: page + 1 })} className="inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-accent-700 ring-1 ring-line hover:bg-sunken">
+              <Link href={hrefFor({ page: page + 1 })} className="inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-ink ring-1 ring-line hover:bg-sunken">
                 Older →
               </Link>
             ) : (
