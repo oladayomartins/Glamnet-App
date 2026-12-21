@@ -169,13 +169,13 @@ export function PushPrompt({
     if (onlyWhenOff) return null;
     return (
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
-        <Bell size={16} weight="fill" className="text-accent-700" aria-hidden />
+        <Bell size={16} weight="fill" className="text-ink" aria-hidden />
         Notifications are on for this device.
         <button
           type="button"
           onClick={sendTest}
           disabled={test === "sending"}
-          className="inline-flex min-h-11 items-center px-1 font-semibold text-accent-700 underline-offset-4 hover:underline disabled:opacity-60"
+          className="inline-flex min-h-11 items-center px-1 font-semibold text-ink underline underline-offset-4 disabled:opacity-60"
         >
           {test === "sending" ? "Sending…" : "Send a test"}
         </button>
@@ -189,7 +189,7 @@ export function PushPrompt({
         {test === "sent" ? (
           <span role="status" className="w-full text-xs">
             Sent — it should appear in a few seconds. Nothing? See{" "}
-            <a href="/install#help-heading" className="font-semibold text-accent-700 hover:underline">
+            <a href="/install#help-heading" className="font-semibold text-ink underline underline-offset-4">
               troubleshooting
             </a>
             .
@@ -209,9 +209,9 @@ export function PushPrompt({
 
   const copy = COPY[audience];
   return (
-    <div className="rounded-glam border border-line bg-surface p-4">
+    <div className="rounded-glam-lg border border-line bg-surface p-5">
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-metal text-metal-ink">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cta text-on-cta">
           {state === "ios-install" ? <DeviceMobile size={20} aria-hidden /> : state === "denied" ? <BellSlash size={20} aria-hidden /> : <Bell size={20} aria-hidden />}
         </span>
         <div className="min-w-0 flex-1">

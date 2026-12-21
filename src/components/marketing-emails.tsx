@@ -32,7 +32,7 @@ export function MarketingEmails({ initiallySubscribed }: { initiallySubscribed: 
 
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
-      <EnvelopeSimple size={16} weight={subscribed ? "fill" : "regular"} className="text-accent-700" aria-hidden />
+      <EnvelopeSimple size={16} weight={subscribed ? "fill" : "regular"} className="text-ink" aria-hidden />
       {subscribed ? "News and offers emails are on." : "News and offers emails are off."}
       <button
         type="button"
