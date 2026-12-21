@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { MagnifyingGlass, NotePencil, UsersThree } from "@phosphor-icons/react/dist/ssr";
 import { prisma } from "@/lib/server/prisma";
 import { listClients } from "@/lib/server/clients";
-import { Card, EmptyState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
 import { formatDay, formatDayTime, formatMoney } from "@/lib/format";
 import { requireVendorPage } from "../access";
 
@@ -33,8 +33,8 @@ export default async function VendorClientsPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">Clients</h1>
-        <p className="mt-1 text-sm text-ink-muted">
+        <h1 className="font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">Clients</h1>
+        <p className="mt-3 text-[15px] text-ink-muted">
           Everyone you&rsquo;ve had a booking with, and your private notes on them.
           {clients.length > 0 && !query
             ? ` ${clients.length} ${clients.length === 1 ? "client" : "clients"}${repeat > 0 ? ` · ${repeat} came back` : ""}.`
@@ -42,8 +42,8 @@ export default async function VendorClientsPage({
         </p>
       </div>
 
-      <form role="search" className="focus-shell flex min-h-12 items-center gap-2 rounded-full border border-line bg-surface px-4">
-        <MagnifyingGlass size={18} className="text-ink-muted" aria-hidden />
+      <form role="search" className="focus-shell flex min-h-14 items-center gap-3 rounded-full bg-sunken px-5">
+        <MagnifyingGlass size={20} weight="bold" className="text-ink" aria-hidden />
         <label htmlFor="client-search" className="sr-only">
           Search clients by name
         </label>
@@ -53,7 +53,7 @@ export default async function VendorClientsPage({
           type="search"
           defaultValue={query}
           placeholder="Search by name"
-          className="min-h-11 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-muted/70"
+          className="min-h-12 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-muted"
         />
       </form>
 
@@ -68,9 +68,13 @@ export default async function VendorClientsPage({
           {clients.map((client) => (
             <li key={client.customerId}>
               <Link href={`/provider/${id}/clients/${client.customerId}`} className="block">
-                <Card className="p-4 transition duration-[180ms] hover:border-ink">
+                <div className="flex gap-4 rounded-glam-lg bg-sunken p-4 transition duration-[180ms] ease-glam hover:bg-line sm:p-5">
+                  <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cta font-display text-base font-extrabold text-on-cta">
+                    {initials(client.name)}
+                  </span>
+                  <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <span className="text-[17px] font-semibold text-ink">{client.name}</span>
+                    <span className="font-display text-lg font-extrabold tracking-[-0.02em] text-ink">{client.name}</span>
                     <span className="text-xs text-ink-muted" data-numeric>
                       {client.visits === 0 ? "New client" : `${client.visits} ${client.visits === 1 ? "visit" : "visits"}`}
                       {client.earnedMinor > 0 ? ` · ${formatMoney(client.earnedMinor)}` : ""}
@@ -96,7 +100,8 @@ export default async function VendorClientsPage({
                       <span className="line-clamp-2">{client.note}</span>
                     </p>
                   ) : null}
-                </Card>
+                  </div>
+                </div>
               </Link>
             </li>
           ))}
@@ -104,4 +109,10 @@ export default async function VendorClientsPage({
       )}
     </div>
   );
+}
+
+/** Up to two initials for the client's avatar circle. */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
 }

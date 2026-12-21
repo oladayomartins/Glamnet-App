@@ -94,7 +94,7 @@ export function ClientNoteEditor({
       ) : (
         <div className="mt-2">
           {note ? (
-            <p className="whitespace-pre-line rounded-glam-sm bg-sunken p-3 text-[15px] text-ink">{note}</p>
+            <p className="whitespace-pre-line rounded-glam-sm bg-surface p-3 text-[15px] text-ink">{note}</p>
           ) : (
             <p className="text-sm text-ink-muted">No notes yet.</p>
           )}
@@ -104,7 +104,7 @@ export function ClientNoteEditor({
               setSaved(false);
               setEditing(true);
             }}
-            className="tap-44 mt-1 text-sm font-semibold text-brand-700 hover:underline"
+            className="tap-44 mt-1 text-sm font-semibold text-ink underline-offset-4 hover:underline"
           >
             {note ? "Edit note" : "Add a note"}
           </button>
