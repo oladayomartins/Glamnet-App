@@ -206,7 +206,7 @@ export function SignUpForm({
         <p className="text-center text-xs text-ink-muted">
           {isVendor
             ? "Next: your link, menu and hours. Your storefront goes live once we have reviewed it."
-            : "Free to join. You only pay when you book, and your card is held until you're happy."}
+            : "Free to join. You only pay when you book, and your card is held until the service is completed."}
         </p>
 
         {/* Applies to the Google button above too: either way, an account is made. */}

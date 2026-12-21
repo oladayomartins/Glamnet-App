@@ -15,9 +15,9 @@ export const dynamic = "force-dynamic";
  *   - end requests left over from the retired request-to-many flow,
  *     releasing their holds;
  *   - remind customers the day before free cancellation ends;
- *   - retry payouts still held for verified vendors (a refused transfer, a
+ *   - retry payouts still held for listed vendors (a refused transfer, a
  *     dispute since ruled, or a bank that started working unnoticed);
- *   - remind unverified vendors of their setup percentage and what's left.
+ *   - remind vendors who aren't fully set up of their setup percentage and what's left.
  *
  * Automatic releases and closing dispute windows run hourly instead, from
  * /api/cron/releases, so a vendor is paid within the hour the 24 hours end.

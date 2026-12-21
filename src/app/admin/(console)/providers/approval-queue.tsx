@@ -7,6 +7,7 @@ import { Button, Card, EmptyState, Pill } from "@/components/ui";
 import { ErrorNote, fieldClass } from "../_components/bits";
 import { useAdminAction } from "../_components/use-admin-action";
 import { DocumentReview, type ReviewDocument } from "../_components/document-review";
+import { EmailComposer } from "../_components/email-composer";
 
 export interface QueueProvider {
   id: string;
@@ -27,6 +28,8 @@ export interface QueueProvider {
   /** Setup percentage; approval is only allowed once everything else is done. */
   setupPercent: number;
   readyForApproval: boolean;
+  /** Trust tier 1, automatic. */
+  portfolioChecked: boolean;
   missing: string[];
   documents: ReviewDocument[];
 }
@@ -54,7 +57,7 @@ export function ApprovalQueue({ providers, emptyMessage }: { providers: QueuePro
     }
     const question =
       decision === "APPROVED"
-        ? `Verify ${name}? They get the verified badge and urgent requests, and any payouts held for them are sent to their bank.`
+        ? `Award ${name} the Verified badge? Check their documents first. They get the gold seal.`
         : decision === "REJECTED"
           ? `Reject ${name}'s application? They are emailed your note.`
           : decision === "SUSPENDED"
@@ -138,10 +141,13 @@ export function ApprovalQueue({ providers, emptyMessage }: { providers: QueuePro
                   <span data-numeric className={`font-semibold ${provider.readyForApproval ? "text-normal-ink" : "text-accent-700"}`}>
                     {provider.setupPercent}% set up
                   </span>
+                  {provider.portfolioChecked ? <span className="text-normal-ink"> · Portfolio checked</span> : null}
                   {provider.missing.length > 0 ? (
                     <span className="text-ink-muted"> · missing: {provider.missing.join(", ")}</span>
                   ) : provider.status === "PENDING" ? (
-                    <span className="text-ink-muted"> · ready to verify</span>
+                    <span className="text-ink-muted">
+                      {provider.readyForApproval ? " · documents on file, ready for the Verified badge" : " · no documents, so no Verified badge to award"}
+                    </span>
                   ) : null}
                 </p>
 
@@ -169,9 +175,9 @@ export function ApprovalQueue({ providers, emptyMessage }: { providers: QueuePro
                     <Button
                       onClick={() => decide(provider.id, "APPROVED")}
                       disabled={working || !provider.readyForApproval}
-                      title={provider.readyForApproval ? undefined : "Every other step must be done first"}
+                      title={provider.readyForApproval ? undefined : "Needs every required step and an insurance, licence or certificate on file"}
                     >
-                      {busy === `${provider.id}:APPROVED` ? "Verifying…" : "Verify"}
+                      {busy === `${provider.id}:APPROVED` ? "Awarding…" : "Award Verified badge"}
                     </Button>
                     <Button variant="secondary" onClick={() => decide(provider.id, "REJECTED")} disabled={working}>
                       Reject and take offline
@@ -212,6 +218,7 @@ export function ApprovalQueue({ providers, emptyMessage }: { providers: QueuePro
                   ) : null}
                 </div>
               )}
+              <EmailComposer email={provider.email} name={provider.name} label="Email vendor" />
             </div>
           </Card>
         );

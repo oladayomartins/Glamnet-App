@@ -21,7 +21,7 @@ import type { FeeRates } from "@/lib/domain/fee-rates";
 import { lookupPlace } from "./geo";
 import { SEARCH_RADIUS_KM, boundingBox, distanceKm, byDistance, milesToKm, outwardCode, type LatLng } from "@/lib/domain/postcode";
 import { matchServices } from "@/lib/domain/service-search";
-import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
+import { LISTED_VENDOR, MATCHABLE_VENDOR } from "@/lib/domain/vendor-setup";
 
 /** How far ahead an offer will look for a vendor's first free slot. */
 const HORIZON_DAYS = 7;
@@ -244,7 +244,7 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
   const [providers, config] = await Promise.all([
     prisma.provider.findMany({
       where: {
-        approvalStatus: "APPROVED",
+        AND: [MATCHABLE_VENDOR],
         isAcceptingWork: true,
         // Every booking is made on the vendor's storefront, so only vendors
         // with a live one can be offered.
@@ -516,6 +516,8 @@ export interface UnverifiedMatch {
   sector: string;
   serviceName: string;
   fromMinor: number;
+  /** Trust tier 1: own-work photos, a social link, Stripe-checked ID and bank. */
+  portfolioChecked: boolean;
   /** As Offer.distanceKm. */
   distanceKm: number | null;
   /** As Offer.serviceCount and Offer.otherServices. */
@@ -524,12 +526,12 @@ export interface UnverifiedMatch {
 }
 
 /**
- * Vendors who match the search but aren't verified yet, for the "More
- * vendors" section under the results.
+ * Vendors who match the search but are still New — neither Portfolio
+ * checked nor Verified — for the "More vendors" section under the results.
  *
- * The main results list verified vendors only. These are booked on their own
- * storefront too, shown with their "Not verified" badge — so a search in
- * their area for what they do still finds them.
+ * The main results list vendors in MATCHABLE_VENDOR (Portfolio checked or
+ * Verified). These are booked on their own storefront too, shown as New — so
+ * a search in their area for what they do still finds them.
  */
 export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" | "location" | "amenities" | "radiusMiles">): Promise<UnverifiedMatch[]> {
   const query = filters.query?.trim() ?? "";
@@ -542,6 +544,8 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
     where: {
       ...LISTED_VENDOR,
       approvalStatus: "PENDING",
+      // Portfolio checked vendors are in the main results already.
+      portfolioCheckedAt: null,
       isAcceptingWork: true,
       slug: { not: null },
       ...locationWhere(location, place, reach),
@@ -553,6 +557,7 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
       slug: true,
       avatarUrl: true,
       workspaceSector: true,
+      portfolioCheckedAt: true,
       latitude: true,
       longitude: true,
       hub: { select: { city: true, sector: true, latitude: true, longitude: true } },
@@ -594,6 +599,7 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
       sector: provider.workspaceSector || provider.hub.sector,
       serviceName: service.name,
       fromMinor: service.priceMinor,
+      portfolioChecked: provider.portfolioCheckedAt !== null,
       distanceKm: distanceFrom(place, provider),
       serviceCount: offered.length,
       otherServices: otherServices(query, offered, service.id),

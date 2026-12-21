@@ -4,6 +4,7 @@ import { normaliseAmenities } from "@/lib/domain/vendor-tags";
 import { BookingError } from "./booking-service";
 import { isUnknownAccountError, paymentGateway, PaymentError } from "./payments";
 import { forgetForeignAccount, releaseHeldPayouts } from "./held-payouts";
+import { syncPortfolioCheck } from "./portfolio-check";
 import { isValidSlug } from "@/lib/domain/storefront";
 import { formatPostcode } from "@/lib/domain/postcode";
 import { hubForPlace, lookupPostcode } from "./geo";
@@ -20,7 +21,8 @@ import { hasCurrentDeclaration, VENDOR_DECLARATION_VERSION } from "@/lib/legal";
 
 export const WORKSPACE_TYPES = ["HOME_SALON", "PRIVATE_ROOM", "CHAIR", "MOBILE"] as const;
 export const DOCUMENT_KINDS = ["INSURANCE", "LICENCE", "CERTIFICATE"] as const;
-export const MAX_LOOKBOOK_IMAGES = 3;
+/** Room for the 4 own-work photos Portfolio checked needs, and a couple more. */
+export const MAX_LOOKBOOK_IMAGES = 6;
 
 /** Handles are stored bare, without the @ or a pasted profile URL. */
 export function cleanHandle(input: string): string {
@@ -147,8 +149,25 @@ export async function updateStorefrontProfile(
   if (before?.avatarFileId && before.avatarFileId !== (input.avatar?.fileId ?? "")) {
     await deleteImageKitFiles([before.avatarFileId]);
   }
+  await syncPortfolioCheck(providerId);
   await autoListIfReady(providerId);
   return updated;
+}
+
+/**
+ * Whether GLAMNET has approved insurance for this vendor that is still in
+ * date — what licensed treatments need before they can go on a menu.
+ */
+export async function hasApprovedInsurance(providerId: string, now = new Date()): Promise<boolean> {
+  const count = await prisma.providerDocument.count({
+    where: {
+      providerId,
+      kind: "INSURANCE",
+      status: "APPROVED",
+      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+    },
+  });
+  return count > 0;
 }
 
 /** Replace the vendor's menu: which services, at what price and duration. */
@@ -162,9 +181,32 @@ export async function replaceMenu(
   }[],
 ) {
   const ids = [...new Set(items.map((item) => item.serviceId))];
-  const known = await prisma.service.count({ where: { id: { in: ids }, isActive: true } });
-  if (known !== ids.length) {
+  const known = await prisma.service.findMany({
+    where: { id: { in: ids }, isActive: true },
+    select: { id: true, name: true, requiresInsurance: true },
+  });
+  if (known.length !== ids.length) {
     throw new BookingError("One or more services are not in the catalogue.", "UNKNOWN_SERVICE");
+  }
+  // Licensed treatments (massage, chemical relaxers and bleaching, lash
+  // extensions, acrylic and BIAB nails) need approved insurance before they
+  // can be offered. One already on the menu stays, so a save that only
+  // changes a price never takes it away.
+  const licensed = known.filter((service) => service.requiresInsurance);
+  if (licensed.length > 0) {
+    const current = await prisma.providerService.findMany({
+      where: { providerId, serviceId: { in: licensed.map((service) => service.id) } },
+      select: { serviceId: true },
+    });
+    const kept = new Set(current.map((row) => row.serviceId));
+    const added = licensed.filter((service) => !kept.has(service.id));
+    if (added.length > 0 && !(await hasApprovedInsurance(providerId))) {
+      throw new BookingError(
+        `${added.map((service) => service.name).join(", ")} ${added.length === 1 ? "is a licensed treatment" : "are licensed treatments"}. Upload your UK public liability and treatment insurance in the Compliance step — once we've approved it, you can add ${added.length === 1 ? "it" : "them"} to your menu.`,
+        "INSURANCE_REQUIRED",
+        422,
+      );
+    }
   }
   await prisma.$transaction([
     prisma.providerService.deleteMany({ where: { providerId } }),
@@ -203,6 +245,7 @@ export async function replaceLookbook(
   // Looks that were swapped out or removed leave the media library too.
   const kept = new Set(images.map((image) => image.fileId));
   await deleteImageKitFiles(previous.map((image) => image.fileId).filter((id) => !kept.has(id)));
+  await syncPortfolioCheck(providerId);
 }
 
 export async function addDocument(
@@ -305,6 +348,7 @@ export async function refreshPayoutStatus(providerId: string) {
     return false;
   }
   await prisma.provider.update({ where: { id: providerId }, data: { payoutsEnabled: enabled } });
+  await syncPortfolioCheck(providerId);
   if (enabled) await releaseHeldPayouts(providerId).catch((error) => console.error("releaseHeldPayouts", error));
   return enabled;
 }
@@ -338,6 +382,8 @@ export async function vendorSetup(providerId: string): Promise<SetupProgress> {
     lookbookCount: provider._count.lookbook,
     documentCount: provider._count.documents,
     payoutsEnabled: provider.payoutsEnabled,
+    instagramHandle: provider.instagramHandle,
+    tiktokHandle: provider.tiktokHandle,
     declarationAccepted: hasCurrentDeclaration(provider),
     approvalStatus: provider.approvalStatus,
   });
@@ -346,8 +392,8 @@ export async function vendorSetup(providerId: string): Promise<SetupProgress> {
 /**
  * What still stops a vendor going live: the bookable basics only. Photo,
  * bio, lookbook, documents and bank can all be skipped — the vendor is listed
- * as "Not verified" and their earnings are held until they finish and an
- * admin approves them.
+ * as "New to GLAMNET", and their earnings are held only until their bank is
+ * linked. No certificate is ever needed to go live.
  */
 export async function onboardingGaps(providerId: string): Promise<string[]> {
   const provider = await prisma.provider.findUniqueOrThrow({
@@ -376,7 +422,7 @@ export async function onboardingGaps(providerId: string): Promise<string[]> {
 /**
  * List a vendor the moment their bookable basics are done — no button to
  * press. Called after every save that can complete them (profile, menu,
- * working hours). They go live as "Not verified"; a vendor already live, or
+ * working hours). They go live as "New to GLAMNET"; a vendor already live, or
  * rejected or suspended, is left alone. Returns whether they were listed now.
  */
 export async function autoListIfReady(providerId: string): Promise<boolean> {

@@ -51,7 +51,7 @@ beforeEach(() => {
   db.booking.findUnique.mockResolvedValue({ ...booking });
   db.booking.updateMany.mockResolvedValue({ count: 1 });
   db.booking.findMany.mockResolvedValue([]);
-  db.provider.findUnique.mockResolvedValue({ isVerified: true, stripeAccountId: "acct_1", payoutsEnabled: true });
+  db.provider.findUnique.mockResolvedValue({ approvalStatus: "APPROVED", stripeAccountId: "acct_1", payoutsEnabled: true });
   gateway.createPayment.mockResolvedValue({ paymentIntentId: "pi_tip", clientSecret: "pi_tip_secret" });
 });
 

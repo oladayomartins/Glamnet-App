@@ -19,7 +19,7 @@ const { vendorSetupReminderEmail } = await import("@/lib/email/templates");
 const now = new Date("2026-11-20T03:00:00Z");
 const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000);
 
-// Live with the basics and the declaration (50%), nothing else done.
+// Live with the basics and the declaration (54%), nothing else done.
 const liveVendor = {
   id: "p1",
   appUserId: "u1",
@@ -32,6 +32,8 @@ const liveVendor = {
   workspaceSector: "S1",
   workspaceAddress: "",
   payoutsEnabled: false,
+  instagramHandle: "",
+  tiktokHandle: "",
   declarationVersion: VENDOR_DECLARATION_VERSION,
   approvalStatus: "PENDING",
   createdAt: daysAgo(20),
@@ -60,8 +62,8 @@ describe("sendSetupReminders", () => {
     });
     const message = mail.sendEmail.mock.calls[0][0];
     expect(message.to).toBe("folly@example.com");
-    expect(message.subject).toContain("50% set up");
-    expect(push.pushToUsers).toHaveBeenCalledWith(["u1"], expect.objectContaining({ title: "Your storefront is 50% set up" }));
+    expect(message.subject).toContain("54% set up");
+    expect(push.pushToUsers).toHaveBeenCalledWith(["u1"], expect.objectContaining({ title: "Your storefront is 54% set up" }));
   });
 
   it("leads with held earnings when there are any", async () => {

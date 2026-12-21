@@ -1,5 +1,6 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import { prisma } from "@/lib/server/prisma";
+import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 
 /**
  * Old vendor profile address. Every booking is now made with one chosen
@@ -13,7 +14,8 @@ export default async function ProviderProfilePage({
 }) {
   const { id } = await params;
   const provider = await prisma.provider.findFirst({
-    where: { id, approvalStatus: "APPROVED", slug: { not: null } },
+    // Any vendor whose storefront is public: Verified, Portfolio checked or New.
+    where: { id, ...LISTED_VENDOR, slug: { not: null } },
     select: { slug: true },
   });
   if (!provider?.slug) notFound();

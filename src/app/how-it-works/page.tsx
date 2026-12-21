@@ -19,7 +19,7 @@ const STEPS = [
   {
     icon: <MagnifyingGlass size={22} weight="bold" />,
     title: "Search",
-    body: "Tell us what you need and where you are. You only see services a vetted vendor can actually deliver in your area — nothing that leads to a dead end.",
+    body: "Tell us what you need and where you are. You only see services a vendor can actually deliver in your area — nothing that leads to a dead end.",
   },
   {
     icon: <CalendarCheck size={22} weight="bold" />,
@@ -28,13 +28,13 @@ const STEPS = [
   },
   {
     icon: <House size={22} weight="bold" />,
-    title: "You're booked",
-    body: "Your booking goes straight to the vendor you chose, and the time is locked into their calendar so nobody double-books you. At their place or yours, depending on how they work.",
+    title: "Book — at their place or yours",
+    body: "Confirm the booking and your card is held, not charged. The time is locked into your vendor's calendar so nobody double-books you, and you visit their studio, salon or chair — or they come to your door.",
   },
   {
     icon: <Star size={22} weight="bold" />,
-    title: "Rate and release",
-    body: "Payment is held until the appointment is done. You rate the work, and the vendor is paid.",
+    title: "PIN, then pay",
+    body: "When the service is completed you give your vendor your 4-digit PIN, and only then are they paid. Then you rate the work.",
   },
 ];
 
@@ -53,7 +53,7 @@ export default async function HowItWorksPage() {
             "@context": "https://schema.org",
             "@type": "HowTo",
             name: "How to book a beauty appointment on GLAMNET",
-            description: "Four steps from searching for a service to a verified vendor doing it, with payment held until you're happy.",
+            description: "Four steps from searching for a service to a verified vendor doing it, with payment held until the service is completed.",
             url: absoluteUrl("/how-it-works"),
             step: STEPS.map((step, index) => ({
               "@type": "HowToStep",

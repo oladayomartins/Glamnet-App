@@ -2,7 +2,8 @@ import { z } from "zod";
 import { prisma } from "../prisma";
 import { paymentGateway, PaymentError } from "../payments";
 import { deliverBookingNotice, formatAppointment } from "../notifications";
-import { disputedAmountsOf } from "@/lib/domain/payment-rules";
+import { disputedAmountsOf, voucherShareOfRefund } from "@/lib/domain/payment-rules";
+import { keepVoucherValue, voucherAppliedToBooking } from "../gift-vouchers";
 import { formatMoney } from "@/lib/domain/pricing";
 import { AdminError, audit } from "./core";
 import { CALENDAR_HOLDING_STATUSES } from "../schedules";
@@ -29,7 +30,13 @@ export const refundInput = z.object({
   note: z.string().trim().min(5, "Say briefly why — the customer is told.").max(1_000),
 });
 
-/** What can be refunded on a booking right now, and why not if nothing. */
+/**
+ * What can be refunded on a booking right now, and why not if nothing.
+ *
+ * `voucherMinor` is what a gift voucher still pays towards it
+ * (voucherAppliedToBooking): the charge is card and voucher together, and a
+ * refund goes back to each in proportion.
+ */
 export function refundability(booking: {
   paymentStatus: string;
   settlementStatus: string;
@@ -42,16 +49,23 @@ export function refundability(booking: {
   cancellationFeePayoutMinor: number;
   transferId: string;
   payoutHeld: boolean;
-}): { ok: true; chargeMinor: number; payoutMinor: number; canRecover: boolean } | { ok: false; reason: string } {
+}, voucherMinor = 0): { ok: true; chargeMinor: number; payoutMinor: number; voucherMinor: number; canRecover: boolean } | { ok: false; reason: string } {
   if (booking.settlementStatus === "DISPUTED") return { ok: false, reason: "Under dispute — rule on the dispute instead." };
   if (booking.refundedMinor > 0) return { ok: false, reason: `Already refunded ${formatMoney(booking.refundedMinor)}.` };
   if (booking.paymentStatus === "AUTHORISED" || booking.paymentStatus === "CARD_SAVED") {
     return { ok: false, reason: "Nothing has been taken yet — cancel the booking to release the hold instead." };
   }
   if (booking.paymentStatus !== "ESCROW_RELEASED") return { ok: false, reason: "No card payment to refund." };
-  const { chargeMinor, payoutMinor } = disputedAmountsOf(booking);
+  const amounts = disputedAmountsOf(booking, voucherMinor);
+  const { chargeMinor, payoutMinor } = amounts;
   if (chargeMinor <= 0) return { ok: false, reason: "Nothing was charged." };
-  return { ok: true, chargeMinor, payoutMinor, canRecover: (Boolean(booking.transferId) || booking.payoutHeld) && payoutMinor > 0 };
+  return {
+    ok: true,
+    chargeMinor,
+    payoutMinor,
+    voucherMinor: amounts.voucherMinor,
+    canRecover: (Boolean(booking.transferId) || booking.payoutHeld) && payoutMinor > 0,
+  };
 }
 
 /**
@@ -73,7 +87,7 @@ export async function refundBooking(actorEmail: string, bookingId: string, raw: 
   });
   if (!booking) throw new AdminError("Booking not found.", 404, "NOT_FOUND");
 
-  const terms = refundability(booking);
+  const terms = refundability(booking, await voucherAppliedToBooking(booking.id));
   if (!terms.ok) throw new AdminError(terms.reason);
   if (input.refundMinor > terms.chargeMinor) {
     throw new AdminError(`At most ${formatMoney(terms.chargeMinor)} was charged.`, 422);
@@ -90,6 +104,14 @@ export async function refundBooking(actorEmail: string, bookingId: string, raw: 
 
   const { chargeMinor } = terms;
   const paid = booking;
+  // The voucher's share goes back on the voucher, the rest to the card.
+  const voucherRefundMinor = voucherShareOfRefund({
+    refundMinor: input.refundMinor,
+    chargeMinor,
+    voucherMinor: terms.voucherMinor,
+  });
+  const cardRefundMinor = input.refundMinor - voucherRefundMinor;
+  const voucherKeptMinor = terms.voucherMinor - voucherRefundMinor;
 
   // Claim the refund first so two admins can't both send one.
   const claimed = await prisma.booking.updateMany({
@@ -102,7 +124,9 @@ export async function refundBooking(actorEmail: string, bookingId: string, raw: 
   let refundId = "";
   let reversalId = "";
   try {
-    ({ refundId } = await gateway.refund({ bookingId, paymentIntentId: booking.paymentIntentId, amountMinor: input.refundMinor }));
+    if (cardRefundMinor > 0) {
+      ({ refundId } = await gateway.refund({ bookingId, paymentIntentId: booking.paymentIntentId, amountMinor: cardRefundMinor }));
+    }
     // A held payout isn't reversed: the clawback is just never paid out.
     if (input.clawbackMinor > 0 && !booking.payoutHeld) {
       ({ reversalId } = await gateway.reverseTransfer({
@@ -113,7 +137,8 @@ export async function refundBooking(actorEmail: string, bookingId: string, raw: 
     }
   } catch (error) {
     if (!refundId) {
-      // Nothing left the account: release the claim so it can be retried.
+      // Nothing left the account (a voucher-only refund moves nothing in
+      // Stripe before this point): release the claim so it can be retried.
       await prisma.booking.update({ where: { id: bookingId }, data: { refundId: "" } });
     } else {
       // The refund went through but recovering it from the vendor didn't:
@@ -134,6 +159,7 @@ export async function refundBooking(actorEmail: string, bookingId: string, raw: 
 
   async function record(recoveredMinor: number) {
     const full = input.refundMinor >= chargeMinor;
+    if (voucherRefundMinor > 0) await keepVoucherValue(bookingId, voucherKeptMinor);
     const summary = `${formatMoney(input.refundMinor)} refunded${recoveredMinor > 0 ? `, ${formatMoney(recoveredMinor)} recovered from the vendor` : ""}`;
     await prisma.$transaction(async (tx) => {
       await tx.booking.update({
@@ -188,7 +214,12 @@ export async function refundBooking(actorEmail: string, bookingId: string, raw: 
       bookingId,
       subject: "Your GLAMNET refund",
       heading: "A refund is on its way",
-      lead: `We've refunded ${formatMoney(input.refundMinor)} to the card you paid with. It usually shows within 5–10 working days. ${input.note}`,
+      lead:
+        voucherRefundMinor > 0
+          ? `We've refunded ${formatMoney(input.refundMinor)}: ${formatMoney(voucherRefundMinor)} is back on your gift voucher${
+              cardRefundMinor > 0 ? `, and ${formatMoney(cardRefundMinor)} to the card you paid with, which usually shows within 5–10 working days` : ""
+            }. ${input.note}`
+          : `We've refunded ${formatMoney(input.refundMinor)} to the card you paid with. It usually shows within 5–10 working days. ${input.note}`,
       facts: [["Appointment", formatAppointment(paid.appointmentStartAt)], ["Refunded", formatMoney(input.refundMinor)]],
       cta: "View booking",
     });

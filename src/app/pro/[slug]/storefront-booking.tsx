@@ -7,6 +7,7 @@ import { ArrowLeft, Check, Info, Lightning, Plus, Sparkle, X } from "@phosphor-i
 import { Button, SectionTitle } from "@/components/ui";
 import { AddressFields, EMPTY_ADDRESS, addressComplete, formatAddress, type AddressValue } from "@/components/address-fields";
 import { CardHold } from "@/components/card-hold";
+import { VoucherField } from "@/components/voucher-field";
 import { CancellationTerms } from "@/components/cancellation-terms";
 import { crossSellFor, menuGroup, menuGroups } from "@/lib/domain/specialty-hubs";
 import { featuredMenu } from "@/lib/domain/featured-menu";
@@ -81,6 +82,17 @@ function dayParts(date: string) {
  * Every figure on the price card comes back from the server; nothing is
  * summed here beyond the running basket total shown while choosing.
  */
+/**
+ * A gift voucher code typed into the promo box.
+ *
+ * The two live on the same screen once the card step opens, and both take a
+ * short code in capitals. Rather than let a voucher be rejected as an unknown
+ * promo — which reads as "your voucher is no good" — say where it belongs.
+ */
+function looksLikeVoucher(code: string): boolean {
+  return /^\s*GLAM/i.test(code);
+}
+
 export function StorefrontBooking({
   slug,
   providerName,
@@ -572,7 +584,7 @@ export function StorefrontBooking({
       {basket.length > 0 ? (
         <div
           data-booking-bar
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-card backdrop-blur"
+          className="fixed inset-x-0 bottom-[var(--glam-consent-h,0px)] transition-[bottom] duration-[180ms] z-30 border-t border-line bg-surface/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-card backdrop-blur"
         >
           <div className="mx-auto flex w-full max-w-[var(--glam-page-max)] items-center gap-3">
             <div className="min-w-0 flex-1">
@@ -850,7 +862,8 @@ export function StorefrontBooking({
                     ) : (
                       <button
                         type="button"
-                        disabled={!promoInput.trim() || !request}
+                        aria-label="Apply promo code"
+                        disabled={!promoInput.trim() || !request || looksLikeVoucher(promoInput)}
                         onClick={() => setAppliedCode(promoInput.trim())}
                         className="min-h-11 rounded-full border border-accent-500 px-4 text-sm font-semibold text-accent-700 transition hover:bg-accent-100/40 disabled:opacity-40"
                       >
@@ -858,6 +871,12 @@ export function StorefrontBooking({
                       </button>
                     )}
                   </div>
+                  {looksLikeVoucher(promoInput) ? (
+                    <p className="mt-1 text-xs text-ink-muted">
+                      That looks like a gift voucher code. Gift vouchers go in their own box, with
+                      your card details at the next step.
+                    </p>
+                  ) : null}
                   {promoNote ? (
                     <p
                       role="status"
@@ -905,6 +924,37 @@ export function StorefrontBooking({
                 )}
 
                 {startAt ? <CancellationTerms appointmentStartAt={startAt} lateFeeBps={lateCancellationFeeBps} noShowFeeBps={noShowFeeBps} /> : null}
+
+                {hold && quote ? (
+                  <VoucherField
+                    bookingId={hold.bookingId}
+                    onReprice={(payment, claim) => {
+                      if (payment.kind === "secured" || claim.fullyCovered) {
+                        // The voucher covered the lot: nothing to hold, and
+                        // the booking finishes exactly as an authorised card
+                        // would have finished it.
+                        trackBookingPlaced({
+                          bookingId: hold.bookingId,
+                          channel: "storefront",
+                          source: bookingSource,
+                          items: chosen.map(analyticsItem),
+                          totalMinor: quote.chargeMinor,
+                          bookingType: quote.bookingType,
+                          cardAuthorised: true,
+                          coupon: quote.promo?.applied ? quote.promo.code : undefined,
+                          tipMinor: quote.tipMinor,
+                        });
+                        router.push(`/bookings/${hold.bookingId}`);
+                        return;
+                      }
+                      setHold({
+                        ...hold,
+                        clientSecret: payment.clientSecret ?? hold.clientSecret,
+                        mode: payment.mode ?? hold.mode,
+                      });
+                    }}
+                  />
+                ) : null}
 
                 {hold && quote ? (
                   <CardHold

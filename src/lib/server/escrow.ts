@@ -432,9 +432,9 @@ async function moveReleasedMoney(
   }
   const provider = await prisma.provider.findUniqueOrThrow({ where: { id: providerId } });
   const gateway = paymentGateway();
-  // An unverified vendor (or one without a working bank) still closes the
+  // A vendor without a working bank (or taken offline) still closes the
   // job and the client is still charged: only their share is kept back,
-  // and paid the moment they're verified. See lib/server/held-payouts.ts.
+  // and paid the moment their bank can receive it. See lib/server/held-payouts.ts.
   const payoutHeld = mustHoldPayout(provider, gateway.mode);
   const destinationAccountId = provider.stripeAccountId || `sim_acct_${providerId}`;
   const release = async (payoutMinor: number) => {
@@ -816,7 +816,7 @@ async function autoRelease(candidate: Booking, now: Date): Promise<boolean> {
           bookingType: booking.bookingType,
           title: "Payment released",
           body: payoutHeld
-            ? "Your client didn't enter their PIN, so payment was released automatically. Your share is held until you're verified."
+            ? "Your client didn't enter their PIN, so payment was released automatically. Your share is held until your bank is linked."
             : "Your client didn't enter their PIN, so payment was released to you automatically.",
         },
       ],

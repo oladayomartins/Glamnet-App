@@ -2,15 +2,19 @@ import { prisma } from "./prisma";
 import { paymentGateway, PaymentError, type PaymentMode } from "./payments";
 import { disputedAmountsOf } from "@/lib/domain/payment-rules";
 import { releaseHeldTips } from "./tips";
+import { voucherAppliedToBooking } from "./gift-vouchers";
+import { syncPortfolioCheck } from "./portfolio-check";
 
 /**
- * Earnings GLAMNET keeps back for a vendor who is listed but not verified.
+ * Earnings GLAMNET keeps back for a vendor who can't be paid yet.
  *
- * An unverified vendor takes bookings like anyone else, and the client's
- * card is captured on the PIN as normal (a card hold can't wait: Stripe
- * drops it after about seven days). Only the vendor's transfer waits. The
- * booking is marked `payoutHeld`, and every held payout goes out the moment
- * the vendor is verified with a bank that can receive it.
+ * Vendors don't need the Verified badge to be paid: Stripe Connect checks
+ * their ID and bank when they link it, and that is the gate. Until then — or
+ * while a vendor is taken offline (rejected or suspended) — they still close
+ * jobs and the client's card is captured on the PIN as normal (a card hold
+ * can't wait: Stripe drops it after about seven days). Only the vendor's
+ * transfer waits. The booking is marked `payoutHeld`, and every held payout
+ * goes out the moment the vendor has a bank that can receive it.
  *
  * A refund or dispute on a held booking recovers from the vendor by
  * recording a clawback: what is released is the payout less the clawback,
@@ -18,14 +22,15 @@ import { releaseHeldTips } from "./tips";
  */
 
 interface PayoutReadiness {
-  isVerified: boolean;
+  /** Rejected or suspended vendors are held; listed vendors are not. */
+  approvalStatus: string;
   stripeAccountId: string;
   payoutsEnabled: boolean;
 }
 
 /** Whether a vendor's share must be kept back rather than paid now. */
 export function mustHoldPayout(provider: PayoutReadiness, mode: PaymentMode): boolean {
-  if (!provider.isVerified) return true;
+  if (provider.approvalStatus !== "APPROVED" && provider.approvalStatus !== "PENDING") return true;
   return mode === "stripe" && (!provider.stripeAccountId || !provider.payoutsEnabled);
 }
 
@@ -63,7 +68,7 @@ export async function releaseHeldPayouts(
   const gateway = paymentGateway();
   const provider = await prisma.provider.findUnique({
     where: { id: providerId },
-    select: { isVerified: true, stripeAccountId: true, payoutsEnabled: true },
+    select: { approvalStatus: true, stripeAccountId: true, payoutsEnabled: true },
   });
   if (!provider || mustHoldPayout(provider, gateway.mode)) return { released: 0, totalMinor: 0, failed: 0 };
 
@@ -78,14 +83,25 @@ export async function releaseHeldPayouts(
   for (const booking of held) {
     const amountMinor = heldAmountOf(booking);
     let transferId = "";
-    if (amountMinor > 0 && booking.paymentIntentId) {
+    // A gift voucher paid some or all of it: that part sits in GLAMNET's
+    // balance with no charge behind it, so the payout goes from the balance,
+    // as it would have at release (moveReleasedMoney in escrow.ts). Tied to
+    // the card's charge instead, Stripe would refuse it every day for
+    // exceeding the charge — or, with no card at all, it would be marked
+    // paid without ever being sent.
+    const voucherMinor = amountMinor > 0 ? await voucherAppliedToBooking(booking.id) : 0;
+    const destinationAccountId = provider.stripeAccountId || `sim_acct_${providerId}`;
+    if (amountMinor > 0 && (voucherMinor > 0 || booking.paymentIntentId)) {
       try {
-        ({ transferId } = await gateway.transferHeldPayout({
-          bookingId: booking.id,
-          paymentIntentId: booking.paymentIntentId,
-          destinationAccountId: provider.stripeAccountId || `sim_acct_${providerId}`,
-          amountMinor,
-        }));
+        ({ transferId } =
+          voucherMinor > 0
+            ? await gateway.transferFromBalance({ bookingId: booking.id, destinationAccountId, amountMinor })
+            : await gateway.transferHeldPayout({
+                bookingId: booking.id,
+                paymentIntentId: booking.paymentIntentId,
+                destinationAccountId,
+                amountMinor,
+              }));
       } catch (error) {
         // One refused transfer mustn't hold up the rest; it stays held and is
         // retried by the daily job (retryHeldPayouts).
@@ -138,7 +154,7 @@ export async function retryHeldPayouts(): Promise<{
   const gateway = paymentGateway();
   const vendors = await prisma.provider.findMany({
     where: {
-      isVerified: true,
+      approvalStatus: { in: ["PENDING", "APPROVED"] },
       OR: [
         { bookings: { some: { payoutHeld: true, NOT: { settlementStatus: "DISPUTED" } } } },
         { bookings: { some: { reviewTipPaidAt: { not: null }, reviewTipTransferId: "", reviewTipMinor: { gt: 0 } } } },
@@ -154,6 +170,7 @@ export async function retryHeldPayouts(): Promise<{
         const enabled = await gateway.payoutsEnabled(vendor.stripeAccountId);
         if (!enabled) continue;
         await prisma.provider.update({ where: { id: vendor.id }, data: { payoutsEnabled: true } });
+        await syncPortfolioCheck(vendor.id);
       }
       const result = await releaseHeldPayouts(vendor.id);
       totals.released += result.released;
@@ -178,4 +195,5 @@ export async function forgetForeignAccount(providerId: string, staleAccountId: s
     where: { id: providerId, stripeAccountId: staleAccountId },
     data: { stripeAccountId: "", payoutsEnabled: false },
   });
+  await syncPortfolioCheck(providerId);
 }

@@ -41,7 +41,7 @@ export default async function SignUpPage({
           ? `Your own booking page, your prices, and ${ownLinkCommission} commission on clients from your link.`
           : "Book verified Black and Asian beauty vendors across the UK — at their studio or at your door."
       }
-      reassurance="Verified vendors have had their ID and insurance checked — look for the badge."
+      reassurance="Portfolio checked vendors show their real work and have had their ID checked; Verified vendors have also had their insurance or certificates checked."
       footer={
         <>
           Already have an account?{" "}

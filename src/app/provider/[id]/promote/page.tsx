@@ -104,7 +104,8 @@ export default async function PromotePage({
         <SectionTitle hint={overview.city ? `Prices and slots for ${overview.city}` : undefined}>On sale</SectionTitle>
         {!overview.isLive ? (
           <EmptyState icon={<Megaphone size={24} weight="light" />}>
-            Promotions open up once your storefront is approved and live.
+            Promotions open up once you&rsquo;re Portfolio checked — 4 photos of your own work, your
+            Instagram or TikTok, and your bank linked — or hold the Verified badge.
           </EmptyState>
         ) : overview.offers.length === 0 ? (
           <EmptyState icon={<Megaphone size={24} weight="light" />}>

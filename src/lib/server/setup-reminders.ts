@@ -52,6 +52,8 @@ export async function sendSetupReminders(now = new Date()): Promise<{ checked: n
       lookbookCount: vendor._count.lookbook,
       documentCount: vendor._count.documents,
       payoutsEnabled: vendor.payoutsEnabled,
+      instagramHandle: vendor.instagramHandle,
+      tiktokHandle: vendor.tiktokHandle,
       declarationAccepted: hasCurrentDeclaration(vendor),
       approvalStatus: vendor.approvalStatus,
     });
@@ -60,7 +62,7 @@ export async function sendSetupReminders(now = new Date()): Promise<{ checked: n
       lastSentAt: vendor.setupReminderSentAt,
       sentCount: vendor.setupRemindersSent,
       verified: setup.verified,
-      readyForApproval: setup.readyForApproval,
+      complete: setup.complete,
       now,
     });
     if (!due) continue;
@@ -75,7 +77,7 @@ export async function sendSetupReminders(now = new Date()): Promise<{ checked: n
 
       const live = vendor.onboardedAt !== null;
       const held = await heldPayoutSummary(vendor.id);
-      const missing = setup.items.filter((item) => !item.done && item.key !== "approval").map((item) => item.label);
+      const missing = setup.items.filter((item) => !item.done && !item.optional).map((item) => item.label);
       const firstName = vendor.name.trim().split(/\s+/)[0] || "there";
       const heldLabel = held.totalMinor > 0 ? formatMoney(held.totalMinor) : null;
 
@@ -96,8 +98,8 @@ export async function sendSetupReminders(now = new Date()): Promise<{ checked: n
         await pushToUsers([vendor.appUserId], {
           title: `Your storefront is ${setup.percent}% set up`,
           body: heldLabel
-            ? `${heldLabel} is waiting for you. Finish ${missing.length === 1 ? "the last step" : `${missing.length} steps`} to get verified and paid.`
-            : `${missing.length === 1 ? "One step" : `${missing.length} steps`} left to ${live ? "get your verified badge" : "go live"}.`,
+            ? `${heldLabel} is waiting for you. Finish ${missing.length === 1 ? "the last step" : `${missing.length} steps`} to get Portfolio checked and paid.`
+            : `${missing.length === 1 ? "One step" : `${missing.length} steps`} left to ${live ? "get Portfolio checked" : "go live"}.`,
           url: "/provider/onboarding?step=review",
           tag: "setup-reminder",
         }).catch(() => 0);

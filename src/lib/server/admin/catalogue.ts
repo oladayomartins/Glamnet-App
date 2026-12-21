@@ -125,6 +125,8 @@ export const serviceInput = z.object({
   priceMinor: z.number().int().min(0).max(1_000_000),
   durationMinutes: z.number().int().min(5).max(24 * 60),
   isActive: z.boolean().default(true),
+  /** Licensed treatment: vendors need approved insurance to offer it. */
+  requiresInsurance: z.boolean().default(false),
 });
 
 async function assertCategory(name: string) {

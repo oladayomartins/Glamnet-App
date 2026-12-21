@@ -15,6 +15,7 @@ export class BookingError extends Error {
       | "INVALID_TRANSITION"
       | "CONTENDED"
       | "NO_ADDRESS"
+      | "INSURANCE_REQUIRED"
       | "NOT_FOUND",
     readonly status = 400,
   ) {

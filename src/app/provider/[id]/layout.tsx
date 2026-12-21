@@ -43,7 +43,7 @@ export default async function VendorLayout({
 
 /**
  * The banner, for the vendor themselves (or an admin looking over their
- * shoulder). Nothing once they're verified with nothing held. The pages
+ * shoulder). Nothing once they're fully set up (Portfolio checked) with nothing held. The pages
  * enforce access; this only decides whether there's anything to show.
  */
 async function SetupBannerSlot({ providerId }: { providerId: string }) {
@@ -58,16 +58,16 @@ async function SetupBannerSlot({ providerId }: { providerId: string }) {
     cookies(),
   ]);
   if (!provider || !setup) return null;
-  if (setup.verified && held.totalMinor === 0) return null;
+  if ((setup.complete || setup.verified) && held.totalMinor === 0) return null;
 
   return (
     <SetupBanner
       providerId={providerId}
       percent={setup.percent}
       live={provider.onboardedAt !== null}
-      readyForApproval={setup.readyForApproval}
+      complete={setup.complete}
       missing={setup.items
-        .filter((item) => !item.done && item.key !== "approval")
+        .filter((item) => !item.done && !item.optional)
         .map(({ key, label, step, requiredToList }) => ({ key, label, step, requiredToList }))}
       heldLabel={held.totalMinor > 0 ? formatMoney(held.totalMinor) : null}
       // Collapsed only at the percentage it was collapsed at: progress reopens it.

@@ -227,7 +227,7 @@ export default async function AccountPage({
                   <div className="p-3">
                     <p className="flex items-center gap-1.5 font-display font-bold text-ink">
                       {vendor.name}
-                      <VerifiedBadge verified={vendor.isVerified} size={14} />
+                      <VerifiedBadge verified={vendor.isVerified} portfolioChecked={vendor.portfolioChecked} size={14} />
                     </p>
                     <p className="mt-0.5 flex items-center justify-between text-xs text-ink-muted">
                       <span className="flex items-center gap-1" data-numeric>

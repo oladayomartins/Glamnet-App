@@ -3,42 +3,22 @@ import { z } from "zod";
 import { errorResponse } from "@/lib/api/respond";
 import { requireApiRole } from "@/lib/auth/api-guard";
 import { BookingError } from "@/lib/server/booking-service";
-import { chargeMinorOf } from "@/lib/domain/payment-rules";
-import { VoucherError, claimVoucher, reverseVoucherClaim } from "@/lib/server/gift-vouchers";
-import { prisma } from "@/lib/server/prisma";
+import {
+  VoucherError,
+  applyVoucherToBooking,
+  removeVoucherFromBooking,
+} from "@/lib/server/gift-vouchers";
 
 const applySchema = z.object({ code: z.string().trim().min(3).max(40) });
-
-/** The booking, confirmed to belong to this customer and still payable. */
-async function payableBooking(bookingId: string, customerId: string) {
-  const booking = await prisma.booking.findUnique({
-    where: { id: bookingId },
-    select: {
-      id: true,
-      customerId: true,
-      paymentStatus: true,
-      totalInvoicePriceMinor: true,
-      tipMinor: true,
-      discountMinor: true,
-    },
-  });
-  if (!booking || booking.customerId !== customerId) {
-    throw new BookingError("Booking not found.", "NOT_FOUND", 404);
-  }
-  // Once the money is secured the amount is fixed; a voucher then would move
-  // a charge that has already been authorised.
-  if (booking.paymentStatus === "AUTHORISED" || booking.paymentStatus === "ESCROW_RELEASED") {
-    throw new VoucherError("This booking is already paid for.", 409);
-  }
-  return booking;
-}
 
 /**
  * POST /api/bookings/:id/voucher — put a gift voucher towards this booking.
  *
  * Claims the value immediately rather than at payment time, so the amount the
  * card is then held for and the amount taken off the voucher cannot disagree.
- * If the customer walks away, cancelling the booking puts it back.
+ * If the customer walks away, cancelling the booking puts it back. Only on a
+ * live booking whose card isn't held yet; a hold left part-way is let go, and
+ * the checkout starts a fresh one for what is left to pay.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -48,13 +28,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const { id } = await params;
     const { code } = applySchema.parse(await request.json());
-    const booking = await payableBooking(id, auth.user.customerId);
-
-    const claimed = await claimVoucher({
-      code,
-      bookingId: booking.id,
-      chargeMinor: chargeMinorOf(booking),
-    });
+    const claimed = await applyVoucherToBooking({ bookingId: id, code, customerId: auth.user.customerId });
 
     return NextResponse.json({
       code: claimed.code,
@@ -81,8 +55,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     if (!auth.user.customerId) throw new BookingError("Booking not found.", "NOT_FOUND", 404);
 
     const { id } = await params;
-    const booking = await payableBooking(id, auth.user.customerId);
-    const { restoredMinor } = await reverseVoucherClaim(booking.id);
+    const { restoredMinor } = await removeVoucherFromBooking({ bookingId: id, customerId: auth.user.customerId });
     return NextResponse.json({ restoredMinor });
   } catch (error) {
     if (error instanceof VoucherError) {

@@ -13,6 +13,7 @@ import {
   voucherCodeFrom,
   voucherExpiry,
   voucherState,
+  voucherChangeProblem,
   type VoucherPurchase,
 } from "../gift-voucher";
 
@@ -247,6 +248,26 @@ describe("applyVoucher", () => {
         expect(a.appliedMinor + a.cardChargeMinor).toBe(charge);
         expect(a.appliedMinor + a.remainingBalanceMinor).toBe(balance);
       }
+    }
+  });
+});
+
+describe("voucherChangeProblem", () => {
+  it("allows a voucher on a live booking whose card isn't held yet", () => {
+    for (const paymentStatus of ["NOT_STARTED", "PENDING_AUTHORISATION", "CARD_SAVED"]) {
+      expect(voucherChangeProblem({ status: "ACCEPTED", paymentStatus })).toBeNull();
+    }
+  });
+
+  it("refuses once the amount is fixed or the money has moved", () => {
+    for (const paymentStatus of ["AUTHORISED", "ESCROW_RELEASED", "REFUNDED", "PARTIALLY_REFUNDED", "VOIDED", "AUTHORISATION_FAILED"]) {
+      expect(voucherChangeProblem({ status: "CONFIRMED", paymentStatus })).not.toBeNull();
+    }
+  });
+
+  it("refuses on a booking that has ended", () => {
+    for (const status of ["CANCELLED", "EXPIRED", "NO_SHOW", "COMPLETED", "PAYMENT_RELEASED", "DISPUTED"]) {
+      expect(voucherChangeProblem({ status, paymentStatus: "CARD_SAVED" })).not.toBeNull();
     }
   });
 });

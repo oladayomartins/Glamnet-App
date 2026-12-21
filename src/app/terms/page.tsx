@@ -65,6 +65,10 @@ export default async function TermsPage() {
                 wellness professionals (Vendors) with clients (Customers).
               </p>
               <p>
+                <strong>Independent directory.</strong> GLAMNET is an independent directory. Each Vendor operates as
+                their own self-employed business and is responsible for their own work.
+              </p>
+              <p>
                 <strong>No employment relationship.</strong> GLAMNET does not employ Vendors, provide salon premises, or
                 supervise treatments. Every Vendor operates as an independent, self-employed business. No contract of
                 employment or partnership is created between {LEGAL.companyName || LEGAL.tradingName} and any Vendor,
@@ -107,8 +111,10 @@ export default async function TermsPage() {
                 <>
                   <strong>Insurance &amp; hygiene standards.</strong> Vendors are solely responsible for holding valid
                   public liability and treatment insurance, any local council registrations (including any special
-                  treatment licence required for massage or aesthetics) and the professional qualifications for every
-                  service they list, and for keeping them current. Vendors must maintain strict health, sanitation and
+                  treatment licence required for massage or aesthetics) and any qualification the law requires for a
+                  service they list, and for keeping them current. Licensed treatments (massage and wellness, chemical
+                  hair relaxing or bleaching, lash extensions, and acrylic or BIAB nails) can only be listed once we have
+                  seen proof of UK public liability and treatment insurance. Vendors must maintain strict health, sanitation and
                   hygiene standards in every workspace.
                 </>,
                 <>
@@ -130,9 +136,12 @@ export default async function TermsPage() {
                   repeatedly, or at short notice, can lead to removal.
                 </>,
                 <>
-                  <strong>Verification.</strong> A Vendor can go live once their storefront has the basics, and is shown
-                  to Customers as &ldquo;Not verified&rdquo; until every step is complete and we have checked their
-                  details. Until then we keep their earnings and pay them once they are verified.
+                  <strong>Trust badges.</strong> A Vendor can go live once their storefront has the basics; no certificate
+                  is needed to join. A Vendor with at least four photos of their own work, a linked Instagram or TikTok
+                  and ID and bank checks completed through Stripe is shown as &ldquo;Portfolio checked&rdquo;. The
+                  &ldquo;Verified&rdquo; badge is optional and means we have seen the Vendor&rsquo;s insurance, licence or
+                  certificate. Neither badge is a guarantee of the Vendor&rsquo;s work. Earnings are paid once the
+                  Vendor&rsquo;s bank is linked through Stripe; until then we keep them safe.
                 </>,
                 <>
                   <strong>No-shows.</strong> Only mark a Customer as a no-show if you were there (at their door, for a
