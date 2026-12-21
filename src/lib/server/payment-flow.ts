@@ -98,7 +98,7 @@ export async function startPayment(
   // booking is already as secured as it will ever be — the vendor's payout
   // comes from the platform balance at release (see escrow.ts).
   if (voucherMinor > 0 && chargeMinor === 0) {
-    await securePayment(bookingId, { paymentStatus: "AUTHORISED" }, now);
+    await secureCoveredByVoucher(booking, now);
     return { kind: "secured" };
   }
 
@@ -271,7 +271,9 @@ export async function retryPayment(
   if (!LIVE_STATUSES.includes(booking.status) || (booking.status === "COMPLETED" && !finishedAwaitingCard)) {
     throw new BookingError("This booking can no longer take a card.", "INVALID_TRANSITION", 409);
   }
-  if (booking.paymentStatus !== "AUTHORISATION_FAILED" && booking.paymentStatus !== "PENDING_AUTHORISATION") {
+  // NOT_STARTED too: the first start failed (or never ran), and a gift
+  // voucher put on since may now cover the lot.
+  if (!["NOT_STARTED", "AUTHORISATION_FAILED", "PENDING_AUTHORISATION"].includes(booking.paymentStatus)) {
     throw new BookingError("Your card is already in place for this booking.", "INVALID_TRANSITION", 409);
   }
   return startPayment(bookingId, now, choice);
@@ -289,15 +291,23 @@ export async function securePayment(
   bookingId: string,
   update: { paymentStatus: "AUTHORISED" | "CARD_SAVED"; paymentMethodId?: string; paymentIntentId?: string },
   now = new Date(),
+  options: { coveredByVoucher?: boolean } = {},
 ): Promise<Booking> {
+  // NOT_STARTED is claimable only when a voucher pays for everything: then
+  // no card was ever needed. Anywhere else it means there is no card at all.
+  const claimable = ["PENDING_AUTHORISATION", "AUTHORISATION_FAILED", "CARD_SAVED"];
+  if (options.coveredByVoucher) claimable.push("NOT_STARTED");
   const result = await prisma.$transaction(async (tx) => {
     const claimed = await tx.booking.updateMany({
-      where: { id: bookingId, paymentStatus: { in: ["PENDING_AUTHORISATION", "AUTHORISATION_FAILED", "CARD_SAVED"] } },
+      where: { id: bookingId, paymentStatus: { in: claimable } },
       data: {
         paymentStatus: update.paymentStatus,
         paymentFailureReason: "",
         ...(update.paymentMethodId ? { paymentMethodId: update.paymentMethodId } : {}),
         ...(update.paymentIntentId ? { paymentIntentId: update.paymentIntentId } : {}),
+        // Covered by a voucher, the booking has no hold: release would
+        // otherwise capture any intent left on it for the old amount.
+        ...(options.coveredByVoucher ? { paymentIntentId: "" } : {}),
         ...(update.paymentStatus === "AUTHORISED" ? { holdAuthorisedAt: now } : {}),
       },
     });
@@ -365,6 +375,25 @@ export async function securePayment(
   }
   if (result.confirmed) await emailStorefrontConfirmation(bookingId, update.paymentStatus);
   return result.booking;
+}
+
+/**
+ * Secure a booking a gift voucher pays for in full. There is nothing for
+ * Stripe to hold, so it is secured as it stands — from NOT_STARTED too, when
+ * the first card step never got going — and any hold still pending from
+ * before the voucher is let go, after the booking stops pointing at it.
+ */
+async function secureCoveredByVoucher(
+  booking: { id: string; paymentStatus: string; paymentIntentId: string },
+  now: Date,
+): Promise<void> {
+  const secured = await securePayment(booking.id, { paymentStatus: "AUTHORISED" }, now, { coveredByVoucher: true });
+  const leftover = booking.paymentStatus === "PENDING_AUTHORISATION" ? booking.paymentIntentId : "";
+  if (leftover && secured.paymentStatus === "AUTHORISED" && !secured.paymentIntentId) {
+    await paymentGateway()
+      .void(leftover)
+      .catch((error) => console.error("[payments] could not release the hold a voucher replaced", booking.id, error));
+  }
 }
 
 /**
@@ -533,7 +562,7 @@ export async function holdSavedCard(bookingId: string, now = new Date()): Promis
   // A voucher claimed after the card was saved can cover the whole thing;
   // there is then no hold to take and nothing for Stripe to authorise.
   if (voucherMinor > 0 && chargeMinor === 0) {
-    await securePayment(bookingId, { paymentStatus: "AUTHORISED" }, now);
+    await secureCoveredByVoucher(booking, now);
     return true;
   }
 

@@ -13,8 +13,8 @@
  *     100% set up means this tier and a complete profile.
  *   - Verified (tier 2, optional): an admin has checked the vendor's
  *     insurance, licence or certificate. A reward for those who have them,
- *     and the only way to offer licensed treatments (see
- *     Service.requiresInsurance), never a condition of joining.
+ *     never a condition of joining or of offering any service — licensed
+ *     treatments (Service.requiresInsurance) only prompt for insurance.
  *
  * Every required item carries an equal share of the percentage; the two
  * Verified items are extras and don't count towards it.

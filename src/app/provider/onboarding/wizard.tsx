@@ -78,6 +78,8 @@ interface CatalogueItem {
   kind: string;
   priceMinor: number;
   durationMinutes: number;
+  /** Licensed treatment: prompts for insurance, never blocks. */
+  requiresInsurance: boolean;
 }
 
 interface MenuEntry {
@@ -98,7 +100,7 @@ const STEPS = [
   { key: "workspace", label: "Workspace", title: "Where do clients find you?", lede: "Only your postcode sector is ever shown publicly." },
   { key: "hours", label: "Hours", title: "When do you work?", lede: "Clients can only book inside these hours. Change them any time." },
   { key: "lookbook", label: "Lookbook", title: "Show your best work", lede: "Three transformations sell better than any description. Add at least 4 real photos of your own work — that, your Instagram or TikTok and your linked bank make you Portfolio checked." },
-  { key: "compliance", label: "Documents", title: "Documents (optional)", lede: "No certificates needed to join. Have insurance, a licence or a certificate? Add it for the optional Verified badge. Offering massage, chemical relaxers or bleaching, lash extensions, or acrylic or BIAB nails? Those need UK public liability and treatment insurance approved first." },
+  { key: "compliance", label: "Documents", title: "Documents (optional)", lede: "No certificates needed to join. Have insurance, a licence or a certificate? Add it for the optional Verified badge. Offering massage, chemical relaxers or bleaching, lash extensions or cluster lashes, or acrylic or BIAB nails? We recommend UK public liability and treatment insurance — upload it to earn the badge." },
   { key: "payouts", label: "Payouts", title: "Link your bank", lede: "Payments reach you through Stripe, which checks your ID and bank. You can skip this and still go live — your earnings are kept safe until your bank is linked." },
   { key: "review", label: "Go live", title: "Ready when you are", lede: "You go live as soon as the basics are in. Finish the rest to get Portfolio checked." },
 ] as const;
@@ -248,6 +250,10 @@ export function OnboardingWizard(props: {
   };
 
   // --- Menu helpers ------------------------------------------------------------
+  // Insurance uploaded and not turned down: no need to nudge for it.
+  const hasInsuranceOnFile = props.documents.some(
+    (document) => document.kind === "INSURANCE" && document.status !== "REJECTED",
+  );
   const catalogueFor = (hub: string) => props.catalogue.filter((item) => item.category === hub);
   const entryFor = (id: string) => menu.find((entry) => entry.serviceId === id);
   const toggleService = (id: string) =>
@@ -622,6 +628,12 @@ export function OnboardingWizard(props: {
                                   onDecrease={() => editEntry(item.id, { durationMinutes: Math.max(15, minutes - 15) })}
                                   onIncrease={() => editEntry(item.id, { durationMinutes: Math.min(720, minutes + 15) })}
                                 />
+                                {item.requiresInsurance && !hasInsuranceOnFile ? (
+                                  <p className="col-span-2 rounded-glam bg-sunken px-3 py-2 text-xs text-ink-muted">
+                                    Licensed treatment: we recommend UK public liability and treatment insurance.
+                                    Upload it in Documents to earn your Verified badge. You can still offer this now.
+                                  </p>
+                                ) : null}
                                 {/* Add-ons cannot lead a menu: nobody books
                                     one on its own, so a pinned add-on would
                                     take a slot a bookable service needs. */}
@@ -1016,9 +1028,9 @@ export function OnboardingWizard(props: {
                 <p className="text-sm text-ink-muted">
                   Optional, and never needed to join. If you have them, add your public liability insurance, a
                   practitioner licence or a beauty qualification certificate for the Verified badge — pick which one
-                  you&rsquo;re uploading, then add the file. Licensed treatments (massage, chemical relaxers and
-                  bleaching, lash extensions, acrylic and BIAB nails) can only go on your menu once your insurance is
-                  approved.
+                  you&rsquo;re uploading, then add the file. Offer licensed treatments (massage, chemical relaxers and
+                  bleaching, lash extensions and cluster lashes, acrylic and BIAB nails)? We strongly recommend UK public
+                  liability and treatment insurance — you can list them straight away, and uploading it earns your Verified badge.
                 </p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="What are you uploading?">
                   {DOCUMENT_KINDS.map(([kind, label]) => (
