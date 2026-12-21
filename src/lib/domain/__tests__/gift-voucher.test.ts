@@ -270,4 +270,12 @@ describe("voucherChangeProblem", () => {
       expect(voucherChangeProblem({ status, paymentStatus: "CARD_SAVED" })).not.toBeNull();
     }
   });
+
+  it("refuses on a request left over from the retired request-to-many flow", () => {
+    for (const status of ["REQUESTED", "BROADCAST"]) {
+      expect(voucherChangeProblem({ status, paymentStatus: "NOT_STARTED" })).toBe(
+        "This booking can no longer take a gift voucher.",
+      );
+    }
+  });
 });
