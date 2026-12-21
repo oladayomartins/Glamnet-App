@@ -296,9 +296,14 @@ How each feature in *GLAMNET Open Marketplace Directory v1.0* is covered.
 | Fee dispute lockout (24h) → `closed_uncontestable` | `canDispute()`; button not rendered after the window, API refuses, hourly cron writes the status |
 | PIN never entered → payout releases itself 24h after the scheduled end, unless disputed | `autoReleaseUnclaimedPayouts()` in `escrow.ts`, run by the hourly cron (`/api/cron/releases`) |
 
-The origin of a storefront booking is the `via=directory` marker the directory
-adds to its links: a visit without it is a direct link. The customer pays the
-same either way, so the marker only moves money between vendor and platform.
+The origin of a storefront booking is decided on the server. GLAMNET's
+listings (directory, search, home page) link to storefronts with
+`via=directory`; the proxy records that vendor in an HttpOnly `glam_found`
+cookie for 30 days, and the quote and checkout routes read the cookie, never a
+`source` in the request body (`booking-attribution.ts`). A browser with no
+record of finding the vendor through GLAMNET books as a direct link. The
+source sets the commission rule and the booking fee (the marketplace fee and
+the own-link fee are separate rates in admin settings).
 
 ### 3. Flows
 
