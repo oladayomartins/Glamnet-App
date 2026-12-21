@@ -30,10 +30,10 @@ export default async function ContactPage({ searchParams }: PageProps<"/support/
         <ArrowLeft size={14} aria-hidden /> Help centre
       </Link>
       <header>
-        <h1 className="font-display text-3xl font-bold tracking-[-0.02em] text-ink">Contact support</h1>
-        <p className="mt-2 text-[15px] text-ink-muted">
+        <h1 className="font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.25rem]">Contact support</h1>
+        <p className="mt-4 text-base text-ink-muted">
           Tell us what it&rsquo;s about and we&rsquo;ll reply by email, usually within one working day. You can also
-          email <a href={`mailto:${LEGAL.contactEmail}`} className="font-semibold text-accent-700">{LEGAL.contactEmail}</a>.
+          email <a href={`mailto:${LEGAL.contactEmail}`} className="font-semibold text-ink underline underline-offset-4">{LEGAL.contactEmail}</a>.
         </p>
       </header>
       <ContactForm

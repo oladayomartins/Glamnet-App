@@ -126,7 +126,7 @@ export function ContactForm({ initial, signedIn, web3FormsKey }: { initial: Init
           Your reference is <strong className="font-mono">{sent}</strong>. We&rsquo;ve emailed you a copy, and
           we&rsquo;ll reply to <strong>{email}</strong>, usually within one working day.
         </p>
-        <Link href="/support" className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent-700">
+        <Link href="/support" className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline underline-offset-4">
           Back to the help centre <ArrowRight size={13} weight="bold" aria-hidden />
         </Link>
       </div>
@@ -140,7 +140,7 @@ export function ContactForm({ initial, signedIn, web3FormsKey }: { initial: Init
         event.preventDefault();
         void submit();
       }}
-      className="space-y-5 rounded-glam border border-line bg-surface p-5 sm:p-6"
+      className="space-y-5 rounded-glam-lg bg-sunken p-5 sm:p-7"
     >
       <Field label="Who are you?">
         <select value={choiceFor(role)} onChange={(event) => changeRole(event.target.value as EnquirerRole)} className={fieldClass}>
@@ -195,14 +195,14 @@ export function ContactForm({ initial, signedIn, web3FormsKey }: { initial: Init
       </div>
 
       {chosen?.urgent ? (
-        <p role="note" className="flex gap-2 rounded-glam border-l-4 border-emergency bg-sunken p-3 text-sm text-ink">
+        <p role="note" className="flex gap-2 rounded-glam border-l-4 border-emergency bg-surface p-3 text-sm text-ink">
           <Warning size={18} weight="fill" className="mt-0.5 shrink-0 text-emergency" aria-hidden />
           If you&rsquo;re in danger right now, call 999. Safety reports go to the top of our queue.
         </p>
       ) : null}
 
       {suggestions.length > 0 ? (
-        <div className="rounded-glam bg-sunken p-4">
+        <div className="rounded-glam bg-surface p-4">
           <p className="flex items-center gap-2 text-sm font-semibold text-ink">
             <Lightbulb size={16} weight="fill" className="text-ink" aria-hidden />
             These usually answer it
@@ -210,7 +210,7 @@ export function ContactForm({ initial, signedIn, web3FormsKey }: { initial: Init
           <ul className="mt-2 space-y-1.5">
             {suggestions.map((article) => (
               <li key={article.slug}>
-                <Link href={`/support/${article.slug}`} target="_blank" className="text-sm text-accent-700 hover:underline">
+                <Link href={`/support/${article.slug}`} target="_blank" className="text-sm font-medium text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
                   {article.title}
                 </Link>
                 <span className="text-sm text-ink-muted"> — {article.summary}</span>
@@ -264,7 +264,7 @@ export function ContactForm({ initial, signedIn, web3FormsKey }: { initial: Init
       </div>
 
       {error ? (
-        <p role="alert" className="rounded-glam border-l-4 border-warning bg-sunken p-3 text-sm text-ink">
+        <p role="alert" className="rounded-glam border-l-4 border-warning bg-surface p-3 text-sm text-ink">
           {error}
         </p>
       ) : null}
