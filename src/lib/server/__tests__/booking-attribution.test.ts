@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import {
   arrivedFromAnotherSite,
   DISCOVERY_COOKIE,
@@ -238,5 +239,30 @@ describe("checkout route", () => {
 
   it("ignores a forged discovery cookie for a slug that cannot exist", async () => {
     expect(await checkout("ada-nails/../x", "MARKETPLACE")).toBe("DIRECT_LINK");
+  });
+});
+
+describe("proxy matcher", () => {
+  async function runs(url: string, headers: Record<string, string> = {}) {
+    const { config } = await import("@/proxy");
+    return unstable_doesMiddlewareMatch({ config, url, headers });
+  }
+
+  it("runs for a storefront opened from a directory card", async () => {
+    expect(await runs("/pro/ada-nails?via=directory")).toBe(true);
+    // The click itself, made by the router, without a prefetch header.
+    expect(await runs("/pro/ada-nails?via=directory", { rsc: "1" })).toBe(true);
+  });
+
+  it("skips the router prefetching a directory card, so it records nothing", async () => {
+    expect(await runs("/pro/ada-nails?via=directory", { rsc: "1", "next-router-prefetch": "1" })).toBe(false);
+    expect(await runs("/pro/ada-nails?via=directory", { rsc: "1", "next-router-prefetch": "2" })).toBe(false);
+  });
+
+  it("still skips static files and webhooks", async () => {
+    expect(await runs("/_next/static/chunk.js")).toBe(false);
+    expect(await runs("/logo.png")).toBe(false);
+    expect(await runs("/api/webhooks/stripe")).toBe(false);
+    expect(await runs("/account")).toBe(true);
   });
 });

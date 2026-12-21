@@ -91,11 +91,26 @@ async function refreshSession(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  // Skip static assets and image optimisation: refreshing a session for a
-  // font or an icon is wasted work on every page load. Stripe's webhooks
-  // carry no session either, and nor do ad view and click counts or
-  // calendar apps fetching a feed.
   matcher: [
-    "/((?!_next/static|_next/image|api/webhooks|api/unsubscribe|api/ads/|api/calendar/|sw.js|offline.html|favicon.ico|icon.svg|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    {
+      // Skip static assets and image optimisation: refreshing a session for a
+      // font or an icon is wasted work on every page load. Stripe's webhooks
+      // carry no session either, and nor do ad view and click counts or
+      // calendar apps fetching a feed.
+      source:
+        "/((?!_next/static|_next/image|api/webhooks|api/unsubscribe|api/ads/|api/calendar/|sw.js|offline.html|favicon.ico|icon.svg|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+      // Skip the router's prefetches too. Every directory card is a <Link>
+      // to /pro/<slug>?via=directory, so a prefetch passing through here
+      // recorded every vendor the customer merely scrolled past as found
+      // through GLAMNET. Next strips this header before the proxy runs, so
+      // the matcher is the only place to tell a prefetch apart.
+      //
+      // Safe because the storefront is dynamic (it reads cookies) and nothing
+      // raises staleTimes or uses prefetch={true}: a click still makes its
+      // own request, which comes through here and records the discovery.
+      // Revisit this if either changes. Skipping a prefetch's session refresh
+      // costs nothing; the click that follows refreshes it.
+      missing: [{ type: "header", key: "next-router-prefetch" }],
+    },
   ],
 };
