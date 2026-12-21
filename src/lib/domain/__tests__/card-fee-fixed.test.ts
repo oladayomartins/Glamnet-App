@@ -7,7 +7,7 @@ import { vendorShareOfFeeMinor } from "../cancellation";
 const rates: FeeRates = { ...DEFAULT_FEE_RATES, cardFeeFixedMinor: 25 };
 
 function booking(serviceMinor: number, source: "MARKETPLACE" | "DIRECT_LINK" = "MARKETPLACE") {
-  const trust = trustFeeFor(source, rates);
+  const trust = trustFeeFor(rates);
   return settle({
     totalMinor: serviceMinor + trust,
     commissionableMinor: serviceMinor,
@@ -31,9 +31,9 @@ describe("card fee: 2% + 25p per booking", () => {
     expect(booking(3_000).processingFeeMinor).toBe(60 + 25);
   });
 
-  it("applies on the vendor's own link too, where the customer pays no booking fee", () => {
+  it("applies on the vendor's own link too, where the customer pays the same booking fee", () => {
     const result = booking(2_000, "DIRECT_LINK");
-    expect(result.chargeMinor).toBe(2_000);
+    expect(result.chargeMinor).toBe(2_050);
     expect(result.processingFeeMinor).toBe(65);
   });
 

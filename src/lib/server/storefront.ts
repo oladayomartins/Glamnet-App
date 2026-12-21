@@ -505,7 +505,7 @@ export async function quoteStorefront(
       travelFeeMinor:
         request.serviceLocation === "CUSTOMER_ADDRESS" ? provider.hub.travelFeeMinor : 0,
       emergencyConfig: config,
-      trustFeeMinor: trustFeeFor(request.source, fees.rates),
+      trustFeeMinor: trustFeeFor(fees.rates),
     },
     now,
   );

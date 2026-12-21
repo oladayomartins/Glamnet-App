@@ -302,8 +302,10 @@ listings (directory, search, home page) link to storefronts with
 cookie for 30 days, and the quote and checkout routes read the cookie, never a
 `source` in the request body (`booking-attribution.ts`). A browser with no
 record of finding the vendor through GLAMNET books as a direct link. The
-source sets the commission rule and the booking fee (the marketplace fee and
-the own-link fee are separate rates in admin settings).
+source sets the commission rule only: the customer's booking fee is one rate
+for every booking, so the customer pays the same either way and has no reason
+to hide where they found the vendor. (`PlatformFeeConfig.directTrustFeeMinor`
+is retired and written equal to `trustFeeMinor`.)
 
 ### 3. Flows
 

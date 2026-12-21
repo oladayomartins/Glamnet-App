@@ -24,7 +24,6 @@ const custom: FeeRates = {
   cardFeeBps: 300,
   cardFeeFixedMinor: 0,
   trustFeeMinor: 99,
-  directTrustFeeMinor: 25,
   lateCancellationFeeBps: 2_500,
   noShowFeeBps: 7_500,
   travelFeeMinor: 700,
@@ -50,20 +49,19 @@ describe("fee rates", () => {
   it("drives commission, card fee and booking fee", () => {
     expect(decideCommission({ source: "MARKETPLACE", hasPriorBooking: false }, custom)).toMatchObject({ rule: "B", commissionBps: 2_000 });
     expect(decideCommission({ source: "DIRECT_LINK", hasPriorBooking: false }, custom)).toMatchObject({ rule: "A", commissionBps: 500 });
-    expect(trustFeeFor("BROADCAST", custom)).toBe(99);
-    expect(trustFeeFor("DIRECT_LINK", custom)).toBe(25);
+    expect(trustFeeFor(custom)).toBe(99);
 
     // £100 through the vendor's own link: 5% commission and a 3% card fee.
     const direct = settle({
-      totalMinor: 10_025,
+      totalMinor: 10_099,
       commissionableMinor: 10_000,
-      trustFeeMinor: 25,
+      trustFeeMinor: 99,
       tipMinor: 0,
       commission: decideCommission({ source: "DIRECT_LINK", hasPriorBooking: false }, custom),
     });
     expect(direct.platformCommissionMinor).toBe(500);
     expect(direct.processingFeeMinor).toBe(300);
-    expect(direct.providerPayoutMinor).toBe(10_025 - 25 - 500 - 300);
+    expect(direct.providerPayoutMinor).toBe(10_099 - 99 - 500 - 300);
 
     // £100 for a new marketplace client: 20%, and the same 3% processing.
     const discovery = settle({
@@ -101,7 +99,7 @@ describe("fee rates", () => {
   });
 
   it("keeps today's numbers when no rates are passed", () => {
-    expect(trustFeeFor("MARKETPLACE")).toBe(50);
+    expect(trustFeeFor()).toBe(50);
     expect(policySummary()).toMatch(/50% of the service price, and a missed appointment costs half the booking/);
   });
 

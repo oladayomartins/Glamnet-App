@@ -61,14 +61,8 @@ const GROUPS: { title: string; fields: Field[] }[] = [
       },
       {
         key: "trustFeeMinor",
-        label: "Client booking fee — marketplace",
-        hint: "Added to the client's bill on marketplace and emergency bookings. Kept by GLAMNET.",
-        unit: "£",
-      },
-      {
-        key: "directTrustFeeMinor",
-        label: "Client booking fee — vendor's own link",
-        hint: "Added to the client's bill when they book through a vendor's own link.",
+        label: "Client booking fee",
+        hint: "Added to the client's bill on every booking, through the marketplace or a vendor's own link. Kept by GLAMNET.",
         unit: "£",
       },
       {
@@ -130,7 +124,7 @@ export function FeeRatesForm({ current, locked = false }: { current: FeeRates; /
   const example = useMemo(() => {
     if (problem) return null;
     const run = (source: "DIRECT_LINK" | "MARKETPLACE") => {
-      const trust = trustFeeFor(source, rates);
+      const trust = trustFeeFor(rates);
       const result = settle({
         totalMinor: 10_000 + trust,
         commissionableMinor: 10_000,
