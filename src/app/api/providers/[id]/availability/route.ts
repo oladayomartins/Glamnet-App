@@ -10,7 +10,7 @@ const schema = z.object({ isAcceptingWork: z.boolean() });
 /**
  * POST /api/providers/:id/availability — the vendor's own on/off switch.
  *
- * Turning work off only stops new broadcasts reaching them; it never releases
+ * Turning work off only stops new bookings reaching them; it never releases
  * a booking they have already accepted, which stays in their calendar and in
  * the customer's. A switch that silently cancelled committed work would be a
  * very expensive surprise.
@@ -25,7 +25,7 @@ export async function POST(
 
     const { id } = await params;
     // A vendor may only switch themselves off. Without this, the id in the
-    // path would be enough to take a competitor out of the broadcast pool.
+    // path would be enough to take a competitor off the marketplace.
     const denied = requireOwnProvider(auth.user, id);
     if (denied) return denied;
 

@@ -13,8 +13,8 @@
  *     100% set up means this tier and a complete profile.
  *   - Verified (tier 2, optional): an admin has checked the vendor's
  *     insurance, licence or certificate. A reward for those who have them,
- *     and the only way to offer licensed treatments (see
- *     Service.requiresInsurance), never a condition of joining.
+ *     never a condition of joining or of offering any service — licensed
+ *     treatments (Service.requiresInsurance) only prompt for insurance.
  *
  * Every required item carries an equal share of the percentage; the two
  * Verified items are extras and don't count towards it.
@@ -222,10 +222,10 @@ export const LISTED_VENDOR: { approvalStatus: { in: string[] }; onboardedAt: { n
 };
 
 /**
- * The Prisma filter for vendors the matching engine may offer: the main
- * search results, short-notice broadcasts and hub bookings. Verified vendors,
- * and listed vendors who are Portfolio checked. "New" vendors are still
- * listed and bookable on their own storefront, but aren't broadcast jobs.
+ * The Prisma filter for vendors search may offer in its main results:
+ * Verified vendors, and listed vendors who are Portfolio checked. "New"
+ * vendors are still listed and bookable on their own storefront, and shown
+ * separately in search.
  *
  * It holds an OR, so use it inside AND (`AND: [MATCHABLE_VENDOR]`) wherever
  * the query has, or may gain, an OR of its own — spreading it would let one

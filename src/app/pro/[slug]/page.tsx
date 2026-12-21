@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { DISCOVERY_COOKIE, storefrontSource } from "@/lib/server/booking-attribution";
 import { StorefrontViewBeacon } from "./view-beacon";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { currentFeeRates } from "@/lib/server/fee-config";
@@ -75,8 +77,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  *
  * Lookbook, menu, calendar and reviews for one named vendor, and a booking
  * that goes to that vendor alone. The same page serves the vendor's own bio
- * link and a click-through from the directory; the `via=directory` marker the
- * directory adds is what tells the commission engine the two apart.
+ * link and a click-through from the directory. GLAMNET's listings add
+ * `via=directory`; the proxy turns that into a cookie, and checkout reads the
+ * cookie, never the browser's word, to tell the commission engine the two
+ * apart (see booking-attribution.ts).
  */
 export default async function StorefrontPage({
   params,
@@ -85,7 +89,15 @@ export default async function StorefrontPage({
   params: Params;
   searchParams: Promise<{ via?: string; book?: string; day?: string; where?: string; time?: string }>;
 }) {
-  const [{ slug }, { via, book, day, where, time }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { via, book, day, where, time }, cookieStore] = await Promise.all([
+    params,
+    searchParams,
+    cookies(),
+  ]);
+  // What checkout will decide: the marker on this request (the proxy has just
+  // recorded it) or a discovery recorded on an earlier visit.
+  const source =
+    via === "directory" ? "MARKETPLACE" : storefrontSource(cookieStore.get(DISCOVERY_COOKIE)?.value, slug);
   // A basket carried through sign-in (see StorefrontBooking's `resume`).
   // Unknown ids are dropped against the menu there; the day must look like one.
   const resume = book
@@ -372,7 +384,7 @@ export default async function StorefrontPage({
         params={{
           currency: CURRENCY,
           vendor_id: store.id,
-          booking_source: via === "directory" ? "marketplace" : "direct_link",
+          booking_source: source === "MARKETPLACE" ? "marketplace" : "direct_link",
           items: store.menu
             .filter((item) => item.kind === "SERVICE")
             .slice(0, 25)
@@ -389,7 +401,7 @@ export default async function StorefrontPage({
         slug={slug}
         providerName={store.name}
         menu={store.menu}
-        source={via === "directory" ? "MARKETPLACE" : "DIRECT_LINK"}
+        source={source}
         hasWorkspace={store.workspaceType !== "MOBILE"}
         workspaceLabel={`${workspaceLabel(store.workspaceType)} in ${store.sector}`}
         travelsToClients={store.travelsToClients}

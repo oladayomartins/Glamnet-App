@@ -73,6 +73,30 @@ describe("automatic release (policy §4.3)", () => {
       new Date("2026-11-30T11:30:00Z"),
     );
   });
+
+  it("is unchanged when the job was finished on time", () => {
+    const start = new Date("2026-11-29T10:00:00Z");
+    expect(
+      autoReleaseAt({
+        appointmentStartAt: start,
+        serviceDurationMinutes: 90,
+        completionPinIssuedAt: new Date("2026-11-29T11:40:00Z"),
+      }),
+    ).toEqual(new Date("2026-11-30T11:30:00Z"));
+  });
+
+  it("never comes before the customer's 2 hours to report a late-finished job", () => {
+    // Marked complete 30 hours after the start: the release waits for the
+    // report window that opened then, instead of firing on the next run.
+    const start = new Date("2026-11-29T10:00:00Z");
+    expect(
+      autoReleaseAt({
+        appointmentStartAt: start,
+        serviceDurationMinutes: 90,
+        completionPinIssuedAt: new Date("2026-11-30T16:00:00Z"),
+      }),
+    ).toEqual(new Date("2026-11-30T18:00:00Z"));
+  });
 });
 
 describe("2-hour service dispute window (Mirror Check)", () => {

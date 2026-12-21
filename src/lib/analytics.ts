@@ -304,10 +304,10 @@ export function serviceItem(service: {
 }
 
 /**
- * Where a booking came from. The marketplace's two engines are measured
- * separately: a broadcast to nearby vendors versus a direct booking with one.
+ * Where a booking was made. Every booking is now made with one chosen vendor
+ * on their storefront; the split that matters is booking_source.
  */
-export type BookingChannel = "broadcast" | "search_offer" | "storefront";
+export type BookingChannel = "storefront";
 
 /**
  * For storefront bookings: found through the marketplace directory, or via
@@ -361,10 +361,6 @@ export interface EventMap {
   tip_started: { amount_minor: number };
   vendor_onboarding_step: { step_name: string; step_number: number };
   vendor_application_submitted: Record<string, never>;
-  /** A vendor tapping accept on a broadcast; "failed" is usually another vendor getting there first. */
-  vendor_accept_booking: { outcome: "accepted" | "failed" };
-  /** A vendor turning a broadcast down. */
-  vendor_decline_booking: { outcome: "declined" | "failed" };
   apply_promo_code: { coupon: string; success: boolean };
   /** The install banner or guide offering "Add to home screen", and what came of it. */
   pwa_install_prompt: { outcome: "shown" | "accepted" | "dismissed"; platform: string; surface: "banner" | "guide" };

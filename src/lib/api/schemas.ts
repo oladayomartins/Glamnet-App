@@ -14,30 +14,6 @@ const isoDateTime = z
   })
   .transform((value) => new Date(value));
 
-export const quoteSchema = z.object({
-  hubId: z.string().min(1),
-  serviceIds: z.array(z.string().min(1)).min(1, "Select at least one service."),
-  appointmentStartAt: isoDateTime,
-});
-
-export const createBookingSchema = quoteSchema.extend({
-  customerId: z.string().min(1),
-  addressLine: z.string().max(300).optional(),
-  notes: z.string().max(2_000).optional(),
-  referenceImageUrl: z.string().max(2_000).optional(),
-  referenceImageFileId: z.string().max(200).optional(),
-});
-
-export const availabilitySchema = z.object({
-  hubId: z.string().min(1),
-  serviceIds: z.array(z.string().min(1)).min(1),
-  date: isoDateTime,
-});
-
-export const acceptSchema = z.object({
-  providerId: z.string().min(1),
-});
-
 export const transitionSchema = z.object({
   status: z.string().min(1),
   actor: z.string().min(1).default("SYSTEM"),
@@ -88,7 +64,8 @@ export const disputeSchema = z.object({
 export const storefrontCheckoutSchema = z.object({
   serviceIds: z.array(z.string().min(1)).min(1, "Select at least one service."),
   appointmentStartAt: isoDateTime,
-  source: z.enum(["MARKETPLACE", "DIRECT_LINK"]),
+  // No `source`: the server decides it from the discovery cookie (see
+  // booking-attribution.ts). Older pages still send one; it is dropped.
   serviceLocation: z.enum(["CUSTOMER_ADDRESS", "VENDOR_PREMISES"]),
   tipMinor: z.number().int().min(0).max(50_000).default(0),
   addressLine: z.string().max(300).optional(),

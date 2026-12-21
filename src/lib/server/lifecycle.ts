@@ -46,8 +46,17 @@ export function canTransition(
   return nextStatusFor(from, serviceLocation) === to;
 }
 
-/** Payment states that mean the client's card is not held. */
-const UNPAID_PAYMENT_STATUSES = new Set(["PENDING_AUTHORISATION", "AUTHORISATION_FAILED"]);
+/**
+ * Payment states that mean nothing is securing the job: no card yet, a card
+ * still being entered or refused, or a hold already let go. A booking in any
+ * of them may only be cancelled.
+ */
+const UNPAID_PAYMENT_STATUSES = new Set([
+  "NOT_STARTED",
+  "PENDING_AUTHORISATION",
+  "AUTHORISATION_FAILED",
+  "VOIDED",
+]);
 
 // Re-exported for callers that only need the plain chain.
 export { NEXT_STATUS };

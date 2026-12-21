@@ -21,7 +21,7 @@ const PROBE_STEP_MINUTES = 30;
  * Whether a vendor could still take an hour's work in `[from, to)` today.
  *
  * The probe runs through exactly the same gate as the customer slot
- * picker and the broadcast matcher — working hours, existing reservations
+ * picker and the search offers — working hours, existing reservations
  * (which already carry the 15-minute transition) and blocked periods. That is
  * what stops a card badge or a filter from promising something the
  * availability engine would then refuse.
@@ -75,7 +75,7 @@ export interface NextOpening {
  *
  * This backs the storefront's "Available today from 14:00" line, and it is the
  * reason that line can be trusted: it walks the same `isProviderAvailable`
- * gate as the slot picker and the broadcast matcher, so a storefront cannot
+ * gate as the slot picker and the search offers, so a storefront cannot
  * advertise an opening the booking flow would then refuse. A provider whose
  * dashboard says they are working and whose storefront says they are closed is
  * a contradiction this shares-one-gate arrangement rules out by construction.

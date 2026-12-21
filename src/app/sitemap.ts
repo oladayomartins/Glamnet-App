@@ -25,7 +25,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: base, lastModified: now, changeFrequency: "weekly", priority: 1 },
     { url: `${base}/search`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/salons`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
-    { url: `${base}/book`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/blog`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
     { url: `${base}/how-it-works`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/become-a-vendor`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
@@ -65,8 +64,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // for anyone pending, rejected or not taking work, and a sitemap full
       // of 404s is worse than a shorter one.
       prisma.provider.findMany({
-        where: { ...LISTED_VENDOR, isAcceptingWork: true },
-        select: { id: true, slug: true },
+        where: { ...LISTED_VENDOR, isAcceptingWork: true, slug: { not: null } },
+        select: { slug: true },
       }),
       allPublishedPosts().catch(() => []),
     ]);
@@ -85,10 +84,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-    // A vendor with a storefront is listed once, at /pro/:slug — the profile
-    // page points its canonical there, so listing both would only split them.
+    // A vendor's storefront is their only public page: bookings are made there.
     const providerRoutes = providers.map((provider) => ({
-      url: provider.slug ? `${base}/pro/${provider.slug}` : `${base}/providers/${provider.id}`,
+      url: `${base}/pro/${provider.slug}`,
       lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.8,

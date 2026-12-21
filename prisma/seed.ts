@@ -127,7 +127,7 @@ async function main() {
         kind: item.kind,
         category: item.category,
         // Licensed treatments need approved insurance (see Service.requiresInsurance).
-        requiresInsurance: item.category === MASSAGE || item.key === "biab",
+        requiresInsurance: item.category === MASSAGE || item.key === "biab" || item.key === "lashes",
       },
     });
     services[item.key] = created.id;

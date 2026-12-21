@@ -1,7 +1,7 @@
 /**
  * UK postcodes and distance (Open Marketplace Directory §A, now UK-wide).
  *
- * The directory, search and broadcast work anywhere in the UK. Real
+ * The directory and search work anywhere in the UK. Real
  * coordinates come from the ONS postcode directory (via postcodes.io, see
  * lib/server/geo.ts); this module is the pure part: recognising and tidying
  * what people type, and measuring between points.
@@ -118,8 +118,8 @@ export function cityFor(place: { adminDistrict: string | null; region: string | 
 export const RADIUS_MILES = [2, 5, 10, 25] as const;
 export const DEFAULT_RADIUS_MILES = 10;
 
-/** How far a broadcast request reaches from the customer's area. */
-export const BROADCAST_RADIUS_KM = milesToKm(10);
+/** How far a postcode search reaches from the customer's area. */
+export const SEARCH_RADIUS_KM = milesToKm(10);
 
 /** A city's directory URL segment: "Stoke-on-Trent" → "stoke-on-trent". */
 export function citySlug(city: string): string {

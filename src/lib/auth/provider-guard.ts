@@ -6,7 +6,7 @@ import type { SessionUser } from "./session";
  *
  * Shared because every vendor-scoped endpoint needs it and each one that
  * forgets is the same hole: the id in the path would otherwise be enough to
- * edit a competitor's calendar or take them out of the broadcast pool.
+ * edit a competitor's calendar or take them off the marketplace.
  *
  * Returns a response to send back, or null when the caller is allowed.
  */

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatCircleDots, PaperPlaneRight } from "@phosphor-icons/react";
 import { Card, SectionTitle } from "@/components/ui";
@@ -177,6 +178,16 @@ export function BookingMessages({
             Keep payments on GLAMNET — your booking is only protected here.
           </p>
         </form>
+      ) : null}
+
+      {!open && viewerRole !== "ADMIN" && messages.length > 0 ? (
+        <p className="mt-3 text-xs text-ink-muted">
+          Messages on this booking are closed. Need help with it?{" "}
+          <Link href="/support/contact" className="underline hover:text-brand-700">
+            Contact GLAMNET support
+          </Link>
+          .
+        </p>
       ) : null}
 
       {error ? (

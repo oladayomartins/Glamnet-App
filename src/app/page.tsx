@@ -142,12 +142,12 @@ function homeFaqs(cities: string[]): { question: string; answer: string }[] {
     {
       question: "Can I book a hair or makeup appointment at short notice?",
       answer:
-        "Yes. Short-notice requests go out to nearby vendors who are actually free, and the first to accept takes the booking. A short-notice surcharge applies inside the emergency window and is shown upfront before you confirm.",
+        "Yes. Search shows each vendor's first genuinely free time, so you can pick someone free today and book them directly. A short-notice surcharge applies inside the emergency window and is shown upfront before you confirm.",
     },
     {
       question: "Are GLAMNET vendors verified?",
       answer:
-        "GLAMNET vets vendors by their real work, not paperwork. Portfolio checked vendors show at least 4 photos of their own work, a linked Instagram or TikTok, and have completed ID and bank checks through Stripe. Vendors with the optional Verified badge have also had their insurance, licence or certificate checked by GLAMNET, and licensed treatments such as massage, lash extensions, chemical relaxers and acrylic or BIAB nails always need approved insurance. Each vendor runs their own independent business.",
+        "GLAMNET vets vendors by their real work, not paperwork. Portfolio checked vendors show at least 4 photos of their own work, a linked Instagram or TikTok, and have completed ID and bank checks through Stripe. Vendors with the optional Verified badge have also had their insurance, licence or certificate checked by GLAMNET, and vendors offering licensed treatments such as massage, lash extensions and cluster lashes, chemical relaxers and acrylic or BIAB nails are encouraged to show their insurance. Look for the Verified badge if that matters to you. Each vendor runs their own independent business.",
     },
     {
       question: "Which cities does GLAMNET cover?",
@@ -232,14 +232,12 @@ export default async function MarketingPage() {
       sector: city.sector,
     }));
 
-  const cards: ProviderCardData[] = providers.map((provider) => ({
+  // Every booking is made with one chosen vendor on their storefront, so a
+  // vendor without a storefront yet has nowhere to send a customer.
+  const cards: ProviderCardData[] = providers.flatMap((provider) => provider.storefrontSlug ? [{
     id: provider.id,
     name: provider.name,
-    // A live storefront is where the booking happens now; vendors without
-    // one yet still have their broadcast profile.
-    href: provider.storefrontSlug
-      ? `/pro/${provider.storefrontSlug}?via=directory`
-      : `/providers/${provider.id}`,
+    href: `/pro/${provider.storefrontSlug}?via=directory`,
     rating: provider.rating,
     reviewCount: provider.reviewCount,
     completedBookings: provider.completedBookings,
@@ -252,7 +250,7 @@ export default async function MarketingPage() {
     imageUrl: provider.avatarUrl,
     freeTonight: provider.freeTonight,
     specialities: provider.specialities,
-  }));
+  }] : []);
 
   // Paid home-page spotlight. Its own row, apart from "Featured vendors", which
   // promises it is never ranked by payment. Fresh order on every visit so

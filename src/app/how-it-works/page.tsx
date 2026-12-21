@@ -23,8 +23,8 @@ const STEPS = [
   },
   {
     icon: <CalendarCheck size={22} weight="bold" />,
-    title: "Pick a time",
-    body: "We check every nearby vendor's real calendar, including travel and the gap between jobs, and show only times someone can genuinely make. You see the full price, itemised, before you authorise anything.",
+    title: "Choose your vendor and time",
+    body: "We check each nearby vendor's real calendar, including travel and the gap between jobs, and show only times they can genuinely make. Look at their work and reviews, then pick the vendor you want. You see the full price, itemised, before you authorise anything.",
   },
   {
     icon: <House size={22} weight="bold" />,

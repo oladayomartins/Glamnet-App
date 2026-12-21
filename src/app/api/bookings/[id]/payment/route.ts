@@ -14,7 +14,7 @@ async function customerOf() {
 /**
  * POST /api/bookings/:id/payment — called once Stripe.js has confirmed the
  * card. The hold (or saved card) is verified with Stripe, not taken on the
- * browser's word; then the booking confirms or is broadcast.
+ * browser's word; then the booking confirms with its vendor.
  */
 export async function POST(
   _request: Request,

@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { DISCOVERY_COOKIE, storefrontSource } from "@/lib/server/booking-attribution";
 import { prisma } from "@/lib/server/prisma";
 import { errorResponse } from "@/lib/api/respond";
 import { storefrontCheckoutSchema } from "@/lib/api/schemas";
@@ -16,7 +17,7 @@ import { paymentGateway } from "@/lib/server/payments";
  * simulated gateway the hold is already in place and the booking confirmed.
  */
 export async function POST(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> },
 ) {
   try {
@@ -32,6 +33,9 @@ export async function POST(
 
     const { bookingId } = await createStorefrontBooking({
       ...input,
+      // Decided here, from the cookie the proxy set when the customer came
+      // from a GLAMNET listing; never from the request body.
+      source: storefrontSource(request.cookies.get(DISCOVERY_COOKIE)?.value, slug),
       providerId: provider.id,
       customerId,
       customerEmail: email,

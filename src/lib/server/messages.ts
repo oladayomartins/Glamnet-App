@@ -1,7 +1,7 @@
 import { prisma } from "./prisma";
 import { BookingError } from "./booking-service";
 import { deliverBookingNotice } from "./notifications";
-import { messagingOpen, MESSAGE_BURST_LIMIT, MESSAGE_BURST_MINUTES, MESSAGE_EMAIL_QUIET_MINUTES } from "@/lib/domain/messaging";
+import { messagingOpen, MESSAGE_TITLE_PREFIX, MESSAGE_BURST_LIMIT, MESSAGE_BURST_MINUTES, MESSAGE_EMAIL_QUIET_MINUTES } from "@/lib/domain/messaging";
 import { addMinutes } from "@/lib/domain/availability";
 
 /**
@@ -84,14 +84,14 @@ export async function postMessage(bookingId: string, viewer: MessageViewer, text
     ? (booking.customer.name.split(/\s+/)[0] || "Your client")
     : (booking.provider?.name ?? "Your vendor");
   const preview = body.length > 140 ? `${body.slice(0, 137)}…` : body;
-  const title = `New message from ${senderName}`;
+  const title = `${MESSAGE_TITLE_PREFIX} from ${senderName}`;
 
   // Was the other side already told about a message in the last little while?
   const lastNotice = await prisma.notification.findFirst({
     where: {
       bookingId,
       audience: fromCustomer ? "PROVIDER" : "CUSTOMER",
-      title: { startsWith: "New message" },
+      title: { startsWith: MESSAGE_TITLE_PREFIX },
       createdAt: { gte: addMinutes(now, -MESSAGE_EMAIL_QUIET_MINUTES) },
     },
     select: { id: true },

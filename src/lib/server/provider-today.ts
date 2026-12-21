@@ -20,12 +20,8 @@ export interface ProviderToday {
   /** Earnings from this week's jobs (Monday to Sunday), in pence. */
   weekEarningsMinor: number;
   weekJobCount: number;
-  /**
-   * Broadcasts accepted over broadcasts received, as a percentage, or null
-   * when they have never been sent one — 0% would read as a judgement on a
-   * vendor who has simply never been asked.
-   */
-  acceptanceRate: number | null;
+  /** Booked jobs from now on, today's still to come included. */
+  upcomingJobCount: number;
 }
 
 export async function getProviderToday(
@@ -38,7 +34,7 @@ export async function getProviderToday(
   const weekStart = startOfWeek(dayStart);
   const weekEnd = addDays(weekStart, 7);
 
-  const [provider, weeksJobs, nextJob, broadcasts] = await Promise.all([
+  const [provider, weeksJobs, nextJob, upcomingJobCount] = await Promise.all([
     prisma.provider.findUnique({
       where: { id: providerId },
       select: { isAcceptingWork: true },
@@ -67,9 +63,12 @@ export async function getProviderToday(
         items: { select: { name: true } },
       },
     }),
-    prisma.bookingBroadcast.findMany({
-      where: { providerId },
-      select: { status: true },
+    prisma.booking.count({
+      where: {
+        providerId,
+        status: { in: [...CALENDAR_HOLDING_STATUSES] },
+        appointmentStartAt: { gte: now },
+      },
     }),
   ]);
 
@@ -78,7 +77,6 @@ export async function getProviderToday(
   const todaysJobs = weeksJobs.filter(
     (job) => job.appointmentStartAt >= dayStart && job.appointmentStartAt < dayEnd,
   );
-  const accepted = broadcasts.filter((row) => row.status === "ACCEPTED").length;
 
   return {
     isAcceptingWork: provider.isAcceptingWork,
@@ -102,9 +100,6 @@ export async function getProviderToday(
       0,
     ),
     weekJobCount: weeksJobs.length,
-    acceptanceRate:
-      broadcasts.length === 0
-        ? null
-        : Math.round((accepted / broadcasts.length) * 100),
+    upcomingJobCount,
   };
 }

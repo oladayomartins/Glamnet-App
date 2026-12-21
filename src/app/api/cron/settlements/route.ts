@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
  * GET /api/cron/settlements — the daily money job:
  *   - hold saved cards for bookings now within five days;
  *   - cancel bookings still without a card a day before;
- *   - release holds on abandoned checkouts and unanswered broadcasts;
+ *   - end requests left over from the retired request-to-many flow,
+ *     releasing their holds;
  *   - remind customers the day before free cancellation ends;
  *   - retry payouts still held for listed vendors (a refused transfer, a
  *     dispute since ruled, or a bank that started working unnoticed);

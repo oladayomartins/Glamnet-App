@@ -8,8 +8,8 @@ type State = "loading" | "hidden" | "ios-install" | "denied" | "off" | "on" | "b
 
 const COPY = {
   PROVIDER: {
-    title: "Get booking requests on your phone",
-    body: "Emergency requests go to the first vendor who says yes. Turn on notifications so you hear about them even with GLAMNET closed.",
+    title: "Get new bookings on your phone",
+    body: "Short-notice bookings can be for later today. Turn on notifications so you hear about every new booking even with GLAMNET closed.",
   },
   CUSTOMER: {
     title: "Know the moment something changes",

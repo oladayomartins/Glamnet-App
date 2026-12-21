@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Bullets, LegalPage } from "@/components/legal-page";
 import { LEGAL } from "@/lib/legal";
 import { AUTO_RELEASE_HOURS, FEE_DISPUTE_WINDOW_HOURS, SERVICE_DISPUTE_HOURS } from "@/lib/domain/completion";
-import { BROADCAST_ACCEPTANCE_WINDOW_MINUTES } from "@/lib/domain/constants";
 import { UNSECURED_CANCEL_HOURS } from "@/lib/domain/payment-rules";
 import {
   BOOKING_GRACE_MINUTES,
@@ -59,10 +58,6 @@ export default async function CancellationsPage() {
               <p>Cancel from your booking page at any time. What it costs depends on when:</p>
               <Bullets
                 items={[
-                  <>
-                    <strong>Before a vendor accepts</strong> — free. A request also lapses on its own if nobody accepts
-                    within {BROADCAST_ACCEPTANCE_WINDOW_MINUTES} minutes, and the hold is released straight away.
-                  </>,
                   <>
                     <strong>More than {FREE_CANCELLATION_HOURS} hours before your appointment</strong> — free. The hold
                     on your card is released in full.

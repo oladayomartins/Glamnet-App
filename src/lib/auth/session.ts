@@ -92,8 +92,8 @@ async function loadSessionUser(): Promise<(SessionUser & { suspendedAt: Date | n
   // themselves — so it is treated as a request, not a fact. Only CUSTOMER and
   // PROVIDER are honoured; ADMIN can never come from here. Self-declaring
   // PROVIDER grants nothing on its own, because a new vendor is PENDING and
-  // the matching query only broadcasts to Verified vendors or ones who are
-  // Portfolio checked (Stripe-verified ID and bank) — see MATCHABLE_VENDOR.
+  // only Verified or Portfolio checked vendors (Stripe-verified ID and bank)
+  // appear in the main search results — see MATCHABLE_VENDOR.
   const requested = String(user.user_metadata?.role ?? "").toUpperCase();
   const requestedRole: Role = requested === "PROVIDER" ? "PROVIDER" : "CUSTOMER";
   const displayName =

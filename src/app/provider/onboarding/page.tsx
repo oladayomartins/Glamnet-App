@@ -105,6 +105,7 @@ export default async function OnboardingPage({
           kind: service.kind,
           priceMinor: service.priceMinor,
           durationMinutes: service.durationMinutes,
+          requiresInsurance: service.requiresInsurance,
         }))
         .sort(
           (a, b) =>

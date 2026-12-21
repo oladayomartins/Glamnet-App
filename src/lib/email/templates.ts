@@ -138,89 +138,36 @@ export interface BookingEmailFacts {
 }
 
 /**
- * Vendor broadcast — the message that wins or loses the job.
- *
- * The EMERGENCY variant leads with the deadline because that is the only
- * decision the vendor is making in the ten-minute acceptance window.
+ * Customer confirmation — sent once the booking's payment is secured with
+ * the vendor the customer chose. It says how the money is held and how it is
+ * released, because that is the promise the marketplace makes.
  */
-export function providerBroadcastEmail(
-  providerName: string,
-  facts: BookingEmailFacts,
-): EmailBody {
-  const subject = facts.isEmergency
-    ? `EMERGENCY BOOKING REQUEST — ${facts.appointmentLabel}`
-    : `New booking request — ${facts.appointmentLabel}`;
-
-  const html = shell({
-    preheader: `${facts.serviceNames.join(", ")} in ${facts.sector}, ${facts.appointmentLabel}.`,
-    tag: facts.isEmergency
-      ? { label: "EMERGENCY", color: EMERGENCY }
-      : { label: "NEW REQUEST", color: ROSE_DEEP },
-    heading: facts.isEmergency
-      ? `Emergency request, ${facts.appointmentLabel}`
-      : `New request, ${facts.appointmentLabel}`,
-    body:
-      paragraph(`Hi ${providerName},`) +
-      paragraph(
-        facts.isEmergency
-          ? "A customer needs this at short notice. First vendor to accept takes the job."
-          : "You are one of the vendors this request went out to. First to accept takes the job.",
-      ) +
-      factList([
-        ["Service", facts.serviceNames.join(", ")],
-        ["When", facts.appointmentLabel],
-        ["Area", facts.sector],
-        ["You earn", facts.amountLabel],
-      ]),
-    cta: { label: "View the request", url: facts.url },
-    footerNote:
-      "Requests are offered to several vendors at once and close as soon as one accepts.",
-  });
-
-  const text = textBlock([
-    facts.isEmergency ? "EMERGENCY BOOKING REQUEST" : "New booking request",
-    "",
-    `Hi ${providerName},`,
-    facts.isEmergency
-      ? "A customer needs this at short notice. First vendor to accept takes the job."
-      : "You are one of the vendors this request went out to. First to accept takes the job.",
-    "",
-    `Service: ${facts.serviceNames.join(", ")}`,
-    `When: ${facts.appointmentLabel}`,
-    `Area: ${facts.sector}`,
-    `You earn: ${facts.amountLabel}`,
-    "",
-    facts.url,
-  ]);
-
-  return { subject, html, text };
-}
-
-/** Customer confirmation — sent the moment a vendor claims the booking. */
 export function customerBookingConfirmedEmail(
   customerName: string,
   providerName: string,
   facts: BookingEmailFacts,
+  /** How the payment is held; defaults to a card hold. */
+  paymentNote = "Your payment is held securely by GLAMNET, not taken.",
 ): EmailBody {
   const subject = facts.isEmergency
     ? `EMERGENCY BOOKING confirmed — ${facts.appointmentLabel}`
     : `Your booking is confirmed — ${facts.appointmentLabel}`;
 
+  const release = `Nothing is paid to ${providerName} until your appointment is done. When you're happy, give them the 4-digit PIN from your booking page to release the payment. If something isn't right, report it from your booking page instead of giving the PIN.`;
+
   const html = shell({
-    preheader: `${providerName} is confirmed for ${facts.appointmentLabel}.`,
+    preheader: `${providerName} is booked for ${facts.appointmentLabel}.`,
     tag: facts.isEmergency
       ? { label: "EMERGENCY", color: EMERGENCY }
       : { label: "CONFIRMED", color: ROSE_DEEP },
-    heading: `${providerName} has accepted your booking`,
+    heading: `You're booked with ${providerName}`,
     body:
       paragraph(`Hi ${customerName},`) +
-      paragraph(
-        "Your request has been picked up. You will get the exact arrival details closer to the time.",
-      ) +
+      paragraph(`${paymentNote} ${release}`) +
       factList([
         ["Service", facts.serviceNames.join(", ")],
         ["When", facts.appointmentLabel],
-        ["Provider", providerName],
+        ["Vendor", providerName],
         ["Total", facts.amountLabel],
       ]),
     cta: { label: "View your booking", url: facts.url },
@@ -232,10 +179,14 @@ export function customerBookingConfirmedEmail(
       : "Your booking is confirmed",
     "",
     `Hi ${customerName},`,
-    `${providerName} has accepted your booking.`,
+    `You're booked with ${providerName}.`,
+    "",
+    paymentNote,
+    release,
     "",
     `Service: ${facts.serviceNames.join(", ")}`,
     `When: ${facts.appointmentLabel}`,
+    `Vendor: ${providerName}`,
     `Total: ${facts.amountLabel}`,
     "",
     facts.url,
@@ -261,7 +212,7 @@ export function providerApprovalEmail(
     APPROVED: {
       subject: "You're verified on GLAMNET",
       heading: "You're verified",
-      lead: "We've checked your insurance, licence or certificate and you've earned the Verified badge. Clients see the gold seal on your storefront, and you can offer licensed treatments your insurance covers.",
+      lead: "We've checked your insurance, licence or certificate and you've earned the Verified badge. Clients see the gold seal on your storefront.",
       tag: "VERIFIED",
       cta: "Open your dashboard",
     },

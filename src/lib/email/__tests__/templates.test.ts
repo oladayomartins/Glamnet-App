@@ -3,7 +3,6 @@ import {
   customerBookingConfirmedEmail,
   escapeHtml,
   providerApprovalEmail,
-  providerBroadcastEmail,
   supportReplyEmail,
   type BookingEmailFacts,
 } from "@/lib/email/templates";
@@ -22,38 +21,22 @@ const normal: BookingEmailFacts = {
 
 const emergency: BookingEmailFacts = { ...normal, isEmergency: true };
 
-describe("providerBroadcastEmail", () => {
-  it("tags an emergency in the subject, where it is visible before opening", () => {
-    expect(providerBroadcastEmail("Amara", emergency).subject).toContain(
-      "EMERGENCY BOOKING REQUEST",
-    );
-  });
-
+describe("customerBookingConfirmedEmail emergency tagging", () => {
   it("never calls a normal booking an emergency", () => {
-    const email = providerBroadcastEmail("Amara", normal);
+    const email = customerBookingConfirmedEmail("Joy", "Amara", normal);
     expect(email.subject).not.toContain("EMERGENCY");
     expect(email.html).not.toContain("EMERGENCY");
     expect(email.text).not.toContain("EMERGENCY");
   });
 
   it("reserves red for the emergency tag", () => {
-    expect(providerBroadcastEmail("Amara", normal).html).not.toContain(
-      EMERGENCY_RED,
-    );
-    expect(providerBroadcastEmail("Amara", emergency).html).toContain(
-      EMERGENCY_RED,
-    );
-  });
-
-  it("shows the vendor what they earn, not what the customer pays", () => {
-    const email = providerBroadcastEmail("Amara", normal);
-    expect(email.html).toContain("You earn");
-    expect(email.text).toContain("£125.50");
+    expect(customerBookingConfirmedEmail("Joy", "Amara", normal).html).not.toContain(EMERGENCY_RED);
+    expect(customerBookingConfirmedEmail("Joy", "Amara", emergency).html).toContain(EMERGENCY_RED);
   });
 
   it("always carries a plain-text alternative", () => {
     for (const facts of [normal, emergency]) {
-      const email = providerBroadcastEmail("Amara", facts);
+      const email = customerBookingConfirmedEmail("Joy", "Amara", facts);
       expect(email.text.trim().length).toBeGreaterThan(0);
       expect(email.text).not.toContain("<");
     }
@@ -67,7 +50,14 @@ describe("customerBookingConfirmedEmail", () => {
     expect(email.subject).toContain("Your booking is confirmed");
   });
 
-  it("keeps the emergency tag consistent with the broadcast", () => {
+  it("explains that the payment is held and released by the customer's PIN", () => {
+    const email = customerBookingConfirmedEmail("Joy", "Amara", normal);
+    expect(email.text).toContain("held securely");
+    expect(email.text).toContain("4-digit PIN");
+    expect(email.text).not.toContain("picked up");
+  });
+
+  it("tags an emergency booking in the subject", () => {
     expect(
       customerBookingConfirmedEmail("Joy", "Amara", emergency).subject,
     ).toContain("EMERGENCY BOOKING confirmed");
@@ -103,7 +93,7 @@ describe("escapeHtml", () => {
   });
 
   it("is applied to every interpolated value in a rendered email", () => {
-    const email = providerBroadcastEmail("<b>Amara</b>", {
+    const email = customerBookingConfirmedEmail("Joy", "<b>Amara</b>", {
       ...normal,
       serviceNames: ["<img src=x>"],
     });

@@ -154,22 +154,6 @@ export async function updateStorefrontProfile(
   return updated;
 }
 
-/**
- * Whether GLAMNET has approved insurance for this vendor that is still in
- * date — what licensed treatments need before they can go on a menu.
- */
-export async function hasApprovedInsurance(providerId: string, now = new Date()): Promise<boolean> {
-  const count = await prisma.providerDocument.count({
-    where: {
-      providerId,
-      kind: "INSURANCE",
-      status: "APPROVED",
-      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-    },
-  });
-  return count > 0;
-}
-
 /** Replace the vendor's menu: which services, at what price and duration. */
 export async function replaceMenu(
   providerId: string,
@@ -183,31 +167,14 @@ export async function replaceMenu(
   const ids = [...new Set(items.map((item) => item.serviceId))];
   const known = await prisma.service.findMany({
     where: { id: { in: ids }, isActive: true },
-    select: { id: true, name: true, requiresInsurance: true },
+    select: { id: true },
   });
   if (known.length !== ids.length) {
     throw new BookingError("One or more services are not in the catalogue.", "UNKNOWN_SERVICE");
   }
-  // Licensed treatments (massage, chemical relaxers and bleaching, lash
-  // extensions, acrylic and BIAB nails) need approved insurance before they
-  // can be offered. One already on the menu stays, so a save that only
-  // changes a price never takes it away.
-  const licensed = known.filter((service) => service.requiresInsurance);
-  if (licensed.length > 0) {
-    const current = await prisma.providerService.findMany({
-      where: { providerId, serviceId: { in: licensed.map((service) => service.id) } },
-      select: { serviceId: true },
-    });
-    const kept = new Set(current.map((row) => row.serviceId));
-    const added = licensed.filter((service) => !kept.has(service.id));
-    if (added.length > 0 && !(await hasApprovedInsurance(providerId))) {
-      throw new BookingError(
-        `${added.map((service) => service.name).join(", ")} ${added.length === 1 ? "is a licensed treatment" : "are licensed treatments"}. Upload your UK public liability and treatment insurance in the Compliance step — once we've approved it, you can add ${added.length === 1 ? "it" : "them"} to your menu.`,
-        "INSURANCE_REQUIRED",
-        422,
-      );
-    }
-  }
+  // Licensed treatments (Service.requiresInsurance) are never blocked here:
+  // insurance is recommended, not required to list. The flag only prompts
+  // the vendor to upload cover, which earns the Verified badge.
   await prisma.$transaction([
     prisma.providerService.deleteMany({ where: { providerId } }),
     prisma.providerService.createMany({
