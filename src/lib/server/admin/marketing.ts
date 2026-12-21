@@ -6,6 +6,7 @@ import { deleteImageKitFiles } from "../imagekit-admin";
 import { campaignEmail } from "@/lib/email/templates";
 import { siteUrl } from "@/lib/site";
 import { oneClickUrl, unsubscribeUrl } from "../unsubscribe";
+import { DISCOVERY_TOKEN_PARAM, signedStorefrontUrl } from "../booking-attribution";
 import {
   AD_ALIGN_KEYS,
   AD_DEVICE_KEYS,
@@ -129,6 +130,47 @@ export async function campaignRecipients(audience: Audience): Promise<Array<{ em
 }
 
 /**
+ * The address a campaign's button links to in its email.
+ *
+ * A campaign is GLAMNET's own message, so a button that sends people to a
+ * vendor's storefront is a GLAMNET recommendation: that link is signed (see
+ * signedStorefrontUrl) so a customer who books from it counts as found
+ * through GLAMNET, even though they arrive from a mail app. The admin's own
+ * parameters (a service to open, UTM tags) are kept; `via` and the token are
+ * GLAMNET's to set. Anything else is linked as written, with a path made
+ * absolute.
+ */
+export async function campaignEmailLink(stored: string, now = new Date()): Promise<string> {
+  const site = new URL(siteUrl());
+  const absolute = stored.startsWith("/") ? `${site.origin}${stored}` : stored;
+  if (!absolute) return absolute;
+
+  let url: URL;
+  try {
+    url = new URL(absolute);
+  } catch {
+    return absolute;
+  }
+  const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
+  if (bare(url.host) !== bare(site.host)) return absolute;
+  const match = /^\/pro\/([^/]+)\/?$/.exec(url.pathname);
+  if (!match) return absolute;
+  let slug: string;
+  try {
+    slug = decodeURIComponent(match[1]);
+  } catch {
+    return absolute;
+  }
+
+  const signed = new URL(await signedStorefrontUrl(site.origin, slug, now));
+  for (const [key, value] of url.searchParams) {
+    if (key !== "via" && key !== DISCOVERY_TOKEN_PARAM) signed.searchParams.append(key, value);
+  }
+  signed.hash = url.hash;
+  return signed.toString();
+}
+
+/**
  * Email a campaign to its audience. Sent once: a second press would mail
  * every customer twice, which is the one mistake a campaign tool must not
  * make easy.
@@ -146,7 +188,7 @@ export async function sendCampaignEmail(actorEmail: string, id: string) {
   if (claimed.count === 0) throw new AdminError("This campaign has already been emailed.");
 
   const recipients = await campaignRecipients(campaign.audience as Audience);
-  const ctaUrl = campaign.ctaUrl.startsWith("/") ? `${siteUrl()}${campaign.ctaUrl}` : campaign.ctaUrl;
+  const ctaUrl = await campaignEmailLink(campaign.ctaUrl);
   const cta = campaign.ctaLabel && ctaUrl ? { label: campaign.ctaLabel, url: ctaUrl } : undefined;
   // One message per person: each carries their own unsubscribe link.
   const result = await sendEmails(

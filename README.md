@@ -309,7 +309,9 @@ without the marker, so a vendor who shares a directory URL on their own
 socials is not charged marketplace commission for their own followers. A
 GLAMNET email arrives from another website too (a mail app), so an email
 that sends a customer to a storefront must build the link with
-`signedStorefrontUrl()`: it adds a token signed with
+`signedStorefrontUrl()` (an admin campaign whose button points at
+`/pro/<slug>` does this when it is emailed, via `campaignEmailLink()`): it
+adds a token signed with
 `DISCOVERY_LINK_SECRET`, valid for 60 days and for that vendor only, which
 the proxy accepts from anywhere and then removes from the address. Without
 the secret the helper returns the plain storefront address, which books as a
