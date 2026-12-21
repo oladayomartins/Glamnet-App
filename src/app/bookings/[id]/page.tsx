@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { confirmPayment, endLeftoverRequests } from "@/lib/server/payment-flow";
 import { prisma } from "@/lib/server/prisma";
 import { requireUser } from "@/lib/auth/session";
-import { BookingTypeTag, Card, SectionTitle, LifecycleChip, lifecycleLabel } from "@/components/ui";
+import { BookingTypeTag, SectionTitle, LifecycleChip, lifecycleLabel } from "@/components/ui";
 import { HOLD_LEAD_DAYS } from "@/lib/domain/payment-rules";
 import {
   formatCustomerDayTime,
