@@ -45,11 +45,11 @@ export function WelcomeIntro({
   const firstName = name.trim().split(/\s+/)[0] || "there";
   return (
     <div data-page-width="wide" className="mx-auto max-w-3xl pb-10">
-      <section className="rise-in overflow-hidden rounded-glam-lg border border-line bg-surface p-6 sm:p-10">
+      <section className="on-dark rise-in overflow-hidden rounded-glam-lg bg-black p-6 ring-1 ring-line sm:p-10">
         <span className="inline-flex items-center gap-2 rounded-full bg-sunken px-3 py-1 text-xs font-semibold text-ink">
           <Sparkle size={14} weight="fill" aria-hidden /> Welcome to GLAMNET
         </span>
-        <h1 className="mt-4 font-display text-[2.25rem] font-extrabold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[3rem]">
+        <h1 className="mt-5 font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">
           Hi {firstName}, let&rsquo;s get your storefront live.
         </h1>
         <p className="mt-3 max-w-xl text-[15px] text-ink-muted">
@@ -58,7 +58,7 @@ export function WelcomeIntro({
         <button
           type="button"
           onClick={onStart}
-          className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-metal px-7 text-sm font-bold text-metal-ink shadow-card transition duration-[180ms] ease-glam hover:brightness-105 active:scale-[0.98]"
+          className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-cta px-7 text-sm font-bold text-on-cta transition duration-[180ms] ease-glam hover:opacity-90 active:scale-[0.98]"
         >
           Let&rsquo;s build my storefront <ArrowRight size={16} weight="bold" aria-hidden />
         </button>
@@ -69,7 +69,7 @@ export function WelcomeIntro({
           <div
             key={title}
             style={{ animationDelay: `${120 + at * 80}ms` }}
-            className="rise-in rounded-glam border border-line bg-surface p-5"
+            className="rise-in rounded-glam-lg bg-sunken p-5 sm:p-6"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cta text-on-cta">
               <Icon size={20} weight="bold" aria-hidden />
@@ -80,7 +80,7 @@ export function WelcomeIntro({
         ))}
       </section>
 
-      <section className="rise-in mt-8 rounded-glam border border-line bg-surface p-5 sm:p-6" style={{ animationDelay: "380ms" }}>
+      <section className="rise-in mt-8 rounded-glam-lg bg-sunken p-5 sm:p-6" style={{ animationDelay: "380ms" }}>
         <p className="font-display font-semibold text-ink">Have these handy</p>
         <ul className="mt-3 space-y-2.5">
           {NEEDS.map(({ icon: Icon, text }) => (

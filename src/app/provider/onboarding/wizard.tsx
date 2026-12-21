@@ -433,13 +433,13 @@ export function OnboardingWizard(props: {
               aria-current={at === index ? "step" : undefined}
               className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition duration-[180ms] ease-glam ${
                 at === index
-                  ? "bg-sunken text-ink"
+                  ? "bg-cta text-on-cta"
                   : done[entry.key]
                     ? "text-ink hover:bg-sunken"
                     : "text-ink-muted hover:bg-sunken"
               }`}
             >
-              {done[entry.key] ? <Check size={11} weight="bold" className="mr-1 inline text-normal" aria-hidden /> : null}
+              {done[entry.key] ? <Check size={11} weight="bold" className={`mr-1 inline ${at === index ? "" : "text-normal"}`} aria-hidden /> : null}
               {entry.label}
             </button>
           ))}
@@ -456,7 +456,7 @@ export function OnboardingWizard(props: {
           }}
           className={`mt-8 ${direction === "forward" ? "step-forward" : "step-back"}`}
         >
-          <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.5rem]">
+          <h1 className="font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">
             {step.title}
           </h1>
           <p className="mt-2 max-w-xl text-[15px] text-ink-muted">{step.lede.replace("{commission}", props.commissionPct)}</p>
@@ -880,11 +880,11 @@ export function OnboardingWizard(props: {
               <div className="max-w-xl space-y-3">
                 {/* Pre-ticked Monday to Saturday: an ordinary week is one tap,
                     and anyone else changes the days that differ. */}
-                <ul className="divide-y divide-line rounded-glam border border-line bg-surface">
+                <ul className="divide-y divide-line overflow-hidden rounded-glam-lg bg-sunken">
                   {week.map((day) => (
                     <li
                       key={day.dayOfWeek}
-                      className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3"
+                      className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
                     >
                       <Toggle
                         checked={day.working}
@@ -1000,7 +1000,7 @@ export function OnboardingWizard(props: {
                 {props.documents.length > 0 ? (
                   <ul className="space-y-2">
                     {props.documents.map((document) => (
-                      <li key={document.id} className="rise-in flex items-center justify-between gap-3 rounded-glam border border-line bg-surface p-3.5 text-sm">
+                      <li key={document.id} className="rise-in flex items-center justify-between gap-3 rounded-glam-lg bg-sunken p-4 text-sm">
                         <span className="flex min-w-0 items-center gap-3">
                           <IdentificationCard size={20} className="shrink-0 text-ink" aria-hidden />
                           <span className="min-w-0">
@@ -1084,7 +1084,7 @@ export function OnboardingWizard(props: {
                 ) : null}
                 <a
                   href="/api/provider/payouts"
-                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-metal px-6 text-sm font-bold text-metal-ink transition duration-[180ms] ease-glam hover:brightness-105 active:scale-[0.98]"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-cta px-6 text-sm font-bold text-on-cta transition duration-[180ms] ease-glam hover:opacity-90 active:scale-[0.98]"
                 >
                   <Bank size={16} weight="bold" aria-hidden />
                   {profile.payoutsEnabled ? "Update payout details" : "Link my bank with Stripe"}
@@ -1116,7 +1116,7 @@ export function OnboardingWizard(props: {
                         <span className={`flex-1 ${finished ? "text-ink" : "text-ink-muted"}`}>
                           {item.label}
                           {!finished && item.requiredToList ? (
-                            <span className="ml-2 rounded-full bg-sunken px-2 py-0.5 text-[11px] font-semibold text-ink">Needed to go live</span>
+                            <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink">Needed to go live</span>
                           ) : null}
                         </span>
                         {finished || item.key === "approval" ? null : (
@@ -1126,16 +1126,16 @@ export function OnboardingWizard(props: {
                         )}
                       </>
                     );
-                    const base = "rise-in flex w-full items-center gap-3 rounded-glam border bg-surface p-3.5 text-left text-sm";
+                    const base = "rise-in flex w-full items-center gap-3 rounded-glam-lg border bg-sunken p-4 text-left text-sm";
                     return (
                       <li key={item.key} style={{ animationDelay: `${at * 50}ms` }}>
                         {finished || item.key === "approval" ? (
-                          <div className={`${base} border-line`}>{row}</div>
+                          <div className={`${base} border-transparent`}>{row}</div>
                         ) : (
                           <button
                             type="button"
                             onClick={() => go(STEPS.findIndex((candidate) => candidate.key === item.step))}
-                            className={`group ${base} border-line transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-ink hover:shadow-card`}
+                            className={`group ${base} border-transparent transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-ink`}
                           >
                             {row}
                           </button>
@@ -1151,7 +1151,7 @@ export function OnboardingWizard(props: {
                   </p>
                 ) : null}
                 {props.declarationAcceptedAt ? (
-                  <p className="flex items-start gap-3 rounded-glam border border-line bg-surface p-3.5 text-sm text-ink-muted">
+                  <p className="flex items-start gap-3 rounded-glam-lg bg-sunken p-4 text-sm text-ink-muted">
                     <CheckCircle size={20} weight="fill" className="shrink-0 text-normal" aria-hidden />
                     <span>
                       You accepted the vendor declaration on{" "}
@@ -1162,7 +1162,7 @@ export function OnboardingWizard(props: {
                     </span>
                   </p>
                 ) : (
-                  <label className="flex items-start gap-3 rounded-glam border border-line bg-surface p-3.5 text-sm text-ink">
+                  <label className="flex items-start gap-3 rounded-glam-lg bg-sunken p-4 text-sm text-ink">
                     <input
                       type="checkbox"
                       checked={false}
@@ -1221,7 +1221,7 @@ export function OnboardingWizard(props: {
             {step.key === "review" && (props.approved || props.submitted) ? (
               <Link
                 href="/provider"
-                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-metal px-7 text-sm font-bold text-metal-ink transition duration-[180ms] ease-glam hover:brightness-105"
+                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-cta px-7 text-sm font-bold text-on-cta transition duration-[180ms] ease-glam hover:opacity-90"
               >
                 Go to my dashboard <ArrowRight size={16} weight="bold" aria-hidden />
               </Link>
@@ -1230,12 +1230,12 @@ export function OnboardingWizard(props: {
                 type="submit"
                 disabled={busy || (step.key === "review" && props.gaps.length > 0)}
                 aria-disabled={!canContinue}
-                className={`inline-flex min-h-12 items-center gap-2 rounded-full bg-metal px-7 text-sm font-bold text-metal-ink shadow-card transition duration-[180ms] ease-glam hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`inline-flex min-h-12 items-center gap-2 rounded-full bg-cta px-7 text-sm font-bold text-on-cta transition duration-[180ms] ease-glam hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${
                   canContinue ? "" : "opacity-60"
                 }`}
               >
                 {busy ? (
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-metal-ink/30 border-t-metal-ink" aria-hidden />
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-on-cta/30 border-t-on-cta" aria-hidden />
                 ) : null}
                 {step.key === "review"
                   ? busy
@@ -1263,7 +1263,7 @@ export function OnboardingWizard(props: {
                 // eslint-disable-next-line @next/next/no-img-element -- a just-uploaded preview
                 <img key={at} src={`${look.url}?tr=w-240,h-270,fo-auto`} alt="" className="pop-in h-full w-full object-cover" />
               ) : (
-                <span key={at} className="flex items-center justify-center text-metal-ink/35">
+                <span key={at} className="flex items-center justify-center text-ink-muted/50">
                   <Images size={22} aria-hidden />
                 </span>
               ),
@@ -1384,8 +1384,8 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (che
       onClick={() => onChange(!checked)}
       className="flex min-h-12 items-center gap-3 text-sm font-medium text-ink"
     >
-      <span className={`relative h-7 w-12 rounded-full transition duration-[240ms] ease-glam ${checked ? "bg-cta" : "bg-sunken ring-1 ring-line"}`}>
-        <span className={`absolute top-1 h-5 w-5 rounded-full shadow-card transition-all duration-[240ms] ease-glam ${checked ? "left-6 bg-obsidian" : "left-1 bg-ink-muted"}`} />
+      <span className={`relative h-7 w-12 rounded-full transition duration-[240ms] ease-glam ${checked ? "bg-cta" : "bg-line"}`}>
+        <span className={`absolute top-1 h-5 w-5 rounded-full shadow-card transition-all duration-[240ms] ease-glam ${checked ? "left-6 bg-on-cta" : "left-1 bg-surface"}`} />
       </span>
       {label}
     </button>
