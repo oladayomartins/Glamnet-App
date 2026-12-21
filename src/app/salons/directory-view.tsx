@@ -100,10 +100,10 @@ export async function DirectoryView({
         <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-700">
           Open marketplace · {city ?? "United Kingdom"}
         </p>
-        <h1 className="mt-1 font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">
+        <h1 className="mt-2 font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">
           {hub ? hub.name : "Every salon, chair and studio"}
         </h1>
-        <p className="mt-2 max-w-2xl text-[15px] text-ink-muted">
+        <p className="mt-4 max-w-2xl text-base text-ink-muted sm:text-[17px]">
           Independent vendors {where} — see their real work, and look for Portfolio checked and Verified. Choose a category, add your postcode, and book the person
           you actually want.
         </p>
@@ -114,7 +114,7 @@ export async function DirectoryView({
       {/* --- Category tiles (admins manage the list) --------------------- */}
       <nav
         aria-label="Specialty hubs"
-        className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${categories.length % 4 === 0 ? "lg:grid-cols-4" : categories.length >= 6 ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}
+        className={`rail -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0 ${categories.length % 4 === 0 ? "lg:grid-cols-4" : categories.length >= 6 ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}
       >
         {categories.map((tile) => {
           const active = tile.slug === hub?.slug;
@@ -123,14 +123,12 @@ export async function DirectoryView({
               key={tile.slug}
               href={hrefWith({ hub: active ? null : tile.slug })}
               aria-current={active ? "page" : undefined}
-              className={`rounded-glam border p-4 transition duration-[180ms] ease-glam ${
-                active
-                  ? "border-cta bg-cta text-on-cta"
-                  : "border-line bg-surface text-ink hover:border-ink"
+              className={`w-40 shrink-0 snap-start rounded-glam p-4 transition duration-[180ms] ease-glam sm:w-auto ${
+                active ? "bg-cta text-on-cta" : "bg-sunken text-ink hover:bg-line"
               }`}
             >
-              <span aria-hidden className="text-2xl">{tile.emoji}</span>
-              <span className="mt-2 block font-display text-[15px] font-bold leading-tight">{tile.name}</span>
+              <span aria-hidden className="text-[28px] leading-none">{tile.emoji}</span>
+              <span className="mt-3 block font-display text-base font-bold leading-tight tracking-[-0.01em]">{tile.name}</span>
               <span className={`mt-1 block text-xs ${active ? "text-on-cta/80" : "text-ink-muted"}`}>
                 {tile.blurb}
               </span>
@@ -161,10 +159,8 @@ export async function DirectoryView({
               key={option.slug ?? "any"}
               href={hrefWith({ space: option.slug })}
               aria-current={active ? "page" : undefined}
-              className={`tap-44 inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-medium transition duration-[180ms] ease-glam ${
-                active
-                  ? "border-cta bg-cta text-on-cta"
-                  : "border-line bg-surface text-ink-muted hover:border-ink hover:text-ink"
+              className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition duration-[180ms] ease-glam ${
+                active ? "bg-cta text-on-cta" : "bg-sunken text-ink hover:bg-line"
               }`}
             >
               {option.label}
@@ -208,29 +204,29 @@ export async function DirectoryView({
         </EmptyState>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-          <ul className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+          <ul className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2">
             {vendors.map((vendor, index) => (
               <Fragment key={vendor.id}>
               <li className="min-w-0">
                 <Link
                   href={`/pro/${vendor.slug}?via=directory`}
-                  className="group block overflow-hidden rounded-glam border border-line bg-surface shadow-card transition hover:border-ink"
+                  className="group block"
                 >
-                  <div className="relative aspect-[4/3]">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-glam bg-sunken">
                     <GlamImage
                       src={vendor.lookbook[0] ?? vendor.avatarUrl}
                       alt={`Work by ${vendor.name}`}
                       width={640}
                       height={480}
                       sizes="(max-width: 640px) 100vw, 33vw"
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover transition duration-300 ease-glam group-hover:scale-[1.03]"
                     />
                     {vendor.sponsored ? (
-                      <span className="absolute right-3 top-3 rounded-full bg-accent-500 px-2.5 py-1 text-xs font-bold text-metal-ink">
+                      <span className="absolute right-3 top-3 rounded-full bg-cta px-3 py-1 text-xs font-bold text-on-cta">
                         Sponsored
                       </span>
                     ) : vendor.isFeatured ? (
-                      <span className="absolute right-3 top-3 rounded-full bg-accent-500 px-2.5 py-1 text-xs font-bold text-metal-ink">
+                      <span className="absolute right-3 top-3 rounded-full bg-cta px-3 py-1 text-xs font-bold text-on-cta">
                         Featured
                       </span>
                     ) : null}
@@ -240,8 +236,8 @@ export async function DirectoryView({
                       </span>
                     ) : null}
                   </div>
-                  <div className="p-4">
-                    <p className="flex items-center gap-1.5 font-display text-lg font-bold text-ink">
+                  <div className="pt-3">
+                    <p className="flex items-center gap-1.5 font-display text-lg font-bold tracking-[-0.01em] text-ink group-hover:underline group-hover:underline-offset-4">
                       {vendor.name}
                       <VerifiedBadge verified={vendor.isVerified} portfolioChecked={vendor.portfolioChecked} />
                     </p>
@@ -259,7 +255,7 @@ export async function DirectoryView({
                     <p className="mt-2 flex items-baseline justify-between text-sm">
                       <span className="truncate text-ink-muted">{vendor.hubs.join(" · ")}</span>
                       {vendor.fromMinor !== null ? (
-                        <span data-numeric className="shrink-0 font-bold text-accent-700">
+                        <span data-numeric className="shrink-0 font-bold text-ink">
                           from {formatMoney(vendor.fromMinor)}
                         </span>
                       ) : null}

@@ -47,7 +47,7 @@ export function LocationFilter({
         event.preventDefault();
         go(value.trim() || null);
       }}
-      className="grid items-start gap-3 rounded-glam border border-line bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+      className="grid items-start gap-3 rounded-glam bg-sunken p-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
     >
       <PostcodeField
         label="Your postcode"
