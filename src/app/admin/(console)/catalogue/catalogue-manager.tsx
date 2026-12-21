@@ -274,7 +274,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
                       <span className="font-medium text-ink">{service.name}</span>
                       {service.kind === "ADDON" ? <Pill>add-on</Pill> : null}
                       {!service.isActive ? <Pill tone="muted">hidden</Pill> : null}
-                      {service.requiresInsurance ? <Pill tone="warning">insurance needed</Pill> : null}
+                      {service.requiresInsurance ? <Pill tone="warning">insurance recommended</Pill> : null}
                     </div>
                     <p className="text-xs text-ink-muted">
                       {service.category} · {service.durationMinutes} min · offered by {service.vendorCount} vendor
@@ -285,7 +285,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
                   <button
                     type="button"
                     disabled={busy === `service:${service.id}`}
-                    title="Licensed treatments need a vendor's insurance approved before they can offer them."
+                    title="Licensed treatments prompt vendors to upload insurance. It never blocks them from offering the service."
                     onClick={() =>
                       run(`service:${service.id}`, `/api/admin/services/${service.id}`, "PATCH", {
                         requiresInsurance: !service.requiresInsurance,
@@ -293,7 +293,7 @@ export function CatalogueManager({ categories, services }: { categories: Categor
                     }
                     className="text-sm font-semibold text-accent-700 hover:underline"
                   >
-                    {service.requiresInsurance ? "Don't require insurance" : "Require insurance"}
+                    {service.requiresInsurance ? "Don't recommend insurance" : "Recommend insurance"}
                   </button>
                   <button
                     type="button"
