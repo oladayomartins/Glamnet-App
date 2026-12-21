@@ -12,8 +12,8 @@ import { ukDateString } from "@/lib/domain/uk-time";
 export interface OfferRow {
   providerId: string;
   providerName: string;
-  /** Storefront handle; null hides the profile link. */
-  slug?: string | null;
+  /** Storefront handle: where the booking is made. */
+  slug: string;
   /** Bookable services on the vendor's menu, the shown one included. */
   serviceCount?: number;
   /** A few more services from their menu, listed under the details. */
@@ -29,14 +29,11 @@ export interface OfferRow {
   serviceName: string;
   durationMinutes: number;
   reservedMinutes: number;
-  hubId: string;
   /** ISO, because this crosses the server boundary. */
   startAt: string;
   bookingType: string;
   totalMinor: number;
   emergencySurchargeMinor: number;
-  /** See Offer.bookingRoute: DIRECT books this vendor on their own page. */
-  bookingRoute?: "DIRECT" | "BROADCAST";
   serviceLocation?: "VENDOR_PREMISES" | "CUSTOMER_ADDRESS";
   /** A paid top-of-search placement: shown first and labelled as such. */
   sponsored?: boolean;
@@ -70,25 +67,14 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
     // this time picked, at the same price shown here. The time is a claim,
     // not a decision — that sheet only offers slots that are still free, and
     // the server re-prices the booking before anything is authorised.
-    if (selected.bookingRoute === "DIRECT" && selected.slug) {
-      const direct = new URLSearchParams({
-        via: "directory",
-        book: selected.serviceId,
-        day: ukDateString(new Date(selected.startAt)),
-        where: selected.serviceLocation ?? "VENDOR_PREMISES",
-        time: selected.startAt,
-      });
-      router.push(`/pro/${selected.slug}?${direct.toString()}`);
-      return;
-    }
-    // A vendor with no storefront yet: the broadcast checkout, carrying the
-    // three things already chosen, re-verified and re-priced there.
-    const query = new URLSearchParams({
-      service: selected.serviceId,
-      at: selected.startAt,
-      provider: selected.providerId,
+    const direct = new URLSearchParams({
+      via: "directory",
+      book: selected.serviceId,
+      day: ukDateString(new Date(selected.startAt)),
+      where: selected.serviceLocation ?? "VENDOR_PREMISES",
+      time: selected.startAt,
     });
-    router.push(`/book/${selected.hubId}/confirm?${query.toString()}`);
+    router.push(`/pro/${selected.slug}?${direct.toString()}`);
   };
 
   return (
@@ -97,7 +83,7 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
         {offers.map((offer) => {
           const isSelected = offer.providerId === selectedId;
           const isEmergency = offer.bookingType === "EMERGENCY";
-          const profileHref = offer.slug ? `/pro/${offer.slug}?via=directory` : null;
+          const profileHref = `/pro/${offer.slug}?via=directory`;
           const others = offer.otherServices ?? [];
           // Beyond the matched service and the ones listed on the card.
           const notListed = Math.max(0, (offer.serviceCount ?? 1) - 1 - others.length);
@@ -156,12 +142,10 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
                 {/* The way into the vendor's own page — portfolio, reviews and
                     the rest of their menu — which is what a marketplace result
                     is for before anyone commits to a slot. */}
-                {profileHref ? (
-                  <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-accent-700">
-                    View profile
-                    <ArrowRight size={11} weight="bold" aria-hidden />
-                  </span>
-                ) : null}
+                <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-accent-700">
+                  View profile
+                  <ArrowRight size={11} weight="bold" aria-hidden />
+                </span>
               </span>
             </>
           );
@@ -178,13 +162,9 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
                 }`}
               >
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-                {profileHref ? (
-                  <Link href={profileHref} className="group flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-                    {details}
-                  </Link>
-                ) : (
-                  <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">{details}</div>
-                )}
+                <Link href={profileHref} className="group flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+                  {details}
+                </Link>
 
                 <button
                   type="button"
@@ -230,7 +210,7 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
                     inside its link, so each service is its own way in. */}
                 {others.length > 0 ? (
                   <div className="mt-3 border-t border-line pt-3">
-                    <MenuPreview slug={offer.slug ?? null} services={others} moreCount={notListed} />
+                    <MenuPreview slug={offer.slug} services={others} moreCount={notListed} />
                   </div>
                 ) : null}
               </div>

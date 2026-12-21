@@ -6,7 +6,6 @@ import { Card } from "@/components/ui";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/server/prisma";
 import { getProviderToday } from "@/lib/server/provider-today";
-import { RequestsInbox } from "./requests-inbox";
 import { CalendarPanel } from "./calendar-panel";
 import { TodayStrip } from "./today-strip";
 import { AcceptingSwitch } from "./accepting-switch";
@@ -32,13 +31,14 @@ function greeting(now = new Date()): string {
 }
 
 /**
- * Vendor PWA dashboard: calendar plus the broadcast inbox (spec §2, §6).
+ * Vendor PWA dashboard (spec §2, §6). Clients book a vendor directly from
+ * their storefront, so there is no request inbox: new bookings arrive
+ * confirmed and appear in the calendar.
  *
  * Laid out in order of urgency, because on a phone every section costs a
- * scroll: the booking switch, then requests (which expire in minutes), then
- * today's numbers, the calendar, the bio link, and a way to settings. Push
- * and email preferences live on the settings page, not here. Requests and
- * the calendar also have tabs of their own.
+ * scroll: the booking switch, then today's numbers, the calendar, the bio
+ * link, and a way to settings. Push and email preferences live on the
+ * settings page, not here. The calendar also has a tab of its own.
  */
 export default async function ProviderPage({
   params,
@@ -136,8 +136,6 @@ export default async function ProviderPage({
       ) : null}
 
       <AcceptingSwitch providerId={provider.id} initial={provider.isAcceptingWork} />
-
-      <RequestsInbox providerId={provider.id} />
 
       <TodayStrip today={today} />
 

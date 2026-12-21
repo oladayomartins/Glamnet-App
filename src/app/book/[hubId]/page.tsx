@@ -1,15 +1,8 @@
-import { notFound } from "next/navigation";
-import { prisma } from "@/lib/server/prisma";
-import { getPricingContext } from "@/lib/server/emergency-config";
-import { requireUser } from "@/lib/auth/session";
-import { isImageKitConfigured } from "@/lib/imagekit";
-import { BookingFlow } from "./booking-flow";
+import { permanentRedirect } from "next/navigation";
+import { legacyBookTarget } from "@/lib/server/legacy-book-redirect";
 
-/**
- * Steps 2–8 of the booking journey (spec §13): service selection, reference
- * upload, add-ons, date & time, notice period, duration, availability, price.
- */
-export default async function BookPage({
+/** Old area booking builder: see src/app/book/page.tsx. */
+export default async function BookHubPage({
   params,
   searchParams,
 }: {
@@ -17,36 +10,5 @@ export default async function BookPage({
   searchParams: Promise<{ service?: string }>;
 }) {
   const [{ hubId }, { service }] = await Promise.all([params, searchParams]);
-
-  // Booking requires an account: the booking is placed against a real
-  // customer record, and payment is authorised against them.
-  const viewer = await requireUser(`/book/${hubId}`);
-
-  const [hub, services, { config, thresholdMinutes }] =
-    await Promise.all([
-      prisma.hub.findUnique({ where: { id: hubId } }),
-      prisma.service.findMany({
-        where: { isActive: true, providers: { some: { provider: { hubId } } } },
-        orderBy: [{ kind: "asc" }, { category: "asc" }, { name: "asc" }],
-      }),
-      getPricingContext(),
-    ]);
-
-  if (!hub) notFound();
-
-  return (
-    <BookingFlow
-      hub={hub}
-      services={services}
-      customerId={viewer.customerId}
-      customerName={viewer.email}
-      imageUploadsEnabled={isImageKitConfigured()}
-      thresholdMinutes={thresholdMinutes}
-      surchargeType={config?.surchargeType ?? null}
-      surchargeValue={config?.surchargeValue ?? null}
-      // Search hands over the service that matched, so the builder opens on
-      // the thing the customer was looking for rather than an empty basket.
-      initialServiceId={service}
-    />
-  );
+  permanentRedirect(await legacyBookTarget(hubId, service));
 }

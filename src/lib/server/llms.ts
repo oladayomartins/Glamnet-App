@@ -26,7 +26,7 @@ function about(specialisms: string | null): string[] {
     "Customers search by service and postcode and book independent, specialist vendors — home salons, private rooms, rented chairs and mobile vendors who travel to the client.",
     ...(specialisms ? [specialisms] : []),
     "How payment works: the full price is shown before booking and the customer's card is only held (authorised), not charged. When the appointment is finished the customer gives the vendor a 4-digit PIN, which releases the payment. If something is wrong they keep the PIN and raise it with GLAMNET while the money stays on hold.",
-    "Short-notice (emergency) bookings: an appointment requested shortly before its start time is flagged as an emergency booking, carries a surcharge shown upfront, and is broadcast to nearby vendors who are genuinely free; the first to accept takes it.",
+    "Short-notice (emergency) bookings: an appointment requested shortly before its start time is flagged as an emergency booking, carries a surcharge shown upfront, and is booked directly with a vendor the customer chooses who is genuinely free at that time.",
     "Vendors list for free with a storefront at /pro/{handle}, a calendar that cannot double-book, and payouts released by the client's PIN.",
   ];
 }

@@ -23,13 +23,13 @@ const STEPS = [
   },
   {
     icon: <CalendarCheck size={22} weight="bold" />,
-    title: "Pick a time",
-    body: "We check every nearby vendor's real calendar, including travel and the gap between jobs, and show only times someone can genuinely make. You see the full price, itemised, before you authorise anything.",
+    title: "Choose your vendor and time",
+    body: "We check each nearby vendor's real calendar, including travel and the gap between jobs, and show only times they can genuinely make. Look at their work and reviews, then pick the vendor you want. You see the full price, itemised, before you authorise anything.",
   },
   {
     icon: <House size={22} weight="bold" />,
-    title: "They come to you",
-    body: "Your request goes to the five best-matched vendors at once. The first to accept takes the job, and the time is locked into their calendar so nobody double-books you.",
+    title: "You're booked",
+    body: "Your booking goes straight to the vendor you chose, and the time is locked into their calendar so nobody double-books you. At their place or yours, depending on how they work.",
   },
   {
     icon: <Star size={22} weight="bold" />,

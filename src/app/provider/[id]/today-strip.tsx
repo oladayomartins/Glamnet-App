@@ -8,7 +8,7 @@ import type { ProviderToday } from "@/lib/server/provider-today";
 
 /**
  * The vendor's today strip (§P-01): the next job with a countdown, what
- * today and this week pay, and their acceptance rate.
+ * today and this week pay, and how many jobs are booked ahead.
  *
  * Four small tiles in a 2×2 grid, so on a phone they take one glance rather
  * than a screen of scrolling each. Blunt and factual, as the whole vendor app
@@ -27,13 +27,8 @@ export function TodayStrip({ today }: { today: ProviderToday }) {
         {jobs(today.weekJobCount)} booked
       </Tile>
 
-      <Tile
-        label="Acceptance"
-        // Never 0% for someone who has simply never been sent a request.
-        value={today.acceptanceRate === null ? "—" : `${today.acceptanceRate}%`}
-        numeric
-      >
-        {today.acceptanceRate === null ? "After your first request" : "Of requests sent to you"}
+      <Tile label="Upcoming" value={String(today.upcomingJobCount)} numeric>
+        {today.upcomingJobCount === 0 ? "Share your storefront link to get booked" : `${jobs(today.upcomingJobCount)} booked ahead`}
       </Tile>
     </div>
   );

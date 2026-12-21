@@ -138,68 +138,8 @@ export interface BookingEmailFacts {
 }
 
 /**
- * Vendor broadcast — the message that wins or loses the job.
- *
- * The EMERGENCY variant leads with the deadline because that is the only
- * decision the vendor is making in the ten-minute acceptance window.
- */
-export function providerBroadcastEmail(
-  providerName: string,
-  facts: BookingEmailFacts,
-): EmailBody {
-  const subject = facts.isEmergency
-    ? `EMERGENCY BOOKING REQUEST — ${facts.appointmentLabel}`
-    : `New booking request — ${facts.appointmentLabel}`;
-
-  const html = shell({
-    preheader: `${facts.serviceNames.join(", ")} in ${facts.sector}, ${facts.appointmentLabel}.`,
-    tag: facts.isEmergency
-      ? { label: "EMERGENCY", color: EMERGENCY }
-      : { label: "NEW REQUEST", color: ROSE_DEEP },
-    heading: facts.isEmergency
-      ? `Emergency request, ${facts.appointmentLabel}`
-      : `New request, ${facts.appointmentLabel}`,
-    body:
-      paragraph(`Hi ${providerName},`) +
-      paragraph(
-        facts.isEmergency
-          ? "A customer needs this at short notice. First vendor to accept takes the job."
-          : "You are one of the vendors this request went out to. First to accept takes the job.",
-      ) +
-      factList([
-        ["Service", facts.serviceNames.join(", ")],
-        ["When", facts.appointmentLabel],
-        ["Area", facts.sector],
-        ["You earn", facts.amountLabel],
-      ]),
-    cta: { label: "View the request", url: facts.url },
-    footerNote:
-      "Requests are offered to several vendors at once and close as soon as one accepts.",
-  });
-
-  const text = textBlock([
-    facts.isEmergency ? "EMERGENCY BOOKING REQUEST" : "New booking request",
-    "",
-    `Hi ${providerName},`,
-    facts.isEmergency
-      ? "A customer needs this at short notice. First vendor to accept takes the job."
-      : "You are one of the vendors this request went out to. First to accept takes the job.",
-    "",
-    `Service: ${facts.serviceNames.join(", ")}`,
-    `When: ${facts.appointmentLabel}`,
-    `Area: ${facts.sector}`,
-    `You earn: ${facts.amountLabel}`,
-    "",
-    facts.url,
-  ]);
-
-  return { subject, html, text };
-}
-
-/**
- * Customer confirmation — sent once the booking has a vendor and its payment
- * is secured: a storefront booking when the card is in place, a broadcast
- * when a vendor takes it. It says how the money is held and how it is
+ * Customer confirmation — sent once the booking's payment is secured with
+ * the vendor the customer chose. It says how the money is held and how it is
  * released, because that is the promise the marketplace makes.
  */
 export function customerBookingConfirmedEmail(

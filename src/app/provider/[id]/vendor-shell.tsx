@@ -9,33 +9,29 @@ import {
   CurrencyGbp,
   House,
   Lifebuoy,
-  Tray,
   UserCircle,
   UsersThree,
   type IconProps,
 } from "@phosphor-icons/react";
-import { requestVendorRefresh, useRequestCountUpdates, useVendorRefresh } from "./vendor-events";
+import { requestVendorRefresh } from "./vendor-events";
 
-type TabKey = "home" | "requests" | "calendar" | "clients" | "earnings" | "profile";
+type TabKey = "home" | "calendar" | "clients" | "earnings" | "profile";
 
 const TABS: { key: TabKey; label: string; icon: ComponentType<IconProps>; path: string }[] = [
   { key: "home", label: "Home", icon: House, path: "" },
-  { key: "requests", label: "Requests", icon: Tray, path: "/requests" },
   { key: "calendar", label: "Calendar", icon: CalendarBlank, path: "/calendar" },
   { key: "clients", label: "Clients", icon: UsersThree, path: "/clients" },
   { key: "earnings", label: "Earnings", icon: CurrencyGbp, path: "/earnings" },
   { key: "profile", label: "Profile", icon: UserCircle, path: "/settings" },
 ];
 
-/** How often the tab badge re-counts open requests. */
-const COUNT_POLL_MS = 45_000;
 /** How far (px) a pull from the top must travel to refresh. */
 const PULL_THRESHOLD = 72;
 
 /**
  * The vendor app shell: a tab row above the page from tablet width up, a
  * fixed tab bar along the bottom of a phone screen where a thumb reaches it,
- * a live count of open requests on the Requests tab, and pull-to-refresh.
+ * and pull-to-refresh.
  */
 export function VendorShell({
   providerId,
@@ -50,33 +46,17 @@ export function VendorShell({
   const pathname = usePathname();
   const base = `/provider/${providerId}`;
   const active = activeTab(pathname, base);
-  const requestCount = useRequestCount(providerId);
   const pull = usePullToRefresh();
 
   const tabs = (placement: "top" | "bottom") =>
     TABS.map((tab) => {
       const isActive = tab.key === active;
       const Icon = tab.icon;
-      const badge =
-        tab.key === "requests" && requestCount > 0 ? (
-          <span
-            data-numeric
-            className={`flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-emergency px-1 text-[11px] font-bold text-on-emergency ${
-              placement === "bottom" ? "absolute left-1/2 top-1 ml-1.5" : ""
-            }`}
-          >
-            {requestCount > 9 ? "9+" : requestCount}
-          </span>
-        ) : null;
-
       return (
         <Link
           key={tab.key}
           href={`${base}${tab.path}`}
           aria-current={isActive ? "page" : undefined}
-          aria-label={
-            badge ? `${tab.label}, ${requestCount} open` : undefined
-          }
           className={
             placement === "bottom"
               ? `relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] transition duration-[180ms] ${
@@ -93,7 +73,6 @@ export function VendorShell({
             aria-hidden
           />
           {tab.label}
-          {badge}
         </Link>
       );
     });
@@ -138,7 +117,7 @@ export function VendorShell({
 
       <nav
         aria-label="Vendor"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         {tabs("bottom")}
       </nav>
@@ -147,7 +126,6 @@ export function VendorShell({
 }
 
 function activeTab(pathname: string, base: string): TabKey {
-  if (pathname.startsWith(`${base}/requests`)) return "requests";
   if (pathname.startsWith(`${base}/calendar`) || pathname.startsWith(`${base}/availability`)) {
     return "calendar";
   }
@@ -155,42 +133,6 @@ function activeTab(pathname: string, base: string): TabKey {
   if (pathname.startsWith(`${base}/earnings`)) return "earnings";
   if (pathname.startsWith(`${base}/settings`) || pathname.startsWith(`${base}/reviews`)) return "profile";
   return "home";
-}
-
-/**
- * Open requests for the tab badge. Counted on a slow poll and on every
- * refresh, and taken straight from the inbox whenever it loads, so accepting
- * or declining clears the badge at once.
- */
-function useRequestCount(providerId: string): number {
-  const [count, setCount] = useState(0);
-  const [reloadToken, setReloadToken] = useState(0);
-
-  useRequestCountUpdates(setCount);
-  useVendorRefresh(() => setReloadToken((token) => token + 1));
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") setReloadToken((token) => token + 1);
-    }, COUNT_POLL_MS);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetch(`/api/providers/${providerId}/requests`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload) => {
-        if (payload && Array.isArray(payload.requests)) setCount(payload.requests.length);
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [providerId, reloadToken]);
-
-  return count;
 }
 
 /**

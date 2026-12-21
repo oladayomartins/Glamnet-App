@@ -241,8 +241,8 @@ export function AvailabilityEditor({
               picker that could not be honoured would be worse than saying so. */}
           <p className="mt-2 text-sm text-ink-muted">
             Coverage is set when your application is approved. To work a
-            different sector, contact us — moving you would change which
-            broadcasts you receive.
+            different sector, contact us — moving you would change where you
+            appear in search.
           </p>
         </Card>
       </section>

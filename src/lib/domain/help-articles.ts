@@ -68,7 +68,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       p("A gold seal means the vendor has completed every setup step — including ID, insurance, a licence or a certificate, and a linked bank — and our team has checked and approved them."),
       p("Vendors marked “Not verified” are new to GLAMNET and still finishing those checks. You can still book them, and your card is still only held until you give them your PIN."),
-      p("Short-notice requests only ever go to verified vendors."),
+      p("Search results list verified vendors first; vendors still finishing their checks are shown separately, with their badge."),
     ],
   },
   {
@@ -79,8 +79,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["emergency", "urgent", "today", "tonight", "last minute"],
     body: [
       p("If you book close to the appointment time, the price may include a short-notice rate. It's always shown in the price before you confirm, never added afterwards."),
-      p("Pick a vendor with a free slot and book them directly, even for today; your payment is held the same way as any other booking."),
-      p("If you'd rather have whoever is free, a short-notice request goes to verified vendors nearby and the first one to accept takes it. You're told who as soon as they do."),
+      p("Search shows each vendor's first free time, so you can pick a vendor free today and book them directly; your payment is held the same way as any other booking."),
     ],
   },
   {
@@ -92,7 +91,6 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       p("Cancel from your booking page at any time. What it costs depends on when:"),
       list(
-        "A request no vendor has taken yet — free.",
         `More than ${FREE_CANCELLATION_HOURS} hours before your appointment — free.`,
         `Less than ${FREE_CANCELLATION_HOURS} hours before — a cancellation fee may apply, shown before you confirm.`,
         "Once your vendor is on their way — this counts as a missed appointment.",
@@ -200,7 +198,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       p("Your setup percentage shows how far you are. To reach 100% you need, as well as the basics:"),
       list("A profile photo", "A short bio", "At least one lookbook photo", "ID, insurance, a licence or a certificate", "A bank linked for payouts"),
-      p("Once everything is done, our team checks your details and approves you. You then get the verified badge, short-notice requests, and your payouts."),
+      p("Once everything is done, our team checks your details and approves you. You then get the verified badge, a place in the main search results, and your payouts."),
       link("/provider/onboarding?step=review", "See your checklist"),
     ],
   },

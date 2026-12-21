@@ -17,9 +17,10 @@
  * Disputes are settled with a partial capture (before release) or a refund
  * plus a transfer reversal (after it).
  *
- * Separate transfers rather than a destination charge because an emergency
- * broadcast is authorised before any vendor has accepted: there is no
- * destination to name at checkout. One model serves both flows.
+ * Separate transfers rather than a destination charge because a vendor's
+ * payout is only decided at release (PIN, auto-release or dispute ruling),
+ * and the retired request-to-many flow authorised cards before any vendor
+ * was chosen. One model serves every booking.
  *
  * Stripe is called over its REST API with fetch rather than the SDK, to keep
  * the serverless bundle small. With no STRIPE_SECRET_KEY set, a simulated

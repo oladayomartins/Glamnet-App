@@ -3,7 +3,7 @@
 A PWA marketplace for independent beauty professionals, built to two specs:
 
 - *GLAMNET — Updated Booking, Calendar & Emergency Work Requirements* — the
-  emergency broadcast, pricing and calendar engine described below; and
+  emergency classification, pricing and calendar engine described below; and
 - *GLAMNET Open Marketplace Directory v1.0* — vendor storefronts, the
   directory, the dual-commission payout protocol and PIN-released escrow.
   See [Open Marketplace Directory](#open-marketplace-directory) for how each
@@ -12,8 +12,15 @@ A PWA marketplace for independent beauty professionals, built to two specs:
 The defining rule: a booking requested **within 12 hours** of its appointment is
 an **EMERGENCY** booking and carries a surcharge. That classification is
 calculated server-side, shown to the customer before payment, carried through
-the provider broadcast and the whole lifecycle, and reportable in the admin
+the vendor's notifications and the whole lifecycle, and reportable in the admin
 dashboard.
+
+Every booking is made with **one vendor the customer chose**, from that
+vendor's storefront (`/pro/[slug]`). An earlier on-demand flow that sent a
+request to the top five vendors and let the first to accept take it has been
+retired: its pages and endpoints are gone, old `/book` and `/providers/[id]`
+links redirect to search or the vendor's storefront, and any request left
+over from it is ended with its card hold released (see Lifecycle).
 
 ---
 
@@ -148,20 +155,18 @@ service window — is what conflicts are tested against.
 
 Overlap is half-open (`[start, end)`), so back-to-back work at 14:15 is legal
 while anything earlier is not. The same `isProviderAvailable` gate serves the
-customer's slot picker and the emergency broadcast matcher, which is what makes
+customer's slot picker and the search offers, which is what makes
 the spec's rule hold: **an emergency booking never overrides an existing
 commitment.**
 
-### Matching — `matching.ts`
+### Search — `lib/server/offers.ts`
 
-Eligibility is sector + skill + calendar. Eligible providers are ranked by
-rating (completed bookings as the tiebreak) and the top five are broadcast to.
-The first to accept wins.
-
-Acceptance runs in a transaction, and the claim is guarded by
-`status: "BROADCAST"`. If two providers accept simultaneously, the second update
-matches zero rows and that provider is told the job is gone — the slot cannot be
-double-booked.
+Search lists verified vendors with a live storefront, each with their first
+genuinely free time and the price that time costs at their own storefront
+checkout. Choosing one opens that vendor's storefront with the service and
+time picked; the storefront checkout re-checks the slot and re-prices it, and
+takes a per-vendor lock so the slot cannot be double-booked. Vendors still
+finishing their checks are listed separately, and booked the same way.
 
 ---
 
@@ -169,11 +174,11 @@ double-booked.
 
 | Route | Purpose |
 |---|---|
-| `/` | Beauty Hub selection |
-| `/book/[hubId]` | Services → reference → add-ons → date & time → checkout |
+| `/` | Home: search, featured vendors, cities |
+| `/search` | Vendors with their first free time and price; choose one to book |
 | `/bookings/[id]` | Customer booking record and lifecycle progress |
 | `/provider` | Provider directory |
-| `/provider/[id]` | Broadcast inbox + day/week calendar, bio link, vacation toggle |
+| `/provider/[id]` | Vendor dashboard: today, day/week calendar, bio link, vacation toggle |
 | `/provider/onboarding` | The storefront wizard |
 | `/sheffield/salons` | Marketplace directory: hub tiles + postcode sort |
 | `/pro/[slug]` | Vendor storefront: lookbook, menu, calendar, checkout, reviews |
@@ -191,15 +196,14 @@ exactly why a following slot is not offered to them.
 | Method | Route | Purpose |
 |---|---|---|
 | `GET` | `/api/hubs`, `/api/services`, `/api/providers`, `/api/customers` | Catalogue |
-| `POST` | `/api/availability` | Bookable slots, each tagged NORMAL/EMERGENCY |
-| `POST` | `/api/bookings/quote` | Itemised price preview before payment |
-| `POST` | `/api/bookings` | Create and broadcast |
+| `GET` | `/api/pro/:slug/days`, `/api/pro/:slug/slots` | A vendor's bookable days and slots, each tagged NORMAL/EMERGENCY |
+| `POST` | `/api/pro/:slug/quote` | Itemised price preview before payment |
+| `POST` | `/api/pro/:slug/checkout` | Book this vendor and start the card hold |
+| `GET` | `/api/bookings` | The caller's bookings |
 | `GET` | `/api/bookings/:id` | Booking record (address withheld until unlocked) |
-| `POST` | `/api/bookings/:id/accept` | Provider claims the job |
 | `POST` | `/api/bookings/:id/status` | Advance the lifecycle |
 | `POST` | `/api/bookings/:id/review` | Customer rating |
 | `GET` | `/api/providers/:id/calendar` | Day or week view |
-| `GET` | `/api/providers/:id/requests` | Broadcast inbox |
 | `GET`/`POST` | `/api/admin/emergency-config` | Commercial parameters |
 | `GET` | `/api/admin/bookings`, `/api/admin/reports` | Ledger and reporting |
 
@@ -209,17 +213,21 @@ status code.
 ## Lifecycle
 
 ```
-REQUESTED → BROADCAST → ACCEPTED → CONFIRMED → ADDRESS_UNLOCKED
-→ PROVIDER_EN_ROUTE → ARRIVED → IN_PROGRESS → COMPLETED → PAYMENT_RELEASED
-→ REVIEWED
+ACCEPTED → CONFIRMED → ADDRESS_UNLOCKED → PROVIDER_EN_ROUTE → ARRIVED
+→ IN_PROGRESS → COMPLETED → PAYMENT_RELEASED → REVIEWED
 ```
 
-A storefront booking is created at `ACCEPTED` (its vendor chosen, its card
-not yet in place) and moves to `CONFIRMED` once the card is secured. A
-broadcast is only sent once its card is secured, so a vendor accepting it
-moves it straight from `BROADCAST` to `CONFIRMED`. `REQUESTED`, `BROADCAST`
-and `ACCEPTED` are set only by checkout and acceptance, never through the
-status endpoint, and no job moves forward without a secured payment.
+A booking is created at `ACCEPTED` (its vendor chosen, its card not yet in
+place) and moves to `CONFIRMED` once the card is secured. `ACCEPTED` is set
+only by checkout, never through the status endpoint, and no job moves forward
+without a secured payment.
+
+`REQUESTED` and `BROADCAST` belong to the retired request-to-many flow and are
+kept only so old rows still read correctly. No new booking enters them. A
+leftover request can't start a card payment; one whose card is secured anyway
+ends (`EXPIRED`) with the hold released and the customer asked to choose a
+vendor; and the daily job ends unpaid ones and any whose invitations lapsed,
+releasing their holds.
 
 Transitions are strictly linear — no skipping, no going backwards — with two
 escapes: a booking may be `CANCELLED` any time before the provider arrives, and
@@ -280,7 +288,7 @@ How each feature in *GLAMNET Open Marketplace Directory v1.0* is covered.
 | Spec | Where |
 |---|---|
 | Rule A — direct link, 0% commission, minus the 2% payment processing allocation | `src/lib/domain/settlement.ts` |
-| Rule B — first marketplace booking with a vendor; the new-client discovery fee (0% at launch, at most 20%), later bookings default to A | same; applied to storefront checkout and, per vendor, to the broadcast |
+| Rule B — first marketplace booking with a vendor; the new-client discovery fee (0% at launch, at most 20%), later bookings default to A | same; applied at storefront checkout |
 | Card pre-authorisation hold | `src/lib/server/payments.ts` — manual-capture PaymentIntent, Stripe Elements in `CardHold` |
 | 4-digit PIN releases escrow | `src/lib/server/escrow.ts`; `POST /api/bookings/:id/release` |
 | PIN is final; service disputes within 2h of the end, with photos | `canDisputeService()`; button not rendered after the window, API refuses |
@@ -299,12 +307,13 @@ documents on file, which is what puts the storefront and its calendar live.
 
 ### Decisions worth knowing
 
-- **Additive, not a replacement.** The emergency broadcast flow is unchanged
-  for customers; storefront booking sits alongside it. Emergency surcharges
-  apply to storefront bookings inside the 12-hour window too.
-- **Separate charges and transfers**, not destination charges: a broadcast
-  is authorised before any vendor accepts, so there is no destination at
-  checkout. On PIN release the hold is captured and the vendor's payout is
+- **One booking path.** Storefront booking replaced the emergency broadcast:
+  every booking, short-notice ones included, is made with a vendor the
+  customer chose. Emergency surcharges apply inside the 12-hour window as
+  before.
+- **Separate charges and transfers**, not destination charges: the vendor's
+  payout is only settled at release (PIN, auto-release or a dispute ruling),
+  and older bookings were authorised before any vendor was chosen. On PIN release the hold is captured and the vendor's payout is
   transferred with `source_transaction`.
 - **Processing fee on every booking.** The GLAMNET policy (§4.2) takes the
   flat 2% payment processing allocation from the vendor under both rules, on
@@ -334,21 +343,20 @@ and the rules it sets are enforced in code:
 
 ## Payments: holds, saved cards, webhooks and disputes
 
-Every checkout — storefront and broadcast (`/book`, `/search`) — takes the
-card through one path, `src/lib/server/payment-flow.ts`:
+Every checkout is a vendor's storefront checkout, and takes the card through
+one path, `src/lib/server/payment-flow.ts`:
 
 - **Within 5 days of the appointment:** a manual-capture PaymentIntent (a
-  hold). A broadcast request only goes out to vendors once the hold is in
-  place.
+  hold). The booking confirms with its vendor once the hold is in place.
 - **More than 5 days away:** Stripe drops uncaptured holds after about seven
   days, so the card is saved instead (a SetupIntent on a Stripe Customer). The
   daily job (`/api/cron/settlements`) holds it off-session five days before.
   If the bank declines, the customer is emailed to update their card from the
   booking page; still no card a day before, and the booking is cancelled and
   the vendor told.
-- **Housekeeping, same job:** abandoned checkouts and broadcasts nobody
-  accepted release their holds (unanswered broadcasts also release as soon as
-  the customer's searching screen notices).
+- **Housekeeping, same job:** requests left over from the retired
+  request-to-many flow (never paid for, or never accepted) are ended and their
+  holds released.
 - **Webhooks:** `POST /api/webhooks/stripe`, verified against
   `STRIPE_WEBHOOK_SECRET`. Stripe needs two destinations (events from your
   account, and `account.updated` from connected accounts), each with its own

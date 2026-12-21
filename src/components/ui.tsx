@@ -72,7 +72,7 @@ export function BlockHeading({
 /**
  * The EMERGENCY / NORMAL classification tag.
  *
- * Used unchanged on the customer checkout, the vendor broadcast ticket, the
+ * Used unchanged on the customer checkout, the vendor booking page, the
  * vendor calendar, the admin list and the notification feed, so the tag reads
  * identically everywhere the spec requires it (§4, §6, §10, §11).
  */

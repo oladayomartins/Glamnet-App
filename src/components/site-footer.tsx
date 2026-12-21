@@ -25,7 +25,7 @@ export function SiteFooter({
       links: [
         { href: "/salons", label: "Find a vendor near you" },
         { href: "/search", label: "Find a service" },
-        { href: "/book", label: "Book a service" },
+        { href: "/search", label: "Book a service" },
         { href: "/how-it-works", label: "How it works" },
         { href: "/gift-vouchers", label: "Gift vouchers" },
         { href: "/blog", label: "Beauty guides & prices" },

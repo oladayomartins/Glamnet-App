@@ -130,10 +130,8 @@ export async function pushForNotifications(ids: string[]): Promise<void> {
       await pushToUsers([row.booking.customer.appUserId], payload(`/bookings/${row.bookingId}`));
     } else if (row.audience === "PROVIDER" && row.providerId) {
       const user = providerUser.get(row.providerId);
-      // A broadcast is answered from the dashboard; anything else about a
-      // vendor's own job opens that job.
-      const url = !isMessage && /request/i.test(row.title) ? "/provider" : `/bookings/${row.bookingId}`;
-      if (user) await pushToUsers([user], payload(url));
+      // Anything about a vendor's own job opens that job.
+      if (user) await pushToUsers([user], payload(`/bookings/${row.bookingId}`));
     } else if (row.audience === "ADMIN") {
       await pushToUsers(admins, payload(`/admin/bookings/${row.bookingId}`));
     }

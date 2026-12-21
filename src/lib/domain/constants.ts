@@ -27,8 +27,3 @@ export const TRUST_FEE_MINOR = 50;
 /** Granularity of offered appointment start times. */
 export const SLOT_GRANULARITY_MINUTES = 15;
 
-/** Number of eligible vendors an accepted request is broadcast to (spec §13). */
-export const BROADCAST_FANOUT = 5;
-
-/** How long a vendor has to accept a broadcast before it lapses. */
-export const BROADCAST_ACCEPTANCE_WINDOW_MINUTES = 10;
