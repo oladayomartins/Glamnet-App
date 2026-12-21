@@ -401,9 +401,9 @@ export default async function BookingPage({
                 <dd className="tabular-nums">{formatMoney(row.amount)}</dd>
               </div>
             ))}
-            <div className="flex justify-between gap-4 border-t border-line pt-2 text-base font-bold">
+            <div className="flex items-baseline justify-between gap-4 border-t border-line pt-3 text-base font-bold">
               <dt>Total</dt>
-              <dd className="tabular-nums">
+              <dd data-numeric className="font-display text-2xl font-extrabold tracking-[-0.02em] sm:text-[1.75rem]">
                 {formatMoney(
                   booking.totalInvoicePriceMinor + booking.tipMinor - booking.discountMinor + booking.reviewTipMinor,
                 )}
@@ -575,7 +575,10 @@ export default async function BookingPage({
         <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
           <SectionTitle
             hint={
-              <Link href={`/provider/${booking.providerId}/clients/${booking.customerId}`} className="hover:text-ink">
+              <Link
+                href={`/provider/${booking.providerId}/clients/${booking.customerId}`}
+                className="inline-flex min-h-9 items-center rounded-full bg-surface px-3.5 text-[13px] font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line"
+              >
                 Client history →
               </Link>
             }
@@ -677,7 +680,7 @@ export default async function BookingPage({
 
       <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
         <SectionTitle hint={`${booking.events.length} events`}>Progress</SectionTitle>
-        <ol className="grid gap-1 sm:grid-cols-2">
+        <ol className="sm:columns-2 sm:gap-8">
           {steps.map((status, index) => {
             const reached = reachedIndex >= index;
             const current = reachedIndex === index;
@@ -685,19 +688,31 @@ export default async function BookingPage({
               <li
                 key={status}
                 aria-current={current ? "step" : undefined}
-                className="flex items-center gap-2 rounded-glam-sm px-2 py-1"
+                className="relative flex min-h-10 break-inside-avoid items-center gap-3 pl-1"
               >
+                {index < steps.length - 1 ? (
+                  <span
+                    aria-hidden
+                    className={`absolute left-[9px] top-[26px] h-[calc(100%-12px)] w-0.5 rounded-full sm:hidden ${
+                      reachedIndex > index ? "bg-cta" : "bg-line"
+                    }`}
+                  />
+                ) : null}
                 <span
                   aria-hidden
-                  className={`h-2 w-2 shrink-0 rounded-full ${
-                    reached ? "bg-cta" : "bg-line"
+                  className={`relative flex size-3.5 shrink-0 items-center justify-center rounded-full ${
+                    current
+                      ? "bg-cta ring-4 ring-ink/15"
+                      : reached
+                        ? "bg-cta"
+                        : "border-2 border-line bg-sunken"
                   }`}
                 />
                 {current ? (
                   <LifecycleChip status={status} size="sm" />
                 ) : (
                   <span
-                    className={`text-sm ${reached ? "text-ink" : "text-ink-muted/60"}`}
+                    className={`text-[15px] ${reached ? "font-semibold text-ink" : "text-ink-muted/70"}`}
                   >
                     {lifecycleLabel(status).toLowerCase()}
                   </span>

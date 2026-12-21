@@ -71,7 +71,7 @@ export function ClientNoteEditor({
             autoFocus={note !== ""}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="e.g. Allergic to latex. Likes 14 mm lashes. Patch test done 3 Oct."
-            className="w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-ink"
+            className="w-full rounded-glam-lg border border-line bg-surface px-4 py-3 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-ink"
           />
           <div className="mt-2 flex flex-wrap gap-2">
             <Button onClick={save} disabled={busy || draft.trim() === note}>
@@ -94,7 +94,7 @@ export function ClientNoteEditor({
       ) : (
         <div className="mt-2">
           {note ? (
-            <p className="whitespace-pre-line rounded-glam-sm bg-surface p-3 text-[15px] text-ink">{note}</p>
+            <p className="whitespace-pre-line rounded-glam-lg border-l-4 border-ink bg-surface p-4 text-[15px] text-ink">{note}</p>
           ) : (
             <p className="text-sm text-ink-muted">No notes yet.</p>
           )}
@@ -104,7 +104,7 @@ export function ClientNoteEditor({
               setSaved(false);
               setEditing(true);
             }}
-            className="tap-44 mt-1 text-sm font-semibold text-ink underline-offset-4 hover:underline"
+            className="mt-3 inline-flex min-h-11 items-center rounded-full bg-surface px-5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98]"
           >
             {note ? "Edit note" : "Add a note"}
           </button>
