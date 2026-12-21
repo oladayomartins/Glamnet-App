@@ -75,7 +75,7 @@ export async function SignInScreen({
         lede={copy.lede}
         reassurance={copy.reassurance}
         footer={
-          <Link href="/account" className="font-semibold text-accent-700 hover:underline">
+          <Link href="/account" className="font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
             Back to my account
           </Link>
         }
@@ -107,7 +107,7 @@ export async function SignInScreen({
         copy.signUp === null ? (
           <>
             Not GLAMNET staff?{" "}
-            <Link href="/sign-in" className="font-semibold text-accent-700 hover:underline">
+            <Link href="/sign-in" className="font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
               Go to the main sign-in
             </Link>
           </>
@@ -118,14 +118,14 @@ export async function SignInScreen({
               without it signing up dropped them on /account, booking lost. */}
           <Link
             href={params.next ? withNext(copy.signUp.href, next) : copy.signUp.href}
-            className="font-semibold text-accent-700 hover:underline"
+            className="font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
           >
             {copy.signUp.label}
           </Link>
           {audience === "vendor" ? (
             <span className="mt-2 block">
               Booking an appointment?{" "}
-              <Link href="/sign-in/customer" className="font-semibold text-accent-700 hover:underline">
+              <Link href="/sign-in/customer" className="font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
                 Customer sign-in
               </Link>
             </span>

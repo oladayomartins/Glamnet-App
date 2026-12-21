@@ -82,7 +82,7 @@ export function SignInForm({
   if (sentTo) {
     return (
       <div className="rounded-glam border border-line bg-surface p-5 text-center">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-100 text-accent-700">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-cta text-on-cta">
           <EnvelopeSimple size={22} weight="fill" aria-hidden />
         </span>
         <h2 className="mt-3 font-display text-lg font-semibold text-ink">Check your inbox</h2>
@@ -93,7 +93,7 @@ export function SignInForm({
         <button
           type="button"
           onClick={() => setSentTo(null)}
-          className="tap-44 mt-3 text-sm font-semibold text-accent-700 hover:underline"
+          className="tap-44 mt-3 text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
         >
           Use a different email
         </button>
