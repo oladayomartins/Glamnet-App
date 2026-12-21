@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Clock } from "@phosphor-icons/react/dist/ssr";
 import { CalendarPanel } from "../calendar-panel";
 import { requireVendorPage } from "../access";
 import { CalendarSync } from "../calendar-sync";
@@ -15,18 +16,29 @@ export default async function VendorCalendarPage({ params }: PageProps<"/provide
 
   return (
     <div className="space-y-4">
-      <CalendarPanel providerId={id} heading="Calendar" />
+      <CalendarPanel providerId={id} heading="Calendar" asPage />
       <Link
         href={`/provider/${id}/availability`}
-        className="flex min-h-14 items-center justify-between gap-3 rounded-glam-lg bg-sunken px-5 py-4 transition duration-[180ms] ease-glam hover:bg-line"
+        className="flex min-h-16 items-center gap-4 rounded-glam-lg bg-sunken px-5 py-4 transition duration-[180ms] ease-glam hover:bg-line"
       >
-        <span>
+        <span
+          aria-hidden
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-ink"
+        >
+          <Clock size={20} />
+        </span>
+        <span className="min-w-0 flex-1">
           <span className="block font-semibold text-ink">Working hours and time off</span>
           <span className="block text-sm text-ink-muted">
             Requests are only sent for times inside your hours
           </span>
         </span>
-        <span aria-hidden className="text-ink-muted">→</span>
+        <span
+          aria-hidden
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink"
+        >
+          →
+        </span>
       </Link>
       {viewer.providerId === id ? <CalendarSync initialUrls={token ? feedUrls(token) : null} /> : null}
     </div>
