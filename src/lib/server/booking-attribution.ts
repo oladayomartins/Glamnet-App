@@ -18,6 +18,11 @@
  * bio, say) is that vendor's own traffic: the proxy records nothing and
  * redirects to the same address without the marker.
  *
+ * GLAMNET's own emails arrive from another website too (a mail app), so a
+ * storefront link in an email carries a signed token as well: see
+ * signedStorefrontUrl(). The proxy accepts a valid token from anywhere. Only
+ * GLAMNET holds DISCOVERY_LINK_SECRET, so a vendor cannot make one.
+ *
  * Kept free of server-only imports: the proxy uses it too.
  */
 
@@ -99,6 +104,87 @@ export function arrivedFromAnotherSite(headers: HeaderSource, host: string): boo
   }
   const bare = (value: string) => value.toLowerCase().replace(/^www\./, "");
   return bare(refererHost) !== bare(host);
+}
+
+/** The query parameter carrying a signed discovery token. */
+export const DISCOVERY_TOKEN_PARAM = "dt";
+
+/** How long a signed email link counts: emails get opened weeks later. */
+export const DISCOVERY_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 60;
+
+/** Below this the secret is treated as unset: a short one can be guessed. */
+const MIN_SECRET_LENGTH = 32;
+
+/** The signing secret, or null when it is missing or too short to trust. */
+export function discoveryLinkSecret(): string | null {
+  const secret = process.env.DISCOVERY_LINK_SECRET?.trim();
+  return secret && secret.length >= MIN_SECRET_LENGTH ? secret : null;
+}
+
+async function signature(secret: string, slug: string, expires: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = new Uint8Array(
+    await crypto.subtle.sign("HMAC", key, encoder.encode(`glam_found:v1:${slug}:${expires}`)),
+  );
+  let binary = "";
+  for (const byte of mac) binary += String.fromCharCode(byte);
+  // 128 bits of the MAC is plenty for a link, and keeps it short.
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "").slice(0, 22);
+}
+
+/** A token saying GLAMNET sent this link to `slug`, valid until `expiresAt`. */
+export async function signDiscoveryToken(slug: string, expiresAt: Date, secret: string): Promise<string> {
+  const expires = Math.floor(expiresAt.getTime() / 1000).toString(36);
+  return `${expires}.${await signature(secret, slug.trim().toLowerCase(), expires)}`;
+}
+
+/** Whether `token` is GLAMNET's, for this storefront, and not yet expired. */
+export async function verifyDiscoveryToken(
+  token: string,
+  slug: string,
+  secret: string | null,
+  now = new Date(),
+): Promise<boolean> {
+  if (!secret) return false;
+  const match = /^([0-9a-z]{1,10})\.([A-Za-z0-9_-]{22})$/.exec(token);
+  if (!match) return false;
+  const [, expires, given] = match;
+  if (parseInt(expires, 36) * 1000 <= now.getTime()) return false;
+  const expected = await signature(secret, slug.trim().toLowerCase(), expires);
+  let difference = 0;
+  for (let i = 0; i < expected.length; i++) difference |= expected.charCodeAt(i) ^ given.charCodeAt(i);
+  return difference === 0;
+}
+
+/**
+ * The address to put in a GLAMNET email that sends a customer to a
+ * storefront, so the visit counts as found through GLAMNET however their
+ * mail app opens it. Use it only for GLAMNET's own recommendations, never
+ * for a link the vendor shares.
+ *
+ * Without DISCOVERY_LINK_SECRET it falls back to the plain storefront
+ * address: the link still works, it just books as a direct link.
+ */
+export async function signedStorefrontUrl(
+  origin: string,
+  slug: string,
+  now = new Date(),
+  secret = discoveryLinkSecret(),
+): Promise<string> {
+  const clean = slug.trim().toLowerCase();
+  const url = new URL(`/pro/${encodeURIComponent(clean)}`, origin);
+  if (!secret || !SLUG.test(clean)) return url.toString();
+  const expiresAt = new Date(now.getTime() + DISCOVERY_TOKEN_TTL_SECONDS * 1000);
+  url.searchParams.set("via", "directory");
+  url.searchParams.set(DISCOVERY_TOKEN_PARAM, await signDiscoveryToken(clean, expiresAt, secret));
+  return url.toString();
 }
 
 /** The booking source for a storefront, from the discovery cookie alone. */
