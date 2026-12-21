@@ -178,3 +178,56 @@ export async function financeSummary(range: { from: Date; to: Date }) {
     })),
   };
 }
+
+/**
+ * Gift voucher money GLAMNET must still be able to pay out of its Stripe
+ * balance. A voucher's price was paid to GLAMNET when it was bought, and a
+ * vendor is paid for a voucher booking from the balance, not from a card
+ * charge, so this is the least the Stripe minimum balance should keep back.
+ *
+ *  - unspent: what is left on vouchers that are paid for, not cancelled and
+ *    not expired, so still spendable;
+ *  - applied: what vouchers pay towards bookings whose vendor hasn't been
+ *    paid yet (no transfer on record);
+ *  - expired: left on expired vouchers. Not spendable, so not counted.
+ */
+export async function voucherLiability(now = new Date()) {
+  const [live, expired, redemptions] = await Promise.all([
+    prisma.giftVoucher.aggregate({
+      where: { paidAt: { not: null }, cancelledAt: null, expiresAt: { gt: now }, balanceMinor: { gt: 0 } },
+      _count: true,
+      _sum: { balanceMinor: true },
+    }),
+    prisma.giftVoucher.aggregate({
+      where: { paidAt: { not: null }, cancelledAt: null, expiresAt: { lte: now }, balanceMinor: { gt: 0 } },
+      _sum: { balanceMinor: true },
+    }),
+    prisma.voucherRedemption.findMany({
+      where: { reversedAt: null },
+      select: { bookingId: true, amountMinor: true, returnedMinor: true },
+    }),
+  ]);
+
+  // Redemptions don't link to their booking in the schema, so find which of
+  // their bookings are still waiting for the vendor's transfer.
+  const unpaid = new Set(
+    redemptions.length === 0
+      ? []
+      : (
+          await prisma.booking.findMany({
+            where: { id: { in: redemptions.map((row) => row.bookingId) }, transferId: "" },
+            select: { id: true },
+          })
+        ).map((booking) => booking.id),
+  );
+  const applied = redemptions.filter((row) => unpaid.has(row.bookingId));
+
+  const unspentMinor = live._sum.balanceMinor ?? 0;
+  const appliedMinor = applied.reduce((sum, row) => sum + Math.max(0, row.amountMinor - row.returnedMinor), 0);
+  return {
+    totalMinor: unspentMinor + appliedMinor,
+    unspent: { vouchers: live._count, amountMinor: unspentMinor },
+    applied: { bookings: applied.length, amountMinor: appliedMinor },
+    expiredMinor: expired._sum.balanceMinor ?? 0,
+  };
+}
