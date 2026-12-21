@@ -656,7 +656,7 @@ export default async function BookingPage({
           {isTheProvider ? (
             <ReviewReplyForm bookingId={booking.id} initialReply={booking.reviewReply} />
           ) : booking.reviewReply ? (
-            <div className="mt-3 rounded-glam-sm border-l-2 border-accent-500 bg-sunken p-3">
+            <div className="mt-3 rounded-glam-sm border-l-2 border-ink bg-sunken p-3">
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
                 Reply from {booking.provider?.name ?? "your vendor"}
               </p>

@@ -77,7 +77,7 @@ export default async function HelpArticlePage({ params }: PageProps<"/support/[s
               block.kind === "p" ? (
                 <p key={index}>{block.text}</p>
               ) : block.kind === "list" ? (
-                <ul key={index} className="list-disc space-y-1.5 pl-5 marker:text-accent-500">
+                <ul key={index} className="list-disc space-y-1.5 pl-5 marker:text-ink-muted">
                   {block.items.map((item) => (
                     <li key={item}>{item}</li>
                   ))}

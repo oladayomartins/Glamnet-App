@@ -77,7 +77,7 @@ export function CancelBooking({
               maxLength={500}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-accent-500"
+              className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-ink"
             />
           </label>
           <div className="flex flex-wrap gap-2">

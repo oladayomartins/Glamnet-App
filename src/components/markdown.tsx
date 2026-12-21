@@ -34,7 +34,7 @@ function renderInline(nodes: Inline[], keyPrefix = "i"): ReactNode[] {
           </code>
         );
       case "link": {
-        const className = "font-semibold text-accent-700 underline decoration-accent-500/40 underline-offset-2 hover:decoration-accent-500";
+        const className = "font-semibold text-accent-700 underline decoration-line underline-offset-2 hover:decoration-ink";
         return node.external ? (
           <a key={key} href={node.href} className={className} target="_blank" rel="noopener noreferrer">
             {renderInline(node.children, key)}
@@ -73,7 +73,7 @@ function renderBlock(block: Block, index: number): ReactNode {
       return (
         <Tag
           key={key}
-          className={`space-y-2 pl-6 marker:text-accent-500 ${block.ordered ? "list-decimal marker:font-semibold" : "list-disc"}`}
+          className={`space-y-2 pl-6 marker:text-ink-muted ${block.ordered ? "list-decimal marker:font-semibold" : "list-disc"}`}
         >
           {block.items.map((item, itemIndex) => (
             <li key={itemIndex} className="pl-1">
@@ -85,7 +85,7 @@ function renderBlock(block: Block, index: number): ReactNode {
     }
     case "quote":
       return (
-        <blockquote key={key} className="rounded-glam border-l-4 border-accent-500 bg-sunken px-5 py-4 text-ink">
+        <blockquote key={key} className="rounded-glam border-l-4 border-ink bg-sunken px-5 py-4 text-ink">
           {renderInline(block.children, key)}
         </blockquote>
       );

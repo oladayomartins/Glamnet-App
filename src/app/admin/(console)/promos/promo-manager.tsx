@@ -267,11 +267,11 @@ function PromoForm({
       </div>
       <div className="flex flex-wrap gap-5 text-sm text-ink">
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={firstBookingOnly} onChange={(e) => setFirstBookingOnly(e.target.checked)} className="h-4 w-4 accent-[var(--glam-gold)]" />
+          <input type="checkbox" checked={firstBookingOnly} onChange={(e) => setFirstBookingOnly(e.target.checked)} className="h-4 w-4 accent-[var(--glam-ink)]" />
           First GLAMNET booking only
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 accent-[var(--glam-gold)]" />
+          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 accent-[var(--glam-ink)]" />
           Live (within the dates above)
         </label>
       </div>

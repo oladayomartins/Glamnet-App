@@ -387,7 +387,7 @@ function CategoryForm({
           <input type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} className={fieldClass} />
         </label>
         <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink">
-          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 accent-[var(--glam-gold)]" />
+          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 accent-[var(--glam-ink)]" />
           Visible on the site
         </label>
       </div>

@@ -72,7 +72,7 @@ export function LocationFilter({
             setMiles(next);
             if (value.trim()) go(value.trim(), next);
           }}
-          className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-accent-500"
+          className="mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-ink"
         >
           {RADIUS_MILES.map((option) => (
             <option key={option} value={option}>

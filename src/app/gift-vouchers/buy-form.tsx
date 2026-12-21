@@ -12,7 +12,7 @@ import {
 } from "@/lib/domain/gift-voucher";
 
 const field =
-  "mt-1 w-full rounded-glam border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-accent-500";
+  "mt-1 w-full rounded-glam border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-ink";
 
 const pounds = (minor: number) => `£${minor / 100}`;
 

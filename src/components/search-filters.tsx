@@ -214,7 +214,7 @@ export function SearchFilters({
         type="button"
         onClick={nearMe}
         disabled={locating}
-        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm font-medium text-ink transition duration-[180ms] ease-glam hover:border-accent-500/60 disabled:opacity-60"
+        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm font-medium text-ink transition duration-[180ms] ease-glam hover:border-ink disabled:opacity-60"
       >
         <Crosshair size={15} weight="light" aria-hidden />
         {locating ? "Finding you…" : "Near me"}
@@ -258,7 +258,7 @@ export function SearchFilters({
           onChange={(event) =>
             apply({ ...values, availableToday: event.target.checked })
           }
-          className="size-4 accent-[var(--glam-rose-700)]"
+          className="size-4 accent-[var(--glam-ink)]"
         />
         Available today
       </label>
@@ -283,8 +283,8 @@ export function SearchFilters({
             }
             className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-sm font-medium transition duration-[180ms] ease-glam ${
               on
-                ? "border-accent-500 bg-accent-100/40 text-ink"
-                : "border-line bg-surface text-ink-muted hover:border-accent-500/60"
+                ? "border-ink bg-accent-100/40 text-ink"
+                : "border-line bg-surface text-ink-muted hover:border-ink"
             }`}
           >
             {label}

@@ -24,7 +24,7 @@ export function HelpSearch() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="e.g. refund, cancel, PIN, payouts"
-          className="min-h-13 w-full rounded-full border border-line bg-surface py-3.5 pl-11 pr-4 text-[15px] text-ink shadow-card outline-none transition duration-[180ms] focus:border-accent-500 focus:ring-4 focus:ring-accent-500/15"
+          className="min-h-13 w-full rounded-full border border-line bg-surface py-3.5 pl-11 pr-4 text-[15px] text-ink shadow-card outline-none transition duration-[180ms] focus:border-ink focus:ring-4 focus:ring-ink/20"
         />
       </label>
       {searching ? (

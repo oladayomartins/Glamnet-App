@@ -209,7 +209,7 @@ export function PushPrompt({
 
   const copy = COPY[audience];
   return (
-    <div className="rounded-glam border border-accent-500/40 bg-surface p-4">
+    <div className="rounded-glam border border-line bg-surface p-4">
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-metal text-metal-ink">
           {state === "ios-install" ? <DeviceMobile size={20} aria-hidden /> : state === "denied" ? <BellSlash size={20} aria-hidden /> : <Bell size={20} aria-hidden />}

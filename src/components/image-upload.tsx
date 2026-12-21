@@ -155,8 +155,8 @@ export function ImageUpload({
           disabled={disabled || busy}
           aria-label={value ? "Change profile photo" : "Add a profile photo"}
           className={`group relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full transition duration-[240ms] ease-glam ${
-            value ? "ring-2 ring-accent-500" : "border-2 border-dashed border-line bg-surface hover:border-accent-500"
-          } ${dragging ? "scale-105 border-accent-500 ring-4 ring-accent-500/30" : ""}`}
+            value ? "ring-2 ring-ink" : "border-2 border-dashed border-line bg-surface hover:border-ink"
+          } ${dragging ? "scale-105 border-ink ring-4 ring-line" : ""}`}
         >
           {value ? (
             // eslint-disable-next-line @next/next/no-img-element -- a just-uploaded preview
@@ -205,7 +205,7 @@ export function ImageUpload({
           className={`group relative mt-1.5 aspect-[4/5] overflow-hidden rounded-glam-lg transition duration-[240ms] ease-glam ${
             value
               ? "ring-1 ring-line"
-              : `border-2 border-dashed ${dragging ? "border-accent-500 bg-accent-100/40" : "border-line bg-surface hover:border-accent-500"}`
+              : `border-2 border-dashed ${dragging ? "border-ink bg-accent-100/40" : "border-line bg-surface hover:border-ink"}`
           }`}
         >
           {value ? (
@@ -296,8 +296,8 @@ export function ImageUpload({
           disabled={disabled || busy}
           className={`tap-44 mt-1.5 flex w-full items-center justify-center gap-2 rounded-glam border border-dashed px-4 py-5 text-sm font-medium transition duration-[180ms] ease-glam disabled:opacity-50 ${
             dragging
-              ? "border-accent-500 bg-accent-100/40 text-accent-700"
-              : "border-line bg-surface text-ink-muted hover:border-accent-500 hover:text-accent-700"
+              ? "border-ink bg-accent-100/40 text-accent-700"
+              : "border-line bg-surface text-ink-muted hover:border-ink hover:text-accent-700"
           }`}
         >
           {busy ? (

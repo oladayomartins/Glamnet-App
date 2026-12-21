@@ -86,10 +86,6 @@ export default async function BecomeVendorPage() {
     <div data-page-width="full" className="-mt-6">
       {/* ---- Hero ------------------------------------------------------ */}
       <section className="relative overflow-hidden bg-canvas">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_70%_at_50%_0%,color-mix(in_oklab,var(--glam-gold)_28%,transparent),transparent_70%)]"
-        />
         <Container className="relative py-20 text-center sm:py-28">
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-accent-700">
             For Black and Asian hair, beauty &amp; wellness vendors
@@ -377,7 +373,7 @@ export default async function BecomeVendorPage() {
       {/* ---- Promise --------------------------------------------------------- */}
       <Band>
         <figure className="mx-auto max-w-3xl text-center">
-          <Sparkle size={28} weight="fill" className="mx-auto text-accent-500" aria-hidden />
+          <Sparkle size={28} weight="fill" className="mx-auto text-ink" aria-hidden />
           <blockquote className="mt-5 font-display text-2xl font-semibold leading-snug tracking-[-0.015em] text-ink sm:text-3xl">
             &ldquo;You set the price. The client&rsquo;s card is held before you pick up a brush,
             and it&rsquo;s released the moment they tell you they&rsquo;re happy.&rdquo;
@@ -440,23 +436,23 @@ export default async function BecomeVendorPage() {
       </Band>
 
       {/* ---- Closing CTA ------------------------------------------------------ */}
-      <section className="bg-metal">
+      <section className="on-dark bg-black">
         <Container className="py-16 text-center sm:py-20">
-          <h2 className="font-display text-3xl font-extrabold tracking-[-0.025em] text-metal-ink sm:text-4xl">
+          <h2 className="font-display text-3xl font-extrabold tracking-[-0.025em] text-ink sm:text-4xl">
             Your craft deserves a bigger stage.
           </h2>
-          <p className="mx-auto mt-3 max-w-md text-[15px] text-metal-ink/80">
+          <p className="mx-auto mt-3 max-w-md text-[15px] text-ink/80">
             Join the independent vendors building their client list on GLAMNET. Free to list, set up in
             minutes.
           </p>
           <Link
             href={SIGN_UP}
-            className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-obsidian px-8 text-[15px] font-bold text-on-obsidian transition duration-[180ms] ease-glam active:scale-[0.98]"
+            className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-cta px-8 text-[15px] font-bold text-on-cta transition duration-[180ms] ease-glam active:scale-[0.98]"
           >
             Claim my free storefront page
             <ArrowRight size={16} weight="bold" aria-hidden />
           </Link>
-          <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-metal-ink/75">
+          <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-ink/75">
             <Check size={13} weight="bold" aria-hidden /> Free to list · No card needed to sign up
           </p>
         </Container>
@@ -515,7 +511,7 @@ function CtaLink({ href, children }: { href: string; children: ReactNode }) {
 function TrustItem({ children }: { children: ReactNode }) {
   return (
     <li className="flex items-center gap-1.5">
-      <Check size={14} weight="bold" className="text-accent-500" aria-hidden />
+      <Check size={14} weight="bold" className="text-ink" aria-hidden />
       {children}
     </li>
   );
@@ -526,9 +522,9 @@ function CheckItem({ children }: { children: ReactNode }) {
     <li className="flex items-start gap-2.5 text-[15px] text-ink-muted">
       <span
         aria-hidden
-        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-1 ring-accent-500/60"
+        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-1 ring-line"
       >
-        <Check size={11} weight="bold" className="text-accent-500" />
+        <Check size={11} weight="bold" className="text-ink" />
       </span>
       <span>{children}</span>
     </li>
@@ -556,7 +552,7 @@ function MockRow({ label, value }: { label: string; value: string }) {
 
 function Feature({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <div className="rounded-glam border border-line bg-surface p-6 transition duration-[180ms] ease-glam hover:border-accent-500/60">
+    <div className="rounded-glam border border-line bg-surface p-6 transition duration-[180ms] ease-glam hover:border-ink">
       <span
         aria-hidden
         className="flex h-10 w-10 items-center justify-center rounded-glam-sm bg-accent-100 text-accent-700"
@@ -585,7 +581,7 @@ function MoneyCard({
   return (
     <div
       className={`rounded-glam-lg border bg-surface p-6 ${
-        highlight ? "border-accent-500 shadow-raised" : "border-line"
+        highlight ? "border-ink shadow-raised" : "border-line"
       }`}
     >
       <span
@@ -614,7 +610,7 @@ function MoneyCard({
 function StepItem({ n, title, children }: { n: string; title: string; children: ReactNode }) {
   return (
     <li>
-      <span aria-hidden data-numeric className="font-display text-5xl font-extrabold text-accent-500/35">
+      <span aria-hidden data-numeric className="font-display text-5xl font-extrabold text-ink/20">
         {n}
       </span>
       <h3 className="mt-2 text-[15px] font-semibold text-ink">{title}</h3>

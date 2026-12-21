@@ -18,7 +18,7 @@ import {
 const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
 
 const fieldClass =
-  "mt-1.5 min-h-12 w-full rounded-glam-input border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition duration-[180ms] ease-glam placeholder:text-ink-muted/70 focus:border-accent-500 focus:ring-4 focus:ring-accent-500/15";
+  "mt-1.5 min-h-12 w-full rounded-glam-input border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition duration-[180ms] ease-glam placeholder:text-ink-muted/70 focus:border-ink focus:ring-4 focus:ring-ink/20";
 
 interface Initial {
   role: EnquirerRole;
@@ -204,7 +204,7 @@ export function ContactForm({ initial, signedIn, web3FormsKey }: { initial: Init
       {suggestions.length > 0 ? (
         <div className="rounded-glam bg-sunken p-4">
           <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <Lightbulb size={16} weight="fill" className="text-accent-500" aria-hidden />
+            <Lightbulb size={16} weight="fill" className="text-ink" aria-hidden />
             These usually answer it
           </p>
           <ul className="mt-2 space-y-1.5">

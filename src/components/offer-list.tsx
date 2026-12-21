@@ -157,8 +157,8 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
                 // on its own row underneath, so neither is squeezed.
                 className={`rounded-glam border p-3 transition duration-[180ms] ease-glam sm:p-4 ${
                   isSelected
-                    ? "border-accent-500 bg-accent-100/30 ring-1 ring-accent-500"
-                    : "border-line bg-surface hover:border-accent-500/60"
+                    ? "border-ink bg-accent-100/30 ring-1 ring-ink"
+                    : "border-line bg-surface hover:border-ink"
                 }`}
               >
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
@@ -172,7 +172,7 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
                   aria-pressed={isSelected}
                   aria-label={`Book ${offer.providerName}, ${offer.serviceName}, ${formatCustomerDayTime(offer.startAt)}, ${formatMoney(offer.totalMinor)}`}
                   className={`flex flex-wrap items-baseline justify-between gap-x-3 rounded-glam-sm border-t border-line pt-2 text-left sm:block sm:shrink-0 sm:border sm:px-4 sm:py-2.5 sm:text-right ${
-                    isSelected ? "sm:border-accent-500" : "sm:border-line hover:sm:border-accent-500/60"
+                    isSelected ? "sm:border-ink" : "sm:border-line hover:sm:border-ink"
                   }`}
                 >
                   {/* The soonest this person can actually come, and the real

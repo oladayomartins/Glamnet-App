@@ -337,7 +337,7 @@ export function BlogEditor({ initial, siteOrigin }: { initial: EditablePost | nu
                 type="checkbox"
                 checked={post.noindex}
                 onChange={(event) => set("noindex", event.target.checked)}
-                className="h-4 w-4 accent-[var(--glam-gold)]"
+                className="h-4 w-4 accent-[var(--glam-ink)]"
               />
               Hide from search engines (noindex) — keeps the page live but out of Google and the sitemap
             </label>

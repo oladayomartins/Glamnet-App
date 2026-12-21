@@ -126,7 +126,7 @@ export async function DirectoryView({
               className={`rounded-glam border p-4 transition duration-[180ms] ease-glam ${
                 active
                   ? "border-cta bg-cta text-on-cta"
-                  : "border-line bg-surface text-ink hover:border-accent-500"
+                  : "border-line bg-surface text-ink hover:border-ink"
               }`}
             >
               <span aria-hidden className="text-2xl">{tile.emoji}</span>
@@ -164,7 +164,7 @@ export async function DirectoryView({
               className={`tap-44 inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-medium transition duration-[180ms] ease-glam ${
                 active
                   ? "border-cta bg-cta text-on-cta"
-                  : "border-line bg-surface text-ink-muted hover:border-accent-500 hover:text-ink"
+                  : "border-line bg-surface text-ink-muted hover:border-ink hover:text-ink"
               }`}
             >
               {option.label}
@@ -214,7 +214,7 @@ export async function DirectoryView({
               <li className="min-w-0">
                 <Link
                   href={`/pro/${vendor.slug}?via=directory`}
-                  className="group block overflow-hidden rounded-glam border border-line bg-surface shadow-card transition hover:border-accent-500"
+                  className="group block overflow-hidden rounded-glam border border-line bg-surface shadow-card transition hover:border-ink"
                 >
                   <div className="relative aspect-[4/3]">
                     <GlamImage

@@ -181,7 +181,7 @@ export function InstallGuide({ host }: { host: string }) {
           </div>
         </Card>
       ) : canPrompt ? (
-        <Card className="flex flex-wrap items-center gap-4 border-accent-500/40 p-4">
+        <Card className="flex flex-wrap items-center gap-4 border-line p-4">
           {/* eslint-disable-next-line @next/next/no-img-element -- the app's own icon */}
           <img src="/icon-192.png" alt="" width={56} height={56} className="h-14 w-14 rounded-[14px] shadow-card" />
           <div className="min-w-0 flex-1">

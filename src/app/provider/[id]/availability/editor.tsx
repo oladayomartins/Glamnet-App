@@ -159,7 +159,7 @@ export function AvailabilityEditor({
                     onChange={(event) =>
                       update(day, { working: event.target.checked })
                     }
-                    className="size-5 accent-[var(--glam-rose-700)]"
+                    className="size-5 accent-[var(--glam-ink)]"
                   />
                   <span className="text-[15px] font-medium text-ink">
                     {label}

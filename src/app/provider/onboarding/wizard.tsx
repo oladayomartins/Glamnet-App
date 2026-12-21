@@ -645,7 +645,7 @@ export function OnboardingWizard(props: {
                                       onChange={(event) =>
                                         editEntry(item.id, { isFeatured: event.target.checked })
                                       }
-                                      className="size-4 accent-[var(--glam-rose-700)]"
+                                      className="size-4 accent-[var(--glam-ink)]"
                                     />
                                     Show this first on my storefront
                                   </label>

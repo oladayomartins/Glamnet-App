@@ -60,10 +60,13 @@
   --glam-on-cta: #ffffff;
 
   /* --- Accent: champagne --------------------------------------------- */
-  --glam-champagne-100: oklch(0.965 0.03 88);
-  --glam-champagne-300: oklch(0.9 0.055 88);
+  /* Gold survives only as a mark (stars, the verified seal, rating bars):
+     that is -500. The tint and text steps are neutral, so a gold label,
+     price or chip reads as plain ink on a grey tint in both themes. */
+  --glam-champagne-100: #f3f3f3;
+  --glam-champagne-300: #d6d6d6;
   --glam-champagne-500: #d9b061;
-  --glam-champagne-700: oklch(0.48 0.07 70);
+  --glam-champagne-700: #000000;
 
   /* --- The metal -------------------------------------------------------
      Identical in both modes. It is the brand. */
@@ -181,11 +184,11 @@
   --glam-cta-hover: #e2e2e2;
   --glam-on-cta: #000000;
 
-  --glam-champagne-100: #2e2719;
-  --glam-champagne-300: #8a7340;
+  --glam-champagne-100: #1f1f1f;
+  --glam-champagne-300: #3a3a3a;
   --glam-champagne-500: #d9b061;
-  /* Gold as text on black: prices, accents. */
-  --glam-champagne-700: #d9b061;
+  /* Text and tint steps are neutral here too; only -500 stays gold. */
+  --glam-champagne-700: #ffffff;
 
   /* True black canvas. In dark mode elevation is carried by surface
      lightness first, shadow second — cards step up from the canvas in small
@@ -229,7 +232,7 @@
   --color-accent-500: var(--glam-champagne-500);
   --color-accent-700: var(--glam-champagne-700);
 
-  --color-metal-ink: var(--glam-metal-ink);
+  --color-metal-ink: var(--glam-on-cta);
   --color-cta: var(--glam-cta);
   --color-on-cta: var(--glam-on-cta);
 
@@ -428,9 +431,12 @@ body:has([data-booking-bar]) {
 }
 
 @layer utilities {
-  /* The brand's metal gradient. Fill only — never text, never a border. */
+  /* The old metal fill. The gold gradient is retired from fills: anything
+     still painted with it — chips, avatars, progress bars, icon discs, the
+     odd band — takes the solid primary fill instead (black on light, white
+     on dark), so no screen in either theme carries a stray slab of gold. */
   .bg-metal {
-    background: var(--glam-metal);
+    background: var(--glam-cta);
   }
 
   /*

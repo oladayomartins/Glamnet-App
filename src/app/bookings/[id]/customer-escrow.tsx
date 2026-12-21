@@ -35,7 +35,7 @@ export function CheckoutPin({
   }, [router]);
 
   return (
-    <Card className="border-accent-500 p-5 text-center">
+    <Card className="border-ink p-5 text-center">
       <p className="flex items-center justify-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-accent-700">
         <LockKey size={14} weight="fill" aria-hidden />
         Your checkout PIN
@@ -149,7 +149,7 @@ export function DisputeForm({
                 ? "Tell us what happened — for example, if you were there and the vendor wasn't"
                 : "Tell us what went wrong and what you raised with your vendor before leaving"
             }
-            className="w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-accent-500"
+            className="w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-ink"
           />
           {imageUploadsEnabled ? (
             <div className="space-y-2">

@@ -163,7 +163,7 @@ export function BookingMessages({
                   void send();
                 }
               }}
-              className="min-h-12 flex-1 rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-accent-500"
+              className="min-h-12 flex-1 rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-ink"
             />
             <button
               type="submit"

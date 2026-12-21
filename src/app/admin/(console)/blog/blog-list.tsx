@@ -29,7 +29,7 @@ const STATE_STYLE: Record<BlogRow["state"], string> = {
 };
 
 export function scoreTone(score: number): string {
-  return score >= 80 ? "text-normal" : score >= 55 ? "text-accent-700" : "text-warning";
+  return score >= 80 ? "text-normal" : score >= 55 ? "text-accent-500" : "text-warning";
 }
 
 export function BlogList({ posts }: { posts: BlogRow[] }) {

@@ -328,7 +328,7 @@ function VendorCancel({
           rows={2}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
-          className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-accent-500"
+          className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none focus:border-ink"
         />
       </label>
       <div className="flex flex-wrap gap-2">
@@ -478,7 +478,7 @@ function PinEntry({ bookingId, onDone }: { bookingId: string; onDone: () => void
           maxLength={4}
           value={pin}
           onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
-          className="mt-1 min-h-14 w-full rounded-glam-input border border-line bg-surface px-3 text-center font-mono text-3xl tracking-[0.5em] text-ink outline-none focus:border-accent-500"
+          className="mt-1 min-h-14 w-full rounded-glam-input border border-line bg-surface px-3 text-center font-mono text-3xl tracking-[0.5em] text-ink outline-none focus:border-ink"
         />
       </label>
       <Button type="submit" disabled={busy || pin.length !== 4} className="w-full">

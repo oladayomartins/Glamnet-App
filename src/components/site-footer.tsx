@@ -83,7 +83,7 @@ export function SiteFooter({
                   <li key={`${column.heading}-${link.href}`}>
                     <Link
                       href={link.href}
-                      className="text-sm text-on-obsidian transition duration-[180ms] hover:text-accent-500"
+                      className="text-sm text-on-obsidian transition duration-[180ms] hover:text-white"
                     >
                       {link.label}
                     </Link>
@@ -106,12 +106,12 @@ export function SiteFooter({
               { href: "/cookies", label: "Cookies" },
               { href: "/cancellations", label: "Cancellations & refunds" },
             ].map((link) => (
-              <Link key={link.href} href={link.href} className="text-on-obsidian transition hover:text-accent-500">
+              <Link key={link.href} href={link.href} className="text-on-obsidian transition hover:text-white">
                 {link.label}
               </Link>
             ))}
             {cookieSettings ? (
-              <CookieSettingsButton className="text-on-obsidian transition hover:text-accent-500" />
+              <CookieSettingsButton className="text-on-obsidian transition hover:text-white" />
             ) : null}
           </nav>
         </div>

@@ -71,7 +71,7 @@ export function ClientNoteEditor({
             autoFocus={note !== ""}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="e.g. Allergic to latex. Likes 14 mm lashes. Patch test done 3 Oct."
-            className="w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-accent-500"
+            className="w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-ink"
           />
           <div className="mt-2 flex flex-wrap gap-2">
             <Button onClick={save} disabled={busy || draft.trim() === note}>

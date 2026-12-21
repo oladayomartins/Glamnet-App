@@ -72,7 +72,7 @@ export function ReplyBox({ id, name, email, open }: { id: string; name: string; 
       </label>
       {open ? (
         <label className="flex items-center gap-2 text-sm text-ink">
-          <input type="checkbox" checked={resolve} onChange={(e) => setResolve(e.target.checked)} className="h-4 w-4 accent-[var(--glam-gold)]" />
+          <input type="checkbox" checked={resolve} onChange={(e) => setResolve(e.target.checked)} className="h-4 w-4 accent-[var(--glam-ink)]" />
           Mark resolved after sending
         </label>
       ) : null}

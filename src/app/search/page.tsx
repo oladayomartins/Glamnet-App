@@ -345,7 +345,7 @@ export default async function SearchPage({
 
 function categoryChipClass(on: boolean) {
   return `inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition duration-[180ms] ease-glam ${
-    on ? "border-accent-500 bg-accent-100/40 text-ink" : "border-line bg-surface text-ink-muted hover:border-accent-500/60 hover:text-ink"
+    on ? "border-ink bg-accent-100/40 text-ink" : "border-line bg-surface text-ink-muted hover:border-ink hover:text-ink"
   }`;
 }
 
@@ -369,7 +369,7 @@ function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {
         {vendors.map((vendor) => (
           <li
             key={vendor.providerId}
-            className="rounded-glam border border-line bg-surface p-3 transition duration-[180ms] ease-glam hover:border-accent-500/60 hover:shadow-card"
+            className="rounded-glam border border-line bg-surface p-3 transition duration-[180ms] ease-glam hover:border-ink hover:shadow-card"
           >
             <Link href={`/pro/${vendor.slug}?via=directory`} className="flex items-center gap-3">
               {vendor.avatarUrl ? (

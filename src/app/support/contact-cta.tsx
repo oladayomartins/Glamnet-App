@@ -4,7 +4,7 @@ import { ArrowRight, ChatCircleText } from "@phosphor-icons/react/dist/ssr";
 /** "Still need help?" — the way from an answer to a person. */
 export function ContactCta() {
   return (
-    <section className="flex flex-col items-start gap-4 rounded-glam-lg border border-accent-500/40 bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
+    <section className="flex flex-col items-start gap-4 rounded-glam-lg border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-100 text-accent-700">
           <ChatCircleText size={22} weight="light" aria-hidden />

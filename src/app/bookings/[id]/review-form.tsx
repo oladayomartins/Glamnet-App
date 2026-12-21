@@ -148,7 +148,7 @@ function TipPicker({
             aria-pressed={value === amount}
             onClick={() => onChange(amount)}
             className={`min-h-11 rounded-full border px-4 text-sm ${
-              value === amount ? "border-accent-500 bg-sunken font-semibold text-ink" : "border-line text-ink-muted"
+              value === amount ? "border-ink bg-sunken font-semibold text-ink" : "border-line text-ink-muted"
             }`}
           >
             {amount === 0 ? "No tip" : formatMoney(amount)}

@@ -33,7 +33,7 @@ export function PageLoader({ label = "Loading" }: { label?: string }) {
     <div
       role="status"
       aria-live="polite"
-      className="loader-in flex min-h-[50vh] flex-col items-center justify-center gap-4 py-16 text-accent-500"
+      className="loader-in flex min-h-[50vh] flex-col items-center justify-center gap-4 py-16 text-ink"
     >
       <Spinner size={44} />
       <p className="text-sm font-medium text-ink-muted">{label}…</p>
@@ -44,7 +44,7 @@ export function PageLoader({ label = "Loading" }: { label?: string }) {
 /** Something inside a page loading — a list, a calendar, a set of times. */
 export function InlineLoader({ label = "Loading" }: { label?: string }) {
   return (
-    <div role="status" aria-live="polite" className="loader-in flex items-center justify-center gap-3 py-8 text-accent-500">
+    <div role="status" aria-live="polite" className="loader-in flex items-center justify-center gap-3 py-8 text-ink">
       <Spinner size={24} />
       <span className="text-sm text-ink-muted">{label}…</span>
     </div>

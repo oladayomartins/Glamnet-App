@@ -159,11 +159,11 @@ export default async function BlogPostPage({ params }: { params: Params }) {
           ) : null}
 
           {takeaways.length > 0 ? (
-            <section id="key-takeaways" aria-labelledby="takeaways-heading" className="mt-8 rounded-glam-lg border border-accent-500/40 bg-sunken p-5">
+            <section id="key-takeaways" aria-labelledby="takeaways-heading" className="mt-8 rounded-glam-lg border border-line bg-sunken p-5">
               <h2 id="takeaways-heading" className="flex items-center gap-2 font-display text-lg font-semibold text-ink">
-                <Lightbulb size={18} weight="fill" className="text-accent-500" aria-hidden /> Key takeaways
+                <Lightbulb size={18} weight="fill" className="text-ink" aria-hidden /> Key takeaways
               </h2>
-              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] text-ink marker:text-accent-500">
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] text-ink marker:text-ink-muted">
                 {takeaways.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
@@ -209,7 +209,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
             </section>
           ) : null}
 
-          <aside className="mt-12 rounded-glam-lg border border-accent-500/40 bg-[radial-gradient(80%_120%_at_0%_0%,color-mix(in_oklab,var(--glam-gold)_18%,transparent),transparent_70%)] bg-surface p-6 sm:p-8">
+          <aside className="mt-12 rounded-glam-lg border border-line bg-sunken p-6 sm:p-8">
             <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">Book a verified specialist on GLAMNET</h2>
             <p className="mt-2 max-w-lg text-[15px] text-ink-muted">
               Compare vendors who specialise in Black and Asian hair and beauty, see real availability and the full price upfront, and pay only

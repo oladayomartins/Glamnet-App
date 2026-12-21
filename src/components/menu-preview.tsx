@@ -48,7 +48,7 @@ export function MenuPreview({
               {slug ? (
                 <Link
                   href={`/pro/${slug}?${new URLSearchParams({ via: "directory", book: service.id }).toString()}`}
-                  className={`${chip} hover:border-accent-500/60`}
+                  className={`${chip} hover:border-ink`}
                 >
                   {body}
                 </Link>
@@ -62,7 +62,7 @@ export function MenuPreview({
           <li>
             <Link
               href={`/pro/${slug}?via=directory#services`}
-              className={`${chip} font-semibold text-accent-700 hover:border-accent-500/60`}
+              className={`${chip} font-semibold text-accent-700 hover:border-ink`}
             >
               +{moreCount} more
             </Link>

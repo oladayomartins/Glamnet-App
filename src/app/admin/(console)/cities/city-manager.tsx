@@ -230,7 +230,7 @@ function CityForm({
             type="checkbox"
             checked={isActive}
             onChange={(e) => setIsActive(e.target.checked)}
-            className="h-4 w-4 accent-[var(--glam-gold)]"
+            className="h-4 w-4 accent-[var(--glam-ink)]"
           />
           Show on the home page
         </label>

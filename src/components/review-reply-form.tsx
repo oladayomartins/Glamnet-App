@@ -39,7 +39,7 @@ export function ReviewReplyForm({ bookingId, initialReply }: { bookingId: string
 
   if (reply && !editing) {
     return (
-      <div className="mt-3 rounded-glam-sm border-l-2 border-accent-500 bg-sunken p-3">
+      <div className="mt-3 rounded-glam-sm border-l-2 border-ink bg-sunken p-3">
         <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">Your reply</p>
         <p className="mt-1 whitespace-pre-line text-sm text-ink">{reply}</p>
         <button
@@ -79,7 +79,7 @@ export function ReviewReplyForm({ bookingId, initialReply }: { bookingId: string
           autoFocus
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Thank them, or answer a concern. Everyone visiting your storefront can read this."
-          className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-accent-500"
+          className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-ink"
         />
       </label>
       <div className="mt-2 flex flex-wrap gap-2">

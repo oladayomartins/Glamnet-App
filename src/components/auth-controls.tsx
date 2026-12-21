@@ -14,7 +14,7 @@ import { createSupabaseBrowserClient } from "@/lib/auth/supabase-browser";
 export const googleAuthEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "true";
 
 export const inputClass =
-  "mt-1 min-h-12 w-full rounded-glam-input border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition duration-[180ms] placeholder:text-ink-muted/70 focus:border-accent-500";
+  "mt-1 min-h-12 w-full rounded-glam-input border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition duration-[180ms] placeholder:text-ink-muted/70 focus:border-ink";
 
 /** Where Supabase should send the browser back to after an email link or OAuth. */
 export function callbackUrl(next: string): string {
@@ -46,7 +46,7 @@ export function GoogleButton({ next, label = "Continue with Google" }: { next: s
         type="button"
         onClick={start}
         disabled={busy}
-        className="flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-line bg-surface text-[15px] font-semibold text-ink transition duration-[180ms] ease-glam hover:border-accent-500 disabled:opacity-60"
+        className="flex min-h-12 w-full items-center justify-center gap-3 rounded-full border border-line bg-surface text-[15px] font-semibold text-ink transition duration-[180ms] ease-glam hover:border-ink disabled:opacity-60"
       >
         <GoogleMark />
         {busy ? "Opening Google…" : label}

@@ -128,7 +128,7 @@ export function InstallBanner() {
   return (
     <aside
       aria-label="Install the GLAMNET app"
-      className="rise-in fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-glam-lg border border-accent-500/40 bg-surface p-4 shadow-card sm:inset-x-auto sm:right-6"
+      className="rise-in fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-glam-lg border border-line bg-surface p-4 shadow-card sm:inset-x-auto sm:right-6"
     >
       <button
         type="button"
