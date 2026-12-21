@@ -373,23 +373,23 @@ export function EmptyState({
   tone?: "neutral" | "emergency";
 }) {
   return (
-    <div className="rounded-glam border border-dashed border-line bg-surface/60 px-6 py-10 text-center">
+    <div className="rounded-glam-lg bg-sunken px-6 py-12 text-center sm:py-14">
       <span
         aria-hidden
         className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${
           tone === "emergency"
             ? "bg-emergency-soft text-emergency-ink"
-            : "bg-sunken text-brand-700"
+            : "bg-surface text-ink"
         }`}
       >
         {icon}
       </span>
       {title ? (
-        <p className="mt-4 font-display text-lg font-semibold text-ink">
+        <p className="mt-5 font-display text-xl font-extrabold tracking-[-0.02em] text-ink sm:text-2xl">
           {title}
         </p>
       ) : null}
-      <p className="mx-auto mt-1.5 max-w-md text-[15px] text-ink-muted">
+      <p className="mx-auto mt-2 max-w-md text-[15px] text-ink-muted">
         {children}
       </p>
       {action ? <div className="mt-5">{action}</div> : null}
