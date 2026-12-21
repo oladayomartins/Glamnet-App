@@ -47,14 +47,14 @@ export default async function StorefrontStatsPage({
         </p>
       </div>
 
-      <nav className="flex flex-wrap gap-2" aria-label="Period">
+      <nav className="inline-flex max-w-full gap-1 rounded-full bg-sunken p-1" aria-label="Period">
         {(Object.keys(STAT_PERIODS) as (keyof typeof STAT_PERIODS)[]).map((key) => (
           <Link
             key={key}
             href={`/provider/${id}/stats?period=${key}`}
             aria-current={period === key ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition duration-[180ms] ${
-              period === key ? "bg-cta text-on-cta" : "bg-sunken text-ink hover:bg-line"
+            className={`inline-flex min-h-10 items-center whitespace-nowrap rounded-full px-3 text-sm font-semibold transition duration-[180ms] ease-glam sm:px-4 ${
+              period === key ? "bg-cta text-on-cta" : "text-ink-muted hover:text-ink"
             }`}
           >
             Last {STAT_PERIODS[key]} days
@@ -72,7 +72,9 @@ export default async function StorefrontStatsPage({
         </EmptyState>
       ) : (
         <>
-          <div className="grid gap-3 md:grid-cols-3">
+          <SourceCard title="All together" hint={`Last ${STAT_PERIODS[period]} days`} totals={stats.total} hero />
+
+          <div className="grid gap-3 md:grid-cols-2">
             <SourceCard
               title="Your own link"
               hint="Bio, WhatsApp, anywhere you shared it"
@@ -85,7 +87,6 @@ export default async function StorefrontStatsPage({
               totals={stats.directory}
               swatch="bg-ink-muted"
             />
-            <SourceCard title="All together" hint={`Last ${STAT_PERIODS[period]} days`} totals={stats.total} hero />
           </div>
 
           <section>
@@ -100,7 +101,7 @@ export default async function StorefrontStatsPage({
                 </span>
               </div>
               <ol
-                className="flex h-48 items-end gap-[3px]"
+                className="flex h-56 items-end gap-[3px] sm:gap-1"
                 aria-label={`Storefront views per day over the last ${STAT_PERIODS[period]} days`}
               >
                 {stats.days.map((day) => {
@@ -112,13 +113,13 @@ export default async function StorefrontStatsPage({
                       {/* Stacked, with a 1px gap between the two sources. */}
                       <span
                         aria-hidden
-                        className="block w-full rounded-t-[2px] bg-ink-muted"
+                        className="block w-full rounded-t-[4px] bg-ink-muted"
                         style={{ height: `${(day.directory / peak) * 100}%` }}
                       />
                       {day.link && day.directory ? <span aria-hidden className="block h-px w-full" /> : null}
                       <span
                         aria-hidden
-                        className={`block w-full bg-ink ${day.directory ? "" : "rounded-t-[2px]"}`}
+                        className={`block w-full bg-ink ${day.directory ? "" : "rounded-t-[4px]"}`}
                         style={{ height: `${(day.link / peak) * 100}%` }}
                       />
                     </li>
@@ -163,24 +164,24 @@ function SourceCard({
         {title}
       </p>
       <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>
-      <dl className="mt-5 grid grid-cols-2 gap-x-3 gap-y-4" data-numeric>
+      <dl className={`mt-5 grid grid-cols-2 gap-x-3 gap-y-4 ${hero ? "sm:mt-6 sm:grid-cols-4" : ""}`} data-numeric>
         <div>
           <dt className="text-xs text-ink-muted">Views</dt>
-          <dd className="font-display text-4xl font-extrabold leading-none tracking-[-0.04em] text-ink">{totals.views}</dd>
+          <dd className={`font-display text-4xl font-extrabold leading-none tracking-[-0.04em] text-ink ${hero ? "sm:text-6xl" : ""}`}>{totals.views}</dd>
         </div>
         <div>
           <dt className="text-xs text-ink-muted">Bookings</dt>
-          <dd className="font-display text-4xl font-extrabold leading-none tracking-[-0.04em] text-ink">{totals.bookings}</dd>
+          <dd className={`font-display text-4xl font-extrabold leading-none tracking-[-0.04em] text-ink ${hero ? "sm:text-6xl" : ""}`}>{totals.bookings}</dd>
         </div>
         <div>
           <dt className="text-xs text-ink-muted">Booked</dt>
-          <dd className="text-sm font-semibold text-ink">
+          <dd className={hero ? "font-display text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl" : "text-sm font-semibold text-ink"}>
             {totals.conversionPct === null ? "—" : `${totals.conversionPct}% of views`}
           </dd>
         </div>
         <div>
           <dt className="text-xs text-ink-muted">Earned</dt>
-          <dd className="text-sm font-semibold text-ink">{formatMoney(totals.earnedMinor)}</dd>
+          <dd className={hero ? "font-display text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl" : "text-sm font-semibold text-ink"}>{formatMoney(totals.earnedMinor)}</dd>
         </div>
       </dl>
     </div>
