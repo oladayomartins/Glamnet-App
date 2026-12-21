@@ -18,8 +18,8 @@ export const dynamic = "force-dynamic";
  * The 2-minute sign-up wizard (Directory §C, Flow 3):
  * profile → storefront link & socials → workspace → menu → lookbook →
  * documents → payouts → go live. Only the bookable basics are needed to go
- * live (listed as "Not verified"); the rest counts towards the setup
- * percentage and the verified badge — see lib/domain/vendor-setup.ts.
+ * live (listed as "New to GLAMNET"); the rest counts towards the setup
+ * percentage, Portfolio checked and the optional Verified badge — see lib/domain/vendor-setup.ts.
  *
  * Also the vendor's place to edit their storefront later, so it opens for
  * approved vendors too, not only applicants.

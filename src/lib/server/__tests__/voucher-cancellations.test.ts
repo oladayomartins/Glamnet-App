@@ -85,7 +85,7 @@ function booking(overrides: Record<string, unknown> = {}) {
     firstDiscoveryBooking: false,
     feeConfigId: null,
     customer: { name: "Jade Doe", email: "jade@example.test", stripeCustomerId: "cus_1" },
-    provider: { name: "Amara", email: "amara@example.test", stripeAccountId: "acct_v", payoutsEnabled: true, isVerified: true },
+    provider: { name: "Amara", email: "amara@example.test", stripeAccountId: "acct_v", payoutsEnabled: true, approvalStatus: "APPROVED" },
     ...overrides,
   };
 }

@@ -47,7 +47,7 @@ export const ADMIN_CANCELLABLE = ["REQUESTED", "BROADCAST", ...PROVIDER_CANCELLA
 
 type FullBooking = Booking & {
   customer: { name: string; email: string; stripeCustomerId: string };
-  provider: { name: string; email: string; stripeAccountId: string; payoutsEnabled: boolean; isVerified: boolean } | null;
+  provider: { name: string; email: string; stripeAccountId: string; payoutsEnabled: boolean; approvalStatus: string } | null;
   /** What a gift voucher paid towards it; the card is held for the rest. */
   voucherMinor: number;
 };
@@ -57,7 +57,7 @@ async function load(bookingId: string): Promise<FullBooking> {
     where: { id: bookingId },
     include: {
       customer: { select: { name: true, email: true, stripeCustomerId: true } },
-      provider: { select: { name: true, email: true, stripeAccountId: true, payoutsEnabled: true, isVerified: true } },
+      provider: { select: { name: true, email: true, stripeAccountId: true, payoutsEnabled: true, approvalStatus: true } },
     },
   });
   if (!booking) throw new BookingError("Booking not found.", "NOT_FOUND", 404);
@@ -510,7 +510,7 @@ async function tellEveryone(
       heading: "Booking cancelled",
       lead:
         facts.payout > 0
-          ? `The client cancelled less than ${FREE_CANCELLATION_HOURS} hours before. Under the cancellation policy you'll receive ${formatMoney(facts.payout)}${facts.fee?.collected && facts.fee.payoutHeld ? " once you're verified and your bank is linked" : ""}. Please don't travel to it.`
+          ? `The client cancelled less than ${FREE_CANCELLATION_HOURS} hours before. Under the cancellation policy you'll receive ${formatMoney(facts.payout)}${facts.fee?.collected && facts.fee.payoutHeld ? " once your bank is linked" : ""}. Please don't travel to it.`
           : "This booking has been cancelled and your time is free again. Please don't travel to it.",
       facts: [["Appointment", when]],
       cta: "View booking",

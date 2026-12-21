@@ -9,8 +9,9 @@ export interface SetupBannerProps {
   providerId: string;
   percent: number;
   live: boolean;
-  readyForApproval: boolean;
-  /** Unfinished steps, basics first; approval excluded. */
+  /** Every required step is done: Portfolio checked. */
+  complete: boolean;
+  /** Unfinished required steps, basics first; the optional Verified items excluded. */
   missing: { key: string; label: string; step: string; requiredToList: boolean }[];
   /** Already formatted; null when nothing is held. */
   heldLabel: string | null;
@@ -42,15 +43,15 @@ export function SetupBanner(props: SetupBannerProps) {
       : `${name}=; path=/provider; max-age=0; samesite=lax`;
   };
 
-  const headline = props.readyForApproval
-    ? "All done — we're checking your details"
+  const headline = props.complete
+    ? "All done — you're Portfolio checked"
     : props.live
       ? `Your storefront is ${props.percent}% set up`
       : `You're ${props.percent}% of the way to going live`;
-  const status = props.readyForApproval
-    ? "Your verified badge and payouts follow our approval."
+  const status = props.complete
+    ? "Want to stand out more? Upload insurance or a certificate for the optional Verified badge."
     : props.live
-      ? `Live · Not verified · ${left} ${left === 1 ? "step" : "steps"} to your verified badge`
+      ? `Live · ${left} ${left === 1 ? "step" : "steps"} to Portfolio checked`
       : `Not live yet · ${left} ${left === 1 ? "step" : "steps"} left`;
 
   return (
@@ -102,7 +103,7 @@ export function SetupBanner(props: SetupBannerProps) {
               <LockKey size={16} weight="fill" className="mt-0.5 shrink-0 text-accent-700" aria-hidden />
               <span>
                 <strong data-numeric>{props.heldLabel}</strong> earned and kept safe for you. It&rsquo;s paid to your bank
-                automatically once you&rsquo;re verified.
+                automatically as soon as your bank is linked.
               </span>
             </p>
           ) : null}
@@ -111,7 +112,7 @@ export function SetupBanner(props: SetupBannerProps) {
             <>
               <p className="text-sm text-ink-muted">
                 {props.live
-                  ? "Finish these and we'll check you for your verified badge — clients book verified vendors with more confidence, and that's when your payouts start."
+                  ? "Finish these to earn your Portfolio checked badge — 4 photos of your own work, your Instagram or TikTok, and your bank linked. Clients book with more confidence when they can see your work."
                   : "Finish these and you're listed straight away, so clients can find and book you."}
               </p>
               <ul className="flex flex-wrap gap-2">

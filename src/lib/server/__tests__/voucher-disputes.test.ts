@@ -70,7 +70,7 @@ function booking(overrides: Record<string, unknown> = {}) {
     escrowReleasedAt: null,
     noShowAt: null,
     customer: { name: "Jade Doe", email: "jade@example.test" },
-    provider: { id: "p1", name: "Amara", email: "amara@example.test", stripeAccountId: "acct_v", payoutsEnabled: true, isVerified: true },
+    provider: { id: "p1", name: "Amara", email: "amara@example.test", stripeAccountId: "acct_v", payoutsEnabled: true, approvalStatus: "APPROVED" },
     ...overrides,
   };
 }

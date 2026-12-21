@@ -63,7 +63,7 @@ export async function resolveDispute(actorEmail: string, bookingId: string, raw:
     where: { id: bookingId },
     include: {
       customer: { select: { name: true, email: true } },
-      provider: { select: { id: true, name: true, email: true, stripeAccountId: true, payoutsEnabled: true, isVerified: true } },
+      provider: { select: { id: true, name: true, email: true, stripeAccountId: true, payoutsEnabled: true, approvalStatus: true } },
     },
   });
   if (!booking) throw new AdminError("Booking not found.", 404, "NOT_FOUND");

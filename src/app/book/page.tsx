@@ -4,6 +4,7 @@ import { getPricingContext } from "@/lib/server/emergency-config";
 import { Card, SectionTitle } from "@/components/ui";
 import { describeSurcharge, formatMoney } from "@/lib/format";
 import { PostcodeStart } from "./postcode-start";
+import { MATCHABLE_VENDOR } from "@/lib/domain/vendor-setup";
 
 /**
  * Read live from the database on every request. Without this Next prerenders
@@ -23,10 +24,10 @@ export default async function BookPage() {
   const [hubs, { config, thresholdMinutes }] = await Promise.all([
     // Quick picks: only areas that already have live vendors.
     prisma.hub.findMany({
-      where: { providers: { some: { approvalStatus: "APPROVED", isAcceptingWork: true } } },
+      where: { providers: { some: { AND: [MATCHABLE_VENDOR], isAcceptingWork: true } } },
       orderBy: { name: "asc" },
       take: 12,
-      include: { _count: { select: { providers: { where: { approvalStatus: "APPROVED" } } } } },
+      include: { _count: { select: { providers: { where: { AND: [MATCHABLE_VENDOR] } } } } },
     }),
     getPricingContext(),
   ]);

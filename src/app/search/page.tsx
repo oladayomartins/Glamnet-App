@@ -38,7 +38,7 @@ export async function generateMetadata({
   return {
     title: q ? `${service} near you — compare prices & book` : "Find and book a beauty service",
     description: q
-      ? `Book ${q} with verified Black and Asian beauty vendors across the UK. Compare real start times and full prices, and pay only when you're happy.`
+      ? `Book ${q} with verified Black and Asian beauty vendors across the UK. Compare real start times and full prices, and pay only when the service is completed.`
       : "Search braids, silk press, wig installs, bridal makeup, gele, nails and massage. See who is genuinely free near you and the full price before you book.",
     alternates: { canonical: q ? `/search?q=${encodeURIComponent(q)}` : "/search" },
     ...(filtered ? { robots: { index: false, follow: true } } : {}),
@@ -231,7 +231,7 @@ export default async function SearchPage({
           {location ? ` in ${location}` : " near you"}
         </h1>
         <p className="mt-1 text-[15px] text-ink-muted" data-numeric>
-          {rows.length} verified {rows.length === 1 ? "vendor" : "vendors"}
+          {rows.length} checked {rows.length === 1 ? "vendor" : "vendors"}
           {q ? " offering this" : " taking bookings"}
           {rows.length > 1 ? ` · sorted by ${sortLabel}` : ""}
           {sponsoredIds.size > 0 ? " · Sponsored vendors pay to be shown at the top" : ""}
@@ -291,7 +291,7 @@ export default async function SearchPage({
       <div className="pt-5">
         {rows.length === 0 && unverified.length > 0 ? (
           <p className="text-[15px] text-ink-muted">
-            No verified vendor matches{q ? ` “${q}”` : ""}
+            No Verified or Portfolio checked vendor matches{q ? ` “${q}”` : ""}
             {location ? ` in ${location}` : ""} with these filters yet — but these vendors do this work.
           </p>
         ) : rows.length === 0 ? (
@@ -352,8 +352,9 @@ function categoryChipClass(on: boolean) {
 }
 
 /**
- * Vendors who match but aren't verified yet. They're kept out of the main
- * results, which feed the verified-only broadcast, and booked directly on
+ * Vendors who match but are still New (not yet Portfolio checked or
+ * Verified). They're kept out of the main results, which feed the
+ * broadcast, and booked directly on
  * their own storefront instead — said plainly, with their badge.
  */
 function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {
@@ -389,7 +390,7 @@ function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 font-semibold text-ink">
                   <span className="truncate">{vendor.name}</span>
-                  <VerifiedBadge verified={false} />
+                  <VerifiedBadge verified={false} portfolioChecked={vendor.portfolioChecked} />
                 </span>
                 <span className="block truncate text-sm text-ink">{vendor.serviceName}</span>
                 <span className="block truncate text-xs text-ink-muted">

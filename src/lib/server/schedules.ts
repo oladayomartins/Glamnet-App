@@ -2,6 +2,7 @@ import { prisma } from "./prisma";
 import type { ProviderSchedule } from "@/lib/domain/availability";
 import type { MatchCandidate } from "@/lib/domain/matching";
 import { BROADCAST_RADIUS_KM, boundingBox, distanceKm } from "@/lib/domain/postcode";
+import { MATCHABLE_VENDOR } from "@/lib/domain/vendor-setup";
 
 /**
  * Statuses that hold a vendor's calendar. A booking blocks time from the
@@ -57,7 +58,8 @@ export async function loadCandidates(
     // whatever route the request arrived by.
     where: {
       isAcceptingWork: true,
-      approvalStatus: "APPROVED",
+      // Verified, or listed and Portfolio checked.
+      AND: [MATCHABLE_VENDOR],
       ...(box
         ? {
             OR: [

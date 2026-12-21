@@ -10,7 +10,7 @@ const base = {
   lastSentAt: null,
   sentCount: 0,
   verified: false,
-  readyForApproval: false,
+  complete: false,
   now,
 };
 
@@ -35,6 +35,6 @@ describe("setupReminderDue", () => {
 
   it("never reminds a vendor with nothing left to do", () => {
     expect(setupReminderDue({ ...base, verified: true })).toBe(false);
-    expect(setupReminderDue({ ...base, readyForApproval: true })).toBe(false);
+    expect(setupReminderDue({ ...base, complete: true })).toBe(false);
   });
 });

@@ -3,8 +3,8 @@
  *
  * The first reminder goes two days after they started (or went live), so a
  * vendor mid-way through the wizard isn't interrupted; then one a week. They
- * stop after MAX_REMINDERS, once every step a vendor can do is done (the rest
- * is waiting on us), or once they're verified.
+ * stop after MAX_REMINDERS, once every required step is done (they are
+ * Portfolio checked and fully set up), or once they're verified.
  */
 
 export const FIRST_REMINDER_AFTER_DAYS = 2;
@@ -19,11 +19,11 @@ export function setupReminderDue(input: {
   lastSentAt: Date | null;
   sentCount: number;
   verified: boolean;
-  /** Every step but approval is done: nothing left for the vendor to do. */
-  readyForApproval: boolean;
+  /** Every required step is done: nothing left for the vendor to do. */
+  complete: boolean;
   now: Date;
 }): boolean {
-  if (input.verified || input.readyForApproval) return false;
+  if (input.verified || input.complete) return false;
   if (input.sentCount >= MAX_REMINDERS) return false;
   if (input.lastSentAt === null) {
     return input.now.getTime() - input.startedAt.getTime() >= FIRST_REMINDER_AFTER_DAYS * DAY_MS;

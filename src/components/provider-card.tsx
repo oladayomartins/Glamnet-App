@@ -25,6 +25,8 @@ export interface ProviderCardData {
   /** Flat travel fee for this sector, in pence. */
   travelFeeMinor: number;
   vetted: boolean;
+  /** Trust tier 1, shown when the vendor isn't Verified. */
+  portfolioChecked?: boolean;
   /** Media-library photo. Empty until the vendor has uploaded one. */
   imageUrl: string;
   /**
@@ -85,7 +87,7 @@ export function ProviderCard({ provider }: { provider: ProviderCardData }) {
         <div className="flex items-start justify-between gap-2">
           <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-bold text-ink">
             <span className="truncate">{provider.name}</span>
-            <VerifiedBadge verified={provider.vetted} size={14} />
+            <VerifiedBadge verified={provider.vetted} portfolioChecked={provider.portfolioChecked} size={14} />
           </h3>
           {/* Same rule as the storefront: no rating until someone has given
               one. "5.0 (0)" reads as a default dressed up as an achievement,

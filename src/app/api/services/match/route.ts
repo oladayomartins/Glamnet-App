@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/server/prisma";
 import { errorResponse } from "@/lib/api/respond";
 import { matchServices } from "@/lib/domain/service-search";
+import { MATCHABLE_VENDOR } from "@/lib/domain/vendor-setup";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
         isActive: true,
         kind: "SERVICE",
         providers: {
-          some: { provider: { approvalStatus: "APPROVED", isAcceptingWork: true } },
+          some: { provider: { AND: [MATCHABLE_VENDOR], isAcceptingWork: true } },
         },
       },
       orderBy: [{ category: "asc" }, { name: "asc" }],

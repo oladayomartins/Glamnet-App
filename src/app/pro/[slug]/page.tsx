@@ -58,7 +58,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const title = `${store.name} — ${workspaceLabel(store.workspaceType)} in ${store.hub.city}`;
   const fallback = `Book ${store.name} in ${store.sector}, ${store.hub.city} on ${SITE_NAME}${
     services.length > 0 ? ` — ${services.join(", ")}` : ""
-  }. See prices, photos, reviews and real availability, and pay only when you're happy.`;
+  }. See prices, photos, reviews and real availability, and pay only when the service is completed.`;
   const description = (store.bio ? `${store.bio.replace(/\s+/g, " ").trim()}` : fallback).slice(0, 300);
   return {
     title,
@@ -277,7 +277,7 @@ export default async function StorefrontPage({
           ) : null}
           <h1 className="flex items-center gap-2 font-display text-3xl font-bold tracking-[-0.02em] text-ink">
             {store.name}
-            <VerifiedBadge verified={store.isVerified} size={24} />
+            <VerifiedBadge verified={store.isVerified} portfolioChecked={store.portfolioCheckedAt !== null} size={24} />
           </h1>
         </div>
         <p className="mt-2 flex items-center gap-1 text-sm text-ink-muted">
@@ -285,10 +285,10 @@ export default async function StorefrontPage({
           {workspaceLabel(store.workspaceType)} · {store.sector}, {store.hub.city}
           {store.workspaceType !== "MOBILE" && store.travelsToClients ? " · Also travels to you" : ""}
         </p>
-        {store.isVerified ? null : (
+        {store.isVerified || store.portfolioCheckedAt !== null ? null : (
           <p className="mt-2 max-w-xl text-xs text-ink-muted">
-            Not verified yet: {store.name} is new to GLAMNET and still finishing our checks. Your card is only held,
-            and paid when you give them your PIN at the end.
+            {store.name} is new to GLAMNET and still building their profile. Every vendor runs their own
+            independent business; your card is only held, and paid when you give them your PIN once the service is completed.
           </p>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -555,7 +555,11 @@ export default async function StorefrontPage({
                   this vendor's own record. Nothing that needs a field they
                   have not filled in. */}
               <TrustPoint>
-                {store.isVerified ? "Verified: identity and insurance checked by GLAMNET" : "Not verified yet — still finishing GLAMNET's checks"}
+                {store.isVerified
+                  ? "Verified badge: insurance, licence or certificate checked by GLAMNET"
+                  : store.portfolioCheckedAt !== null
+                    ? "Portfolio checked: real photos of their own work, a linked social account, and ID and bank checked by Stripe"
+                    : "New to GLAMNET: see their photos and reviews, and pay only once the service is completed"}
               </TrustPoint>
               <TrustPoint>
                 {store.workspaceType === "MOBILE"
