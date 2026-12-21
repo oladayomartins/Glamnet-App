@@ -162,7 +162,7 @@ export function ImageUpload({
             // eslint-disable-next-line @next/next/no-img-element -- a just-uploaded preview
             <img src={`${value.url}?tr=w-192,h-192,fo-face`} alt="" className="pop-in h-full w-full object-cover" />
           ) : (
-            <UploadSimple size={22} className="text-ink-muted transition group-hover:text-accent-700" aria-hidden />
+            <UploadSimple size={22} className="text-ink-muted transition group-hover:text-ink" aria-hidden />
           )}
           {busy ? (
             <span className="absolute inset-0 flex items-center justify-center bg-obsidian/60 font-mono text-xs font-bold text-on-obsidian">
@@ -205,7 +205,9 @@ export function ImageUpload({
           className={`group relative mt-1.5 aspect-[4/5] overflow-hidden rounded-glam-lg transition duration-[240ms] ease-glam ${
             value
               ? "ring-1 ring-line"
-              : `border-2 border-dashed ${dragging ? "border-ink bg-accent-100/40" : "border-line bg-surface hover:border-ink"}`
+              : dragging
+                ? "bg-line ring-2 ring-ink"
+                : "bg-sunken hover:bg-line"
           }`}
         >
           {value ? (
@@ -237,9 +239,9 @@ export function ImageUpload({
               type="button"
               onClick={() => inputRef.current?.click()}
               disabled={disabled || busy}
-              className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center text-sm font-medium text-ink-muted transition group-hover:text-accent-700"
+              className="flex h-full w-full flex-col items-center justify-center gap-3 p-4 text-center text-sm font-semibold text-ink-muted transition group-hover:text-ink"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-sunken">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-ink transition duration-[240ms] ease-glam group-hover:bg-cta group-hover:text-on-cta">
                 <ImageIcon size={20} aria-hidden />
               </span>
               {dragging ? "Drop to upload" : "Choose or drop a photo"}
@@ -249,7 +251,7 @@ export function ImageUpload({
             <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-obsidian/70 text-on-obsidian">
               <span className="font-mono text-sm font-bold">{progress}%</span>
               <span className="h-1 w-24 overflow-hidden rounded-full bg-white/20">
-                <span className="block h-full bg-metal transition-[width] duration-200" style={{ width: `${progress}%` }} />
+                <span className="block h-full bg-white transition-[width] duration-200" style={{ width: `${progress}%` }} />
               </span>
             </span>
           ) : null}
@@ -296,8 +298,8 @@ export function ImageUpload({
           disabled={disabled || busy}
           className={`tap-44 mt-1.5 flex w-full items-center justify-center gap-2 rounded-glam border border-dashed px-4 py-5 text-sm font-medium transition duration-[180ms] ease-glam disabled:opacity-50 ${
             dragging
-              ? "border-ink bg-accent-100/40 text-accent-700"
-              : "border-line bg-surface text-ink-muted hover:border-ink hover:text-accent-700"
+              ? "border-ink bg-sunken text-ink"
+              : "border-line bg-surface text-ink-muted hover:border-ink hover:text-ink"
           }`}
         >
           {busy ? (

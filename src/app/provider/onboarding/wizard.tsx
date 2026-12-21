@@ -958,7 +958,7 @@ export function OnboardingWizard(props: {
 
             {step.key === "lookbook" ? (
               props.uploadsEnabled ? (
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
                   {looks.map((look, at) => (
                     <div key={at} className="rise-in space-y-2" style={{ animationDelay: `${at * 60}ms` }}>
                       <ImageUpload
@@ -1394,7 +1394,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (che
 
 function Notice({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <p className="flex max-w-lg items-center gap-3 rounded-glam border border-dashed border-line bg-surface p-4 text-sm text-ink-muted">
+    <p className="flex max-w-lg items-center gap-3 rounded-glam-lg bg-sunken p-5 text-sm text-ink-muted">
       <span className="text-ink">{icon}</span>
       {children}
     </p>
