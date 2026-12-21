@@ -11,13 +11,25 @@ import { forVendor, withoutPin } from "@/lib/api/redact";
 
 /**
  * Steps that move money or carry evidence, and so have their own endpoints:
+ * REQUESTED, BROADCAST and ACCEPTED belong to checkout and acceptance,
  * COMPLETED needs the three completion photos (/checkout-release),
  * PAYMENT_RELEASED needs the customer's PIN (/release), REVIEWED is the
  * customer's rating (/review), DISPUTED is the customer's (/dispute), and
  * NO_SHOW is the vendor's (/no-show). CANCELLED is accepted here but goes
  * through the cancellation service, which records who cancelled.
  */
-const DEDICATED_STEPS = new Set(["COMPLETED", "PAYMENT_RELEASED", "REVIEWED", "DISPUTED", "NO_SHOW"]);
+const DEDICATED_STEPS = new Set([
+  // Set by checkout, the paid broadcast and a vendor's acceptance: never by
+  // hand, or a booking could reach a vendor with no card behind it.
+  "REQUESTED",
+  "BROADCAST",
+  "ACCEPTED",
+  "COMPLETED",
+  "PAYMENT_RELEASED",
+  "REVIEWED",
+  "DISPUTED",
+  "NO_SHOW",
+]);
 
 /** POST /api/bookings/:id/status — advance the operational lifecycle. */
 export async function POST(

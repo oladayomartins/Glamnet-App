@@ -1,14 +1,9 @@
 import type { Booking } from "@prisma/client";
 import { prisma } from "./prisma";
 import { paymentGateway, PaymentError } from "./payments";
-import { BookingError, servedCustomer, settlementFields } from "./booking-service";
-import { loadCandidates } from "./schedules";
-import { deliverBookingNotice, deliverBroadcastEmails, formatAppointment } from "./notifications";
-import { selectBroadcastTargets } from "@/lib/domain/matching";
+import { BookingError } from "./booking-service";
+import { deliverBookingConfirmedEmail, deliverBookingNotice, formatAppointment } from "./notifications";
 import { addMinutes } from "@/lib/domain/availability";
-import { BROADCAST_ACCEPTANCE_WINDOW_MINUTES } from "@/lib/domain/constants";
-import { decideCommission, type BookingSource } from "@/lib/domain/settlement";
-import { ratesForBooking } from "./fee-config";
 import {
   chargeMinorOf,
   HOLD_LEAD_DAYS,
@@ -23,19 +18,19 @@ import { reverseVoucherClaim, voucherAppliedToBooking } from "./gift-vouchers";
 /**
  * Taking the customer's card, for every kind of booking.
  *
- * One path for the storefront checkout and the broadcast (/book, /search)
- * checkout alike:
+ * Every booking is made with one vendor the customer chose, from that
+ * vendor's storefront checkout:
  *
  *   start   → a hold now (PaymentIntent, manual capture), or — for a booking
  *             more than five days off — a saved card (SetupIntent), because
  *             Stripe drops an uncaptured hold after about seven days.
- *   secure  → once Stripe says the hold (or saved card) is in place: a
- *             storefront booking confirms, a broadcast booking goes out to
- *             vendors. Nothing is broadcast before the card is secured.
+ *   secure  → once Stripe says the hold (or saved card) is in place, the
+ *             booking confirms with its vendor.
  *   daily   → saved cards due a hold get one off-session; a card that fails
  *             asks the customer for another; a booking still unpaid a day
- *             before is cancelled; abandoned checkouts and unanswered
- *             broadcasts let go of their holds.
+ *             before is cancelled.
+ *   hourly  → requests left over from the retired request-to-many flow are
+ *             ended and their holds let go (also as soon as one is viewed).
  *
  * "Secured" is always confirmed with Stripe — by the browser calling back,
  * or by a webhook if the browser never does — never taken on a page's word.
@@ -83,6 +78,14 @@ export async function startPayment(
   });
   if (!booking) throw new BookingError("Booking not found.", "NOT_FOUND", 404);
   if ((SECURED as readonly string[]).includes(booking.paymentStatus)) return { kind: "secured" };
+  // A request from the retired request-to-many flow has no vendor to book.
+  if (booking.status === "REQUESTED" || booking.status === "BROADCAST") {
+    throw new BookingError(
+      "Bookings are now made with one vendor you choose. Please search and book your vendor directly.",
+      "INVALID_TRANSITION",
+      409,
+    );
+  }
 
   // What a gift voucher has already covered. It lives in VoucherRedemption
   // rather than on the booking, so it is read once here and carried into
@@ -218,12 +221,10 @@ export async function confirmPayment(bookingId: string, customerId: string, now 
     throw new BookingError("Booking not found.", "NOT_FOUND", 404);
   }
   if ((SECURED as readonly string[]).includes(booking.paymentStatus)) {
-    // Secured, but the send to vendors failed after the payment committed
-    // (dispatch runs outside that transaction). Without this retry the
-    // request sat at REQUESTED with a live hold and was never sent anywhere.
-    // dispatchBroadcast claims the booking first, so a repeat is harmless.
+    // Secured on a leftover request-to-many booking: it has no vendor, so it
+    // ends and the hold is let go rather than sitting on the customer's card.
     if (booking.status === "REQUESTED") {
-      await dispatchBroadcast(bookingId, now);
+      await endLegacyRequest(booking);
       return (await prisma.booking.findUnique({ where: { id: bookingId } })) ?? booking;
     }
     return booking;
@@ -279,9 +280,9 @@ export async function retryPayment(
 }
 
 /**
- * Record that the card is in place, and move the booking on: a storefront
- * booking confirms; a broadcast booking goes out to vendors; a booking that
- * was waiting for a replacement card simply carries on.
+ * Record that the card is in place, and move the booking on: a new booking
+ * confirms with its vendor; a booking that was waiting for a replacement card
+ * simply carries on.
  *
  * Guarded on the payment status, so a webhook and the browser arriving at the
  * same moment secure it once.
@@ -311,10 +312,11 @@ export async function securePayment(
       },
     });
     const booking = await tx.booking.findUniqueOrThrow({ where: { id: bookingId } });
-    if (claimed.count === 0) return { booking, broadcast: false };
+    if (claimed.count === 0) return { booking, legacyRequest: false, confirmed: false };
 
-    // A storefront booking holds the vendor's slot at ACCEPTED until its card
-    // is in place, and confirms here.
+    // A booking holds the vendor's slot at ACCEPTED until its card is in
+    // place, and confirms here. (An old request-to-many booking a vendor
+    // already accepted is past that point and is left as it is.)
     if (booking.status === "ACCEPTED" && booking.source !== "BROADCAST") {
       await tx.booking.update({ where: { id: bookingId }, data: { status: "CONFIRMED" } });
       await tx.bookingStatusEvent.create({
@@ -357,13 +359,21 @@ export async function securePayment(
           },
         ],
       });
-      return { booking: await tx.booking.findUniqueOrThrow({ where: { id: bookingId } }), broadcast: false };
+      return {
+        booking: await tx.booking.findUniqueOrThrow({ where: { id: bookingId } }),
+        legacyRequest: false,
+        confirmed: true,
+      };
     }
 
-    return { booking, broadcast: booking.status === "REQUESTED" };
+    return { booking, legacyRequest: booking.status === "REQUESTED", confirmed: false };
   });
 
-  if (result.broadcast) await dispatchBroadcast(bookingId, now);
+  if (result.legacyRequest) {
+    await endLegacyRequest(result.booking);
+    return (await prisma.booking.findUnique({ where: { id: bookingId } })) ?? result.booking;
+  }
+  if (result.confirmed) await emailStorefrontConfirmation(bookingId, update.paymentStatus);
   return result.booking;
 }
 
@@ -387,106 +397,76 @@ async function secureCoveredByVoucher(
 }
 
 /**
- * Send a paid-for request to the top eligible vendors. The vendor list is
- * worked out again now: calendars move between checkout and payment. If
- * nobody can come any more, the hold is let go and the customer told.
+ * The marketplace booking's receipt, for both sides: the customer is told
+ * how their money is held and released, the vendor that they have a new,
+ * paid-for booking. Push alone missed anyone without notifications on.
+ * Never throws: the booking is confirmed either way.
  */
-export async function dispatchBroadcast(bookingId: string, now = new Date()) {
-  const booking = await prisma.booking.findUnique({
-    where: { id: bookingId },
-    include: { items: true, hub: true },
-  });
-  if (!booking || booking.status !== "REQUESTED") return;
-
-  const candidates = await loadCandidates(booking.hub, booking.appointmentStartAt, booking.reservedUntilAt);
-  const eligible = selectBroadcastTargets(candidates, {
-    sector: booking.hub.sector,
-    requiredServiceIds: booking.items.filter((item) => item.kind === "SERVICE").map((item) => item.serviceId),
-    appointmentStartAt: booking.appointmentStartAt,
-    serviceDurationMinutes: booking.serviceDurationMinutes,
-  }).map((match) => match.providerId);
-
-  if (eligible.length === 0) {
-    await endUnpaidBooking(booking, "EXPIRED", "Nobody was free by the time the card was in place.", {
-      title: "Nobody's free for that time now",
-      body: "The slot went while you were paying. Your card hold has been released — please pick another time.",
-    });
-    return;
-  }
-
-  // Dual commission: each invited vendor is quoted what *they* would earn,
-  // under the rates the booking was made with.
-  const served = await servedCustomer(booking.customerId, eligible);
-  const rates = await ratesForBooking(booking.feeConfigId);
-  const price = {
-    totalMinor: booking.totalInvoicePriceMinor,
-    subtotalMinor: booking.subtotalMinor,
-    emergencySurchargeMinor: booking.emergencySurchargeMinor,
-    otherSurchargesMinor: booking.otherSurchargesMinor,
-    trustFeeMinor: booking.trustFeeMinor,
-  };
-  const expiresAt = addMinutes(now, BROADCAST_ACCEPTANCE_WINDOW_MINUTES);
-  const isEmergency = booking.bookingType === "EMERGENCY";
-  const thresholdHours = Math.round(booking.thresholdMinutesUsed / 60);
-
-  const sent = await prisma.$transaction(async (tx) => {
-    const claimed = await tx.booking.updateMany({
-      where: { id: bookingId, status: "REQUESTED" },
-      data: { status: "BROADCAST" },
-    });
-    if (claimed.count === 0) return false;
-    await tx.bookingBroadcast.createMany({
-      data: eligible.map((providerId) => {
-        const quoted = settlementFields(
-          price,
-          decideCommission({ source: "BROADCAST" as BookingSource, hasPriorBooking: served.has(providerId) }, rates),
-        );
-        return {
-          bookingId,
-          providerId,
-          expiresAt,
-          earningsMinor: quoted.providerEarningsMinor,
-          emergencyEarningsMinor: quoted.providerEmergencyEarningsMinor,
-        };
-      }),
-    });
-    await tx.bookingStatusEvent.create({
-      data: {
-        bookingId,
-        fromStatus: "REQUESTED",
-        toStatus: "BROADCAST",
-        actor: "SYSTEM",
-        note: `Card in place; broadcast to ${eligible.length} provider(s).`,
+async function emailStorefrontConfirmation(bookingId: string, paymentStatus: "AUTHORISED" | "CARD_SAVED") {
+  try {
+    const booking = await prisma.booking.findUniqueOrThrow({
+      where: { id: bookingId },
+      include: {
+        items: { select: { name: true } },
+        customer: { select: { name: true, email: true } },
+        provider: { select: { name: true, email: true } },
       },
     });
-    // Spec §11: the EMERGENCY tag must appear consistently in every channel.
-    await tx.notification.createMany({
-      data: eligible.map((providerId) => ({
+    const vendorName = booking.provider?.name ?? "Your vendor";
+    const serviceNames = booking.items.map((item) => item.name);
+    const paymentNote =
+      paymentStatus === "CARD_SAVED"
+        ? "Your card is saved, not charged. We'll place a hold on it a few days before your appointment."
+        : booking.holdMethod === "klarna"
+          ? "Klarna has approved your payment, and GLAMNET holds it for you."
+          : undefined;
+    await Promise.all([
+      deliverBookingConfirmedEmail({
         bookingId,
-        providerId,
-        audience: "PROVIDER",
-        channel: "PUSH",
-        bookingType: booking.bookingType,
-        title: isEmergency ? "EMERGENCY BOOKING REQUEST" : "New booking request",
-        body: isEmergency
-          ? `A customer needs a beauty service within the next ${thresholdHours} hours.`
-          : `New request in sector ${booking.sector}.`,
-      })),
-    });
-    return true;
-  });
-
-  if (sent) {
-    await deliverBroadcastEmails({
-      bookingId,
-      providerIds: eligible,
-      isEmergency,
-      serviceNames: booking.items.map((item) => item.name),
-      appointmentStartAt: booking.appointmentStartAt,
-      sector: booking.sector,
-      providerEarningsMinor: booking.providerEarningsMinor,
-    });
+        customerName: booking.customer.name.split(/\s+/)[0] || booking.customer.name,
+        customerEmail: booking.customer.email,
+        providerName: vendorName,
+        isEmergency: booking.bookingType === "EMERGENCY",
+        serviceNames,
+        appointmentStartAt: booking.appointmentStartAt,
+        sector: booking.sector,
+        totalInvoicePriceMinor: booking.totalInvoicePriceMinor,
+        paymentNote,
+      }),
+      booking.provider
+        ? deliverBookingNotice({
+            to: booking.provider.email,
+            name: booking.provider.name.split(/\s+/)[0] || booking.provider.name,
+            bookingId,
+            path: `/bookings/${bookingId}`,
+            subject: `New GLAMNET booking — ${formatAppointment(booking.appointmentStartAt)}`,
+            heading: "You have a new booking",
+            lead: "A client has booked you and their payment is secured with GLAMNET. When the job is done, mark it complete with your photos and ask the client for their 4-digit PIN to release your payout.",
+            facts: [
+              ["Service", serviceNames.join(", ")],
+              ["When", formatAppointment(booking.appointmentStartAt)],
+              ["You'll earn", formatMoney(booking.providerEarningsMinor)],
+            ],
+            cta: "View booking",
+          })
+        : Promise.resolve(),
+    ]);
+  } catch (error) {
+    console.error("[payments] confirmation emails failed", bookingId, error);
   }
+}
+
+/**
+ * A booking request from the retired request-to-many flow (REQUESTED, with no
+ * vendor chosen) that reached the card step. Requests are no longer sent out
+ * to several vendors, so it can't go ahead: it ends, any hold is let go, and
+ * the customer is pointed at choosing a vendor themselves.
+ */
+async function endLegacyRequest(booking: Booking): Promise<boolean> {
+  return endUnpaidBooking(booking, "EXPIRED", "Request-to-many bookings are retired; a vendor must be chosen.", {
+    title: "Please choose a vendor",
+    body: "Bookings are now made with one vendor you choose. Nothing was charged and any hold has been released — search to pick your vendor and book with them.",
+  });
 }
 
 /**
@@ -609,6 +589,18 @@ export async function holdSavedCard(bookingId: string, now = new Date()): Promis
     });
     await prisma.bookingStatusEvent.create({
       data: { bookingId, fromStatus: booking.status, toStatus: booking.status, actor: "SYSTEM", note: "Saved card held for the appointment." },
+    });
+    // The hold shows on the customer's bank app as a pending payment days
+    // after they booked; say what it is before they wonder.
+    await prisma.notification.create({
+      data: {
+        bookingId,
+        audience: "CUSTOMER",
+        channel: "PUSH",
+        bookingType: booking.bookingType,
+        title: "Your appointment's payment is now held",
+        body: `We've placed a hold of ${formatMoney(chargeMinor)} on your saved card. It's only taken once your appointment is done and you're happy.`,
+      },
     });
     return true;
   }
@@ -766,7 +758,7 @@ export async function onHoldCancelled(paymentIntentId: string) {
  * missed or repeated run does no harm.
  */
 export async function runPaymentSweep(now = new Date()) {
-  const results = { held: 0, failed: 0, cancelled: 0, abandoned: 0, unanswered: 0 };
+  const results = { held: 0, failed: 0, cancelled: 0, leftover: 0 };
 
   // 1. Saved cards due their hold.
   // Filtered and ordered in the query: taking 200 of every saved card and
@@ -835,84 +827,33 @@ export async function runPaymentSweep(now = new Date()) {
     }
   }
 
-  // 3. Broadcast checkouts left before the card step: nothing was sent, but
-  //    any half-made hold is let go.
-  const abandoned = await prisma.booking.findMany({
-    where: {
-      status: "REQUESTED",
-      paymentStatus: { in: ["NOT_STARTED", "PENDING_AUTHORISATION"] },
-      bookingCreatedAt: { lt: addMinutes(now, -60) },
-    },
-    take: 200,
-  });
-  for (const booking of abandoned) {
-    const ended = await endUnpaidBooking(booking, "EXPIRED", "Checkout not completed.", {
-      title: "Booking not completed",
-      body: "Your card wasn't added, so this request wasn't sent. Nothing was charged.",
-    });
-    if (ended) results.abandoned += 1;
-  }
-
-  results.unanswered = await expireUnansweredBroadcasts(now);
+  // 3. Requests left over from the retired request-to-many flow.
+  results.leftover = await endLeftoverRequests();
   return results;
 }
 
 /**
- * Broadcasts that no invited vendor can still accept: each one lapsed or
- * was declined. The customer's hold is released straight away rather than
- * left on their card for a week. Run on each poll of the searching screen,
- * by the daily sweep, and when a vendor declines.
+ * End requests left over from the retired request-to-many flow (REQUESTED or
+ * BROADCAST, no vendor chosen), releasing any hold on the customer's card.
+ *
+ * Vendors can no longer accept these, and a REQUESTED one can no longer take
+ * a card, so none of them can go ahead: there is nothing to wait for, and
+ * each ends as soon as anything notices it. Run by the hourly job, the daily
+ * sweep, and whenever the booking is viewed (pass its id). Guarded per
+ * booking, so overlapping runs end each one once.
  */
-export async function expireUnansweredBroadcasts(now = new Date(), bookingId?: string) {
-  const stale = await prisma.booking.findMany({
+export async function endLeftoverRequests(bookingId?: string): Promise<number> {
+  const leftover = await prisma.booking.findMany({
     where: {
       ...(bookingId ? { id: bookingId } : {}),
-      status: "BROADCAST",
+      status: { in: ["REQUESTED", "BROADCAST"] },
       providerId: null,
-      broadcasts: {
-        every: { OR: [{ expiresAt: { lt: now } }, { status: { not: "PENDING" } }] },
-        some: {},
-      },
     },
     take: 200,
   });
   let count = 0;
-  for (const booking of stale) {
-    const ended = await endUnpaidBooking(booking, "EXPIRED", "No vendor accepted in time.", {
-      title: "Nobody could take this one",
-      body: "No vendor accepted in time, so your card hold has been released. Try another time — nothing was charged.",
-    });
-    if (ended) count += 1;
+  for (const booking of leftover) {
+    if (await endLegacyRequest(booking)) count += 1;
   }
   return count;
-}
-
-/**
- * A vendor turns a broadcast down. The request leaves their inbox, and it
- * counts against their acceptance rate just as letting it lapse would. If
- * they were the last invited vendor who could still say yes, the search ends
- * now instead of making the customer wait out the timer.
- *
- * Declining twice is harmless; declining a request that has already been
- * taken, lapsed or ended is refused.
- */
-export async function declineBroadcast(bookingId: string, providerId: string, now = new Date()) {
-  const declined = await prisma.bookingBroadcast.updateMany({
-    where: { bookingId, providerId, status: "PENDING", expiresAt: { gt: now } },
-    data: { status: "DECLINED", respondedAt: now },
-  });
-
-  if (declined.count === 0) {
-    const invite = await prisma.bookingBroadcast.findUnique({
-      where: { bookingId_providerId: { bookingId, providerId } },
-      select: { status: true },
-    });
-    if (!invite) {
-      throw new BookingError("This request was not offered to you.", "NOT_INVITED", 403);
-    }
-    if (invite.status === "DECLINED") return;
-    throw new BookingError("This request is no longer open.", "INVALID_TRANSITION", 409);
-  }
-
-  await expireUnansweredBroadcasts(now, bookingId);
 }

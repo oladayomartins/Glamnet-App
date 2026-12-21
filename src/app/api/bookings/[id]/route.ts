@@ -4,7 +4,7 @@ import { errorResponse } from "@/lib/api/respond";
 import { BookingError } from "@/lib/server/booking-service";
 import { getSessionUser } from "@/lib/auth/session";
 import { forVendor, withoutPin } from "@/lib/api/redact";
-import { expireUnansweredBroadcasts } from "@/lib/server/payment-flow";
+import { endLeftoverRequests } from "@/lib/server/payment-flow";
 
 /** GET /api/bookings/:id — full booking record with lifecycle history. */
 export async function GET(
@@ -43,10 +43,12 @@ export async function GET(
       throw new BookingError("Booking not found.", "NOT_FOUND", 404);
     }
 
-    // The searching screen polls this. A request every vendor let lapse is
-    // closed here, so the customer's hold is released at once rather than
-    // sitting on their card for days.
-    if (booking.status === "BROADCAST" && (await expireUnansweredBroadcasts(new Date(), id)) > 0) {
+    // A request left over from the retired request-to-many flow can't go
+    // ahead: it is ended here, so the customer's hold is released at once.
+    if (
+      (booking.status === "REQUESTED" || booking.status === "BROADCAST") &&
+      (await endLeftoverRequests(id)) > 0
+    ) {
       booking = (await load())!;
     }
 

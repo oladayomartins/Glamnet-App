@@ -152,12 +152,10 @@ export default async function SearchPage({
     serviceName: offer.serviceName,
     durationMinutes: offer.durationMinutes,
     reservedMinutes: offer.reservedMinutes,
-    hubId: offer.hubId,
     startAt: offer.startAt.toISOString(),
     bookingType: offer.bookingType,
     totalMinor: offer.totalMinor,
     emergencySurchargeMinor: offer.emergencySurchargeMinor,
-    bookingRoute: offer.bookingRoute,
     serviceLocation: offer.serviceLocation,
     sponsored: sponsoredIds.has(offer.providerId),
   }));
@@ -353,9 +351,9 @@ function categoryChipClass(on: boolean) {
 
 /**
  * Vendors who match but are still New (not yet Portfolio checked or
- * Verified). They're kept out of the main results, which feed the
- * broadcast, and booked directly on
- * their own storefront instead — said plainly, with their badge.
+ * Verified). They're kept out of the main results, which list Portfolio
+ * checked and Verified vendors, and are still booked on their own
+ * storefront — said plainly, with their badge.
  */
 function MoreVendors({ vendors }: { vendors: UnverifiedMatch[] }) {
   return (

@@ -157,16 +157,9 @@ describe("menuFor", () => {
     { priceMinor: 500, durationMinutes: 10, service: { ...service, id: "off", isActive: false } },
   ];
 
-  it("uses the vendor's own price and duration for a direct booking", () => {
-    expect(menuFor(links, "DIRECT").map((s) => [s.id, s.priceMinor, s.durationMinutes])).toEqual([
+  it("uses the vendor's own price and duration, as their storefront does", () => {
+    expect(menuFor(links).map((s) => [s.id, s.priceMinor, s.durationMinutes])).toEqual([
       ["kb", 11_000, 180],
-      ["fb", 9_000, 200],
-    ]);
-  });
-
-  it("uses the catalogue for a broadcast, which prices before any vendor is chosen", () => {
-    expect(menuFor(links, "BROADCAST").map((s) => [s.id, s.priceMinor, s.durationMinutes])).toEqual([
-      ["kb", 12_000, 200],
       ["fb", 9_000, 200],
     ]);
   });
@@ -174,17 +167,10 @@ describe("menuFor", () => {
 
 describe("checkoutFees", () => {
   it("matches the storefront: no travel fee at the vendor's own place", () => {
-    expect(checkoutFees("DIRECT", "VENDOR_PREMISES", 500, DEFAULT_FEE_RATES)).toEqual({
+    expect(checkoutFees("VENDOR_PREMISES", 500, DEFAULT_FEE_RATES)).toEqual({
       travelFeeMinor: 0,
       trustFeeMinor: DEFAULT_FEE_RATES.trustFeeMinor,
     });
-    expect(checkoutFees("DIRECT", "CUSTOMER_ADDRESS", 500, DEFAULT_FEE_RATES).travelFeeMinor).toBe(500);
-  });
-
-  it("matches the broadcast checkout otherwise", () => {
-    expect(checkoutFees("BROADCAST", "VENDOR_PREMISES", 500, DEFAULT_FEE_RATES)).toEqual({
-      travelFeeMinor: 500,
-      trustFeeMinor: DEFAULT_FEE_RATES.trustFeeMinor,
-    });
+    expect(checkoutFees("CUSTOMER_ADDRESS", 500, DEFAULT_FEE_RATES).travelFeeMinor).toBe(500);
   });
 });

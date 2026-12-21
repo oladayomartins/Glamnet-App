@@ -9,7 +9,6 @@ import {
   type ProviderSchedule,
   type WorkingWindow,
 } from "../availability";
-import { selectBroadcastTargets, type MatchCandidate } from "../matching";
 
 /** Local-time helper: tests assert on wall-clock behaviour, as the UI does. */
 const local = uk;
@@ -224,75 +223,3 @@ describe("buildDayGrid", () => {
   });
 });
 
-describe("selectBroadcastTargets (spec §7, §13)", () => {
-  const candidate = (
-    id: string,
-    over: Partial<MatchCandidate> = {},
-  ): MatchCandidate => ({
-    providerId: id,
-    sectors: ["S11"],
-    serviceIds: ["updo", "glam"],
-    rating: 4.5,
-    completedBookings: 10,
-    schedule: schedule({ providerId: id }),
-    ...over,
-  });
-
-  const request = {
-    sector: "S11",
-    requiredServiceIds: ["updo"],
-    appointmentStartAt: local("2026-04-01T12:00:00"),
-    serviceDurationMinutes: 120,
-  };
-
-  it("returns at most five vendors, best rated first", () => {
-    const candidates = Array.from({ length: 8 }, (_, index) =>
-      candidate(`p${index}`, { rating: index / 2 }),
-    );
-    const targets = selectBroadcastTargets(candidates, request);
-
-    expect(targets).toHaveLength(5);
-    expect(targets[0].providerId).toBe("p7");
-    expect(targets.map((target) => target.rating)).toEqual([3.5, 3, 2.5, 2, 1.5]);
-  });
-
-  it("excludes vendors outside the sector", () => {
-    const targets = selectBroadcastTargets(
-      [candidate("p1", { sectors: ["S20"] }), candidate("p2")],
-      request,
-    );
-    expect(targets.map((target) => target.providerId)).toEqual(["p2"]);
-  });
-
-  it("excludes vendors who cannot deliver every requested service", () => {
-    const targets = selectBroadcastTargets(
-      [candidate("p1", { serviceIds: ["glam"] }), candidate("p2")],
-      request,
-    );
-    expect(targets.map((target) => target.providerId)).toEqual(["p2"]);
-  });
-
-  it("excludes vendors whose calendar conflicts, even for an emergency", () => {
-    const conflicted = candidate("p1", {
-      schedule: schedule({
-        providerId: "p1",
-        reservations: [
-          { startAt: local("2026-04-01T13:00:00"), endAt: local("2026-04-01T15:00:00") },
-        ],
-      }),
-    });
-    const targets = selectBroadcastTargets([conflicted, candidate("p2")], request);
-    expect(targets.map((target) => target.providerId)).toEqual(["p2"]);
-  });
-
-  it("breaks a rating tie on completed bookings", () => {
-    const targets = selectBroadcastTargets(
-      [
-        candidate("p1", { rating: 4.8, completedBookings: 5 }),
-        candidate("p2", { rating: 4.8, completedBookings: 50 }),
-      ],
-      request,
-    );
-    expect(targets.map((target) => target.providerId)).toEqual(["p2", "p1"]);
-  });
-});

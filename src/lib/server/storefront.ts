@@ -40,8 +40,8 @@ import { promotedProviderIds } from "./promotions";
  * Vendor storefronts and the direct booking engine (Open Marketplace
  * Directory §A–§B, Flow 1).
  *
- * Unlike the emergency broadcast, a storefront booking names its vendor: the
- * client picks a person, a basket from that person's own menu and prices,
+ * Every booking is a storefront booking and names its vendor: the client
+ * picks a person, a basket from that person's own menu and prices,
  * and an hour from that person's own calendar. No other vendor is involved.
  */
 
@@ -686,8 +686,8 @@ export async function createStorefrontBooking(
     { maxWait: 8_000, timeout: 15_000 },
   );
 
-  // The card is taken by startPayment (payment-flow), shared with the
-  // broadcast checkout: a hold now, or a saved card for a far-off date.
+  // The card is taken by startPayment (payment-flow): a hold now, or a
+  // saved card for a far-off date.
   return { bookingId: booking.id };
 }
 

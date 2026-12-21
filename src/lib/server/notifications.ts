@@ -4,7 +4,6 @@ import {
   bookingNoticeEmail,
   customerBookingConfirmedEmail,
   providerApprovalEmail,
-  providerBroadcastEmail,
   type BookingEmailFacts,
 } from "@/lib/email/templates";
 import { formatMoney } from "@/lib/domain/pricing";
@@ -45,50 +44,6 @@ function bookingUrl(path: string): string {
   return `${siteUrl()}${path}`;
 }
 
-/**
- * Email the vendors a new request was broadcast to.
- *
- * One batched call rather than five sequential ones: the acceptance window is
- * ten minutes and every vendor should see the request at the same moment,
- * not staggered by however long the previous send took.
- */
-export async function deliverBroadcastEmails(input: {
-  bookingId: string;
-  providerIds: string[];
-  isEmergency: boolean;
-  serviceNames: string[];
-  appointmentStartAt: Date;
-  sector: string;
-  providerEarningsMinor: number;
-}): Promise<void> {
-  if (input.providerIds.length === 0) return;
-
-  try {
-    const providers = await prisma.provider.findMany({
-      where: { id: { in: input.providerIds } },
-      select: { id: true, name: true, email: true },
-    });
-
-    const facts: BookingEmailFacts = {
-      isEmergency: input.isEmergency,
-      serviceNames: input.serviceNames,
-      appointmentLabel: formatAppointment(input.appointmentStartAt),
-      amountLabel: formatMoney(input.providerEarningsMinor),
-      sector: input.sector,
-      url: bookingUrl("/provider"),
-    };
-
-    await sendEmails(
-      providers.map((provider) => ({
-        to: provider.email,
-        ...providerBroadcastEmail(provider.name, facts),
-      })),
-    );
-  } catch (cause) {
-    console.error("[notifications] broadcast email failed:", cause);
-  }
-}
-
 /** Email the customer that a vendor has claimed their booking. */
 export async function deliverBookingConfirmedEmail(input: {
   bookingId: string;
@@ -100,18 +55,25 @@ export async function deliverBookingConfirmedEmail(input: {
   appointmentStartAt: Date;
   sector: string;
   totalInvoicePriceMinor: number;
+  /** How the payment is held, if not a plain card hold. */
+  paymentNote?: string;
 }): Promise<void> {
   try {
     await sendEmail({
       to: input.customerEmail,
-      ...customerBookingConfirmedEmail(input.customerName, input.providerName, {
-        isEmergency: input.isEmergency,
-        serviceNames: input.serviceNames,
-        appointmentLabel: formatAppointment(input.appointmentStartAt),
-        amountLabel: formatMoney(input.totalInvoicePriceMinor),
-        sector: input.sector,
-        url: bookingUrl(`/bookings/${input.bookingId}`),
-      }),
+      ...customerBookingConfirmedEmail(
+        input.customerName,
+        input.providerName,
+        {
+          isEmergency: input.isEmergency,
+          serviceNames: input.serviceNames,
+          appointmentLabel: formatAppointment(input.appointmentStartAt),
+          amountLabel: formatMoney(input.totalInvoicePriceMinor),
+          sector: input.sector,
+          url: bookingUrl(`/bookings/${input.bookingId}`),
+        },
+        input.paymentNote,
+      ),
     });
   } catch (cause) {
     console.error("[notifications] confirmation email failed:", cause);

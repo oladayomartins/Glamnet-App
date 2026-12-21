@@ -237,11 +237,12 @@ export function applyVoucher(input: {
 
 /**
  * Booking statuses in which a voucher may still go on or come off: the
- * booking is live and nothing has been taken yet.
+ * booking is live and nothing has been taken yet. Not REQUESTED or BROADCAST:
+ * those are left over from the retired request-to-many flow, can't take a
+ * card and are ended as soon as they're noticed (endLeftoverRequests), which
+ * gives back any voucher already on them.
  */
 const VOUCHER_CHANGEABLE_STATUSES = [
-  "REQUESTED",
-  "BROADCAST",
   "ACCEPTED",
   "CONFIRMED",
   "ADDRESS_UNLOCKED",

@@ -19,7 +19,7 @@ import { getFeeConfig } from "./fee-config";
 import { trustFeeFor } from "@/lib/domain/settlement";
 import type { FeeRates } from "@/lib/domain/fee-rates";
 import { lookupPlace } from "./geo";
-import { BROADCAST_RADIUS_KM, boundingBox, distanceKm, byDistance, milesToKm, outwardCode, type LatLng } from "@/lib/domain/postcode";
+import { SEARCH_RADIUS_KM, boundingBox, distanceKm, byDistance, milesToKm, outwardCode, type LatLng } from "@/lib/domain/postcode";
 import { matchServices } from "@/lib/domain/service-search";
 import { LISTED_VENDOR, MATCHABLE_VENDOR } from "@/lib/domain/vendor-setup";
 
@@ -29,8 +29,8 @@ const HORIZON_DAYS = 7;
 export interface Offer {
   providerId: string;
   providerName: string;
-  /** Storefront handle, so a result can open the vendor's own page. */
-  slug: string | null;
+  /** Storefront handle: the result opens the vendor's own page, where it is booked. */
+  slug: string;
   avatarUrl: string;
   rating: number;
   reviewCount: number;
@@ -46,7 +46,6 @@ export interface Offer {
   distanceKm: number | null;
   /** How well the matched service answers the query; 0 with no query. */
   relevance: number;
-  hubId: string;
   city: string;
   sector: string;
   travelFeeMinor: number;
@@ -71,13 +70,6 @@ export interface Offer {
   totalMinor: number;
   emergencySurchargeMinor: number;
 
-  /**
-   * How "Book this time" books it. DIRECT: with this vendor, on their own
-   * page, at their own price — the same checkout as their storefront.
-   * BROADCAST: a vendor with no storefront yet, booked through the broadcast
-   * checkout at the catalogue price, which is the only price it knows.
-   */
-  bookingRoute: "DIRECT" | "BROADCAST";
   /** Where the appointment happens by default, which decides any travel fee. */
   serviceLocation: "VENDOR_PREMISES" | "CUSTOMER_ADDRESS";
 }
@@ -112,7 +104,7 @@ export interface OfferQuery {
   amenities?: string[];
   /**
    * Only vendors within this many miles of the searched postcode. Ignored
-   * without a postcode, and capped at the broadcast radius, which is already
+   * without a postcode, and capped at SEARCH_RADIUS_KM, which is already
    * the furthest a postcode search reaches.
    */
   radiusMiles?: number;
@@ -162,49 +154,40 @@ interface MenuLink<S> {
 }
 
 /**
- * A vendor's bookable services as the checkout for `route` sees them. A
- * direct booking uses the vendor's own price and duration where they set
- * them, as their storefront does; the broadcast uses the catalogue's.
+ * A vendor's bookable services as their storefront checkout sees them: the
+ * vendor's own price and duration where they set them, the catalogue's
+ * otherwise.
  */
 export function menuFor<S extends { priceMinor: number; durationMinutes: number; isActive: boolean; kind: string }>(
   links: MenuLink<S>[],
-  route: "DIRECT" | "BROADCAST",
 ): S[] {
   return links
     .filter((link) => link.service.isActive && link.service.kind !== "ADDON")
-    .map((link) =>
-      route === "DIRECT"
-        ? {
-            ...link.service,
-            priceMinor: link.priceMinor ?? link.service.priceMinor,
-            durationMinutes: link.durationMinutes ?? link.service.durationMinutes,
-          }
-        : link.service,
-    );
+    .map((link) => ({
+      ...link.service,
+      priceMinor: link.priceMinor ?? link.service.priceMinor,
+      durationMinutes: link.durationMinutes ?? link.service.durationMinutes,
+    }));
 }
 
 /**
- * The travel and service fees the checkout for `route` would add: the
- * storefront's for a direct booking (travel only when the vendor comes to the
- * customer; the marketplace service fee), the broadcast's otherwise (its
- * hub's travel fee and the standard service fee).
+ * The travel and service fees the storefront checkout adds: travel only when
+ * the vendor comes to the customer, and the marketplace service fee.
  */
 export function checkoutFees(
-  route: "DIRECT" | "BROADCAST",
   serviceLocation: "VENDOR_PREMISES" | "CUSTOMER_ADDRESS",
   hubTravelFeeMinor: number,
   rates: FeeRates,
 ): { travelFeeMinor: number; trustFeeMinor: number } {
-  if (route === "BROADCAST") return { travelFeeMinor: hubTravelFeeMinor, trustFeeMinor: rates.trustFeeMinor };
   return {
     travelFeeMinor: serviceLocation === "CUSTOMER_ADDRESS" ? hubTravelFeeMinor : 0,
     trustFeeMinor: trustFeeFor("MARKETPLACE", rates),
   };
 }
 
-/** The reach of a search, in km: the customer's radius, never past the broadcast's. */
+/** The reach of a search, in km: the customer's radius, never past the furthest a search reaches. */
 function reachKm(radiusMiles: number | undefined): number {
-  return radiusMiles && radiusMiles > 0 ? Math.min(milesToKm(radiusMiles), BROADCAST_RADIUS_KM) : BROADCAST_RADIUS_KM;
+  return radiusMiles && radiusMiles > 0 ? Math.min(milesToKm(radiusMiles), SEARCH_RADIUS_KM) : SEARCH_RADIUS_KM;
 }
 
 /** The vendor's own point if they set one, else their hub's. */
@@ -263,6 +246,10 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
       where: {
         AND: [MATCHABLE_VENDOR],
         isAcceptingWork: true,
+        // Every booking is made on the vendor's storefront, so only vendors
+        // with a live one can be offered.
+        slug: { not: null },
+        onboardedAt: { not: null },
         ...locationWhere(location, place, reach),
         ...(filters.minRating ? { rating: { gte: filters.minRating } } : {}),
         ...(wantedAmenities.length > 0
@@ -273,7 +260,6 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
         id: true,
         name: true,
         slug: true,
-        onboardedAt: true,
         workspaceType: true,
         rating: true,
         completedBookings: true,
@@ -323,8 +309,8 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
 
   for (const provider of providers) {
     if (!withinReach(place, provider, reach)) continue;
-    const route = provider.slug && provider.onboardedAt ? "DIRECT" : "BROADCAST";
-    const offered = menuFor(provider.services, route);
+    if (!provider.slug) continue;
+    const offered = menuFor(provider.services);
 
     // What the customer asked for, or — with no query — the cheapest thing
     // this vendor does, so a bare search still shows a real offer rather
@@ -376,7 +362,7 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
       {
         basket,
         bookingType,
-        ...checkoutFees(route, serviceLocation, provider.hub.travelFeeMinor, fees.rates),
+        ...checkoutFees(serviceLocation, provider.hub.travelFeeMinor, fees.rates),
         emergencyConfig: config,
       },
       now,
@@ -392,10 +378,9 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
       completedBookings: provider.completedBookings,
       serviceCount: offered.length,
       // Priced as the vendor's own menu shows them, which is where these lead.
-      otherServices: otherServices(query, menuFor(provider.services, "DIRECT"), service.id),
+      otherServices: otherServices(query, offered, service.id),
       distanceKm: distanceFrom(place, provider),
       relevance: match.score,
-      hubId: provider.hub.id,
       city: provider.hub.city,
       sector: provider.hub.sector,
       travelFeeMinor: provider.hub.travelFeeMinor,
@@ -408,7 +393,6 @@ export async function searchOffers(filters: OfferQuery): Promise<Offer[]> {
       bookingType,
       totalMinor: price.totalMinor,
       emergencySurchargeMinor: price.emergencySurchargeMinor,
-      bookingRoute: route,
       serviceLocation,
     });
   }
@@ -433,7 +417,7 @@ type Place = NonNullable<Awaited<ReturnType<typeof lookupPlace>>>;
  * Where a search looks. A postcode (or outward code) searches by distance,
  * anywhere in the UK; anything else is matched as a town name.
  */
-function locationWhere(location: string, place: Place | null, radiusKm = BROADCAST_RADIUS_KM) {
+function locationWhere(location: string, place: Place | null, radiusKm = SEARCH_RADIUS_KM) {
   if (place) {
     const box = boundingBox(place, radiusKm);
     return {
@@ -463,7 +447,7 @@ function locationWhere(location: string, place: Place | null, radiusKm = BROADCA
 function withinReach(
   place: Place | null,
   provider: { latitude: number | null; longitude: number | null; hub: { sector: string; latitude: number | null; longitude: number | null } },
-  radiusKm = BROADCAST_RADIUS_KM,
+  radiusKm = SEARCH_RADIUS_KM,
 ): boolean {
   if (!place) return true;
   const point = vendorPoint(provider);
@@ -545,10 +529,9 @@ export interface UnverifiedMatch {
  * Vendors who match the search but are still New — neither Portfolio
  * checked nor Verified — for the "More vendors" section under the results.
  *
- * The main results feed the broadcast, which only goes to vendors in
- * MATCHABLE_VENDOR. These are booked directly through their own storefront
- * instead, shown as New — so a search in their area for what they do still
- * finds them.
+ * The main results list vendors in MATCHABLE_VENDOR (Portfolio checked or
+ * Verified). These are booked on their own storefront too, shown as New — so
+ * a search in their area for what they do still finds them.
  */
 export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" | "location" | "amenities" | "radiusMiles">): Promise<UnverifiedMatch[]> {
   const query = filters.query?.trim() ?? "";
@@ -603,8 +586,8 @@ export async function searchUnverifiedVendors(filters: Pick<OfferQuery, "query" 
   const matches: UnverifiedMatch[] = [];
   for (const provider of providers) {
     if (!withinReach(place, provider, reach)) continue;
-    // The vendor's own price where they set one: they're booked directly.
-    const offered = menuFor(provider.services, "DIRECT");
+    // The vendor's own price where they set one, as on their storefront.
+    const offered = menuFor(provider.services);
     const service = bestService(query, offered, provider.name);
     if (!service) continue;
     matches.push({
@@ -647,7 +630,7 @@ export function compareOffers(
 /**
  * The first start this vendor can genuinely serve, looking day by day.
  *
- * Uses the same gate as the customer's slot picker and the broadcast matcher —
+ * Uses the same gate as the customer's slot picker —
  * working hours, existing reservations (which already carry the transition)
  * and blocked periods — so an offer can never propose a time the booking flow
  * would then refuse.

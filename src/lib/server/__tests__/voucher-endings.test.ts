@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Every way a booking ends without being paid for gives its gift voucher
- * value back: a broadcast nobody took, a card never secured, a checkout left
- * half-done. Nothing was taken, so nothing of the voucher was spent.
+ * value back: a request left over from the retired request-to-many flow, a
+ * card never secured, a checkout left half-done. Nothing was taken, so nothing of the voucher was spent.
  */
 
 const db = vi.hoisted(() => {
@@ -26,11 +26,10 @@ vi.mock("@/lib/server/payments", () => ({ paymentGateway: () => gateway, Payment
 vi.mock("@/lib/server/email", () => ({ sendEmails: vi.fn(), sendEmail: vi.fn() }));
 vi.mock("@/lib/server/notifications", () => ({
   deliverBookingNotice: vi.fn(),
-  deliverBroadcastEmails: vi.fn(),
   formatAppointment: () => "Sat 10 Oct, 14:00",
 }));
 
-const { expireUnansweredBroadcasts, runPaymentSweep } = await import("@/lib/server/payment-flow");
+const { endLeftoverRequests, runPaymentSweep } = await import("@/lib/server/payment-flow");
 const { releaseAbandonedCheckouts } = await import("@/lib/server/storefront");
 
 const now = new Date("2026-10-01T12:00:00Z");
@@ -50,11 +49,11 @@ const returnedToVoucher = () =>
   expect(db.giftVoucher.update).toHaveBeenCalledWith({ where: { id: "v1" }, data: { balanceMinor: { increment: 6_000 } } });
 
 describe("a booking ended for want of payment or a vendor", () => {
-  it("returns the voucher when nobody accepts a broadcast", async () => {
+  it("returns the voucher when a leftover request-to-many booking is ended", async () => {
     db.booking.findMany.mockResolvedValue([
       { id: "b1", status: "BROADCAST", providerId: null, bookingType: "NORMAL", paymentStatus: "AUTHORISED", paymentIntentId: "pi_1" },
     ]);
-    await expect(expireUnansweredBroadcasts(now, "b1")).resolves.toBe(1);
+    await expect(endLeftoverRequests("b1")).resolves.toBe(1);
     expect(gateway.void).toHaveBeenCalledWith("pi_1");
     returnedToVoucher();
   });
@@ -86,7 +85,7 @@ describe("a booking ended for want of payment or a vendor", () => {
       { id: "b1", status: "BROADCAST", providerId: null, bookingType: "NORMAL", paymentStatus: "AUTHORISED", paymentIntentId: "pi_1" },
     ]);
     db.booking.updateMany.mockResolvedValue({ count: 0 });
-    await expect(expireUnansweredBroadcasts(now, "b1")).resolves.toBe(0);
+    await expect(endLeftoverRequests("b1")).resolves.toBe(0);
     expect(db.giftVoucher.update).not.toHaveBeenCalled();
   });
 });

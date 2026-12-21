@@ -74,7 +74,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       ),
       p("For licensed treatments — massage, chemical relaxers and bleaching, lash extensions and cluster lashes, acrylic and BIAB nails — look for the Verified badge if you want a vendor whose insurance we've seen. Every vendor is responsible for their own insurance."),
       p("Whoever you book, your card is only held until the service is completed and you give your vendor your PIN. Every vendor runs their own independent business and is responsible for their own work."),
-      p("Short-notice requests only go to Portfolio checked and Verified vendors."),
+      p("Search results list Portfolio checked and Verified vendors first; New vendors are shown separately, with their label."),
     ],
   },
   {
@@ -85,7 +85,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["emergency", "urgent", "today", "tonight", "last minute"],
     body: [
       p("If you book close to the appointment time, the price may include a short-notice rate. It's always shown in the price before you confirm, never added afterwards."),
-      p("Short-notice requests go to Portfolio checked and Verified vendors nearby, and the first one to accept takes the booking."),
+      p("Search shows each vendor's first free time, so you can pick a vendor free today and book them directly; your payment is held the same way as any other booking."),
     ],
   },
   {
@@ -97,7 +97,6 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       p("Cancel from your booking page at any time. What it costs depends on when:"),
       list(
-        "Before a vendor accepts — free.",
         `More than ${FREE_CANCELLATION_HOURS} hours before your appointment — free.`,
         `Less than ${FREE_CANCELLATION_HOURS} hours before — a cancellation fee may apply, shown before you confirm.`,
         "Once your vendor is on their way — this counts as a missed appointment.",
@@ -205,7 +204,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       p("Your setup percentage shows how far you are. At 100% you're Portfolio checked — this happens automatically once you have, as well as the basics:"),
       list("A profile photo", "A short bio", "At least 4 photos of your own work", "Your Instagram or TikTok linked", "Your bank linked through Stripe, which checks your ID"),
-      p("The Verified badge is optional. If you have insurance, a licence or a certificate, upload it and our team will check it. Verified vendors get the gold seal. Portfolio checked and Verified vendors both receive short-notice requests and appear in the main search results."),
+      p("The Verified badge is optional. If you have insurance, a licence or a certificate, upload it and our team will check it. Verified vendors get the gold seal. Portfolio checked and Verified vendors both appear in the main search results."),
       p("Offering massage, chemical relaxers or bleaching, lash extensions or cluster lashes, or acrylic or BIAB nails? You can add them to your menu straight away. We strongly recommend UK public liability and treatment insurance — upload it and you'll earn the Verified badge."),
       link("/provider/onboarding?step=review", "See your checklist"),
     ],
@@ -253,7 +252,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["link", "commission", "fees", "bio", "instagram"],
     body: [
       p("Your storefront is your own page at glamnetapp.com/pro/your-name, with your lookbook, menu, calendar and reviews. Share it in your Instagram or TikTok bio."),
-      p("During GLAMNET's introductory launch there is 0% commission on every booking — through your own link or from the marketplace. Only the 2% payment processing allocation is taken from your payout. The exact rates in force are shown in your storefront setup."),
+      p("During GLAMNET's introductory launch there is 0% commission on every booking — through your own link or from the marketplace. Only the payment processing allocation is taken from your payout. The exact rates in force are shown in your storefront setup and on every booking."),
     ],
   },
   {
@@ -288,8 +287,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Turn on notifications to hear about bookings even with GLAMNET closed.",
     keywords: ["notifications", "push", "alerts", "emails", "app"],
     body: [
-      p("Install GLAMNET on your phone and turn on notifications to hear when a vendor accepts, when your PIN is ready, or when a request comes in."),
-      p("Booking emails are always sent. Marketing emails can be turned off at any time from the link in the email."),
+      p("Install GLAMNET on your phone and turn on notifications to hear when your booking is confirmed, when your PIN is ready, or, as a vendor, when a new booking comes in."),
+      p("Emails about your bookings, such as confirmations, receipts and payment updates, can't be turned off. Marketing emails can be turned off at any time from the link in the email."),
       link("/install", "Get the app"),
     ],
   },

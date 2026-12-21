@@ -52,11 +52,25 @@ export const MAX_DISPUTE_PHOTOS = 5;
 /** Hours after the scheduled end at which an unentered PIN's payout releases itself. */
 export const AUTO_RELEASE_HOURS = 24;
 
-/** When a completed job's payout releases itself if the PIN is never entered. */
-export function autoReleaseAt(booking: { appointmentStartAt: Date; serviceDurationMinutes: number }): Date {
-  return new Date(
-    booking.appointmentStartAt.getTime() + (booking.serviceDurationMinutes + AUTO_RELEASE_HOURS * 60) * 60_000,
-  );
+/**
+ * When a completed job's payout releases itself if the PIN is never entered:
+ * {@link AUTO_RELEASE_HOURS} after the scheduled end, but never before the
+ * customer's window to report a problem has closed. A vendor who marks the
+ * job complete a day late would otherwise have it released by the next
+ * hourly run, before the customer had any time to look at the work.
+ */
+export function autoReleaseAt(booking: {
+  appointmentStartAt: Date;
+  serviceDurationMinutes: number;
+  completionPinIssuedAt?: Date | null;
+}): Date {
+  const scheduled =
+    booking.appointmentStartAt.getTime() + (booking.serviceDurationMinutes + AUTO_RELEASE_HOURS * 60) * 60_000;
+  const disputeCloses = serviceDisputeClosesAt({
+    ...booking,
+    completionPinIssuedAt: booking.completionPinIssuedAt ?? null,
+  }).getTime();
+  return new Date(Math.max(scheduled, disputeCloses));
 }
 
 /**

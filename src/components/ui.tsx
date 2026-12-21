@@ -72,7 +72,7 @@ export function BlockHeading({
 /**
  * The EMERGENCY / NORMAL classification tag.
  *
- * Used unchanged on the customer checkout, the vendor broadcast ticket, the
+ * Used unchanged on the customer checkout, the vendor booking page, the
  * vendor calendar, the admin list and the notification feed, so the tag reads
  * identically everywhere the spec requires it (§4, §6, §10, §11).
  */
@@ -127,7 +127,9 @@ export function BookingTypeTag({
 const LIFECYCLE_CHIPS: Record<string, { label: string; tone: string; live?: boolean }> = {
   REQUESTED: { label: "Requested", tone: "neutral" },
   BROADCAST: { label: "Broadcast", tone: "neutral" },
-  ACCEPTED: { label: "Accepted", tone: "rose" },
+  // A booking with its vendor, waiting only for the card (a broadcast taken
+  // by a vendor goes straight to Confirmed).
+  ACCEPTED: { label: "Booked", tone: "rose" },
   CONFIRMED: { label: "Confirmed", tone: "rose" },
   ADDRESS_UNLOCKED: { label: "Address unlocked", tone: "neutral" },
   PROVIDER_EN_ROUTE: { label: "Vendor en route", tone: "jade", live: true },
@@ -150,6 +152,11 @@ const CHIP_TONES: Record<string, string> = {
   metal: "bg-metal text-metal-ink font-semibold",
   muted: "bg-sunken text-warning ring-1 ring-line",
 };
+
+/** A lifecycle status in words, as its chip shows it. */
+export function lifecycleLabel(status: string): string {
+  return LIFECYCLE_CHIPS[status]?.label ?? status.replaceAll("_", " ").toLowerCase();
+}
 
 export function LifecycleChip({
   status,

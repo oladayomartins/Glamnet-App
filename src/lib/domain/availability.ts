@@ -80,7 +80,7 @@ export function withinWorkingHours(
  * Whether a vendor can take a booking starting at `appointmentStartAt`.
  *
  * This is the single gate used by both the customer slot picker and the
- * emergency broadcast matcher, which is what guarantees spec §7: an emergency
+ * search offers, which is what guarantees spec §7: an emergency
  * booking never overrides an existing commitment. Classification does not
  * enter into it — the availability rules are identical for NORMAL and
  * EMERGENCY.
@@ -135,7 +135,7 @@ function atMinute(dayStart: Date, minute: number): Date {
 export interface SlotOption {
   startAt: Date;
   endAt: Date;
-  /** Vendors who can serve this slot — drives the broadcast shortlist. */
+  /** Vendors who can serve this slot. */
   availableProviderIds: string[];
 }
 

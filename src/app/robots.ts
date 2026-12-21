@@ -26,9 +26,8 @@ export default function robots(): MetadataRoute.Robots {
     "/bookings/",
     "/api/",
     "/auth/",
-    // The booking flow past the postcode step needs an account, so a
-    // crawler only ever reaches a sign-in redirect there.
-    "/book/",
+    // Old booking-flow links: they only redirect to search now.
+    "/book",
     "/ad-report/",
     "/unsubscribe",
     "/suspended",
