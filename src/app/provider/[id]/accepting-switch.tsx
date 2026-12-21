@@ -56,14 +56,14 @@ export function AcceptingSwitch({
 
   return (
     <div
-      className={`rounded-glam border p-4 transition duration-[180ms] ease-glam ${
-        accepting ? "border-normal/30 bg-normal-soft" : "border-line bg-surface"
+      className={`rounded-glam-lg border p-5 transition duration-[180ms] ease-glam ${
+        accepting ? "border-normal/30 bg-normal-soft" : "border-transparent bg-sunken"
       }`}
     >
       <div className="flex items-center gap-4">
         <span
           aria-hidden
-          className={`h-3 w-3 shrink-0 rounded-full ${accepting ? "breathe bg-normal" : "bg-line"}`}
+          className={`h-3 w-3 shrink-0 rounded-full ${accepting ? "breathe bg-normal" : "bg-ink-muted"}`}
         />
         <div className="min-w-0 flex-1">
           <p id="accepting-label" className="text-[17px] font-bold text-ink">
@@ -83,7 +83,7 @@ export function AcceptingSwitch({
           onClick={toggle}
           disabled={busy || disabled}
           className={`relative h-11 w-[4.5rem] shrink-0 rounded-full transition duration-[180ms] ease-glam disabled:opacity-50 ${
-            accepting ? "bg-normal" : "bg-sunken ring-1 ring-line"
+            accepting ? "bg-normal" : "bg-line"
           }`}
         >
           <span

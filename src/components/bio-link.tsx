@@ -64,7 +64,7 @@ export function BioLink({
   };
 
   return (
-    <div className="rounded-glam border border-line bg-sunken p-4">
+    <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[17px] font-bold text-ink">Your booking link</p>
         <span className="rounded-full bg-cta px-3 py-1 text-xs font-bold text-on-cta">

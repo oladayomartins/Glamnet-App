@@ -53,14 +53,14 @@ function Tile({
 }) {
   return (
     <div
-      className={`min-w-0 rounded-glam border border-line bg-surface p-3.5 ${
+      className={`min-w-0 rounded-glam-lg bg-sunken p-4 sm:p-5 ${
         emergency ? "border-l-4 border-l-emergency" : ""
       }`}
     >
       <p className="flex items-center gap-1.5 text-[13px] text-ink-muted">{label}</p>
       <p
         data-numeric={numeric ? true : undefined}
-        className="mt-0.5 truncate font-display text-[22px] font-bold text-ink"
+        className="mt-1 truncate font-display text-[28px] font-extrabold leading-tight tracking-[-0.035em] text-ink"
       >
         {value}
       </p>
