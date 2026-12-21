@@ -373,13 +373,13 @@ export function EmptyState({
   tone?: "neutral" | "emergency";
 }) {
   return (
-    <div className="rounded-glam-lg bg-sunken px-6 py-12 text-center sm:py-14">
+    <div className="glam-empty rounded-glam-lg bg-sunken px-6 py-12 text-center sm:py-14 [.bg-sunken_&]:bg-surface">
       <span
         aria-hidden
         className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${
           tone === "emergency"
             ? "bg-emergency-soft text-emergency-ink"
-            : "bg-surface text-ink"
+            : "bg-surface text-ink [.bg-sunken_.glam-empty_&]:bg-sunken"
         }`}
       >
         {icon}

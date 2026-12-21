@@ -56,8 +56,8 @@ export function AcceptingSwitch({
 
   return (
     <div
-      className={`rounded-glam-lg border p-5 transition duration-[180ms] ease-glam ${
-        accepting ? "border-normal/30 bg-normal-soft" : "border-transparent bg-sunken"
+      className={`rounded-glam-lg p-5 transition duration-[180ms] ease-glam sm:p-6 ${
+        accepting ? "on-dark bg-black ring-1 ring-line" : "bg-sunken"
       }`}
     >
       <div className="flex items-center gap-4">
@@ -66,7 +66,7 @@ export function AcceptingSwitch({
           className={`h-3 w-3 shrink-0 rounded-full ${accepting ? "breathe bg-normal" : "bg-ink-muted"}`}
         />
         <div className="min-w-0 flex-1">
-          <p id="accepting-label" className="text-[17px] font-bold text-ink">
+          <p id="accepting-label" className="font-display text-xl font-extrabold tracking-[-0.02em] text-ink sm:text-2xl">
             {accepting ? "Accepting bookings" : "Bookings paused"}
           </p>
           <p className="mt-0.5 text-sm text-ink-muted">

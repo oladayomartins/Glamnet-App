@@ -291,7 +291,7 @@ function DayAgenda({
         action={
           <Link
             href={availabilityHref}
-            className="inline-flex min-h-11 items-center rounded-full bg-surface px-5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98]"
+            className="inline-flex min-h-11 items-center rounded-full bg-sunken px-5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98]"
           >
             {working ? "Edit your hours" : "Set your hours"}
           </Link>
@@ -521,7 +521,7 @@ function EntryList({
           action={
             <Link
               href={availabilityHref}
-              className="inline-flex min-h-11 items-center rounded-full bg-surface px-5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98]"
+              className="inline-flex min-h-11 items-center rounded-full bg-sunken px-5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98]"
             >
               Check your hours
             </Link>

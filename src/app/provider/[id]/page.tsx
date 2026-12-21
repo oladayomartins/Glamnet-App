@@ -2,7 +2,6 @@ import Link from "next/link";
 import { currentFeeRates, describeChanges, getScheduledFeeChange } from "@/lib/server/fee-config";
 import { cardFeeLabel, percent } from "@/lib/domain/fee-rates";
 import { releaseDuePayoutsQuietly } from "@/lib/server/escrow";
-import { Card } from "@/components/ui";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/server/prisma";
 import { getProviderToday } from "@/lib/server/provider-today";
@@ -119,7 +118,7 @@ export default async function ProviderPage({
       </header>
 
       {isOwner && scheduledFees?.effectiveFrom ? (
-        <Card className="border-warning/60 p-4">
+        <div className="rounded-glam-lg border-l-4 border-warning bg-sunken p-5 sm:p-6">
           <p className="text-sm font-semibold text-ink">
             Fees change on{" "}
             {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" }).format(
@@ -132,7 +131,7 @@ export default async function ProviderPage({
               Terms &amp; Conditions
             </Link>
           </p>
-        </Card>
+        </div>
       ) : null}
 
       <AcceptingSwitch providerId={provider.id} initial={provider.isAcceptingWork} />
@@ -153,7 +152,7 @@ export default async function ProviderPage({
         {provider.slug ? (
           <Link
             href={`/provider/${provider.id}/stats`}
-            className="mt-2 flex min-h-14 items-center justify-between gap-3 rounded-glam-lg bg-sunken px-5 py-2.5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line"
+            className="mt-3 flex min-h-16 items-center justify-between gap-3 rounded-glam-lg bg-sunken px-5 py-4 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line"
           >
             See how your link is doing — views and bookings
             <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink">→</span>
@@ -161,7 +160,7 @@ export default async function ProviderPage({
         ) : (
           <Link
             href="/provider/onboarding?step=storefront"
-            className="flex min-h-11 items-center rounded-glam-lg border border-dashed border-line p-5 text-sm text-ink-muted hover:border-ink"
+            className="flex min-h-16 items-center rounded-glam-lg bg-sunken px-5 py-4 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line"
           >
             Claim your storefront link to share in your Instagram and TikTok bio →
           </Link>
