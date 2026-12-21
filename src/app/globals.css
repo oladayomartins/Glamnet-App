@@ -720,22 +720,34 @@ body:has([data-booking-bar]) {
   display: block;
   border-radius: 999px 999px 999px 4px;
   transform: rotate(-45deg);
-  background: linear-gradient(135deg, #f0d898, #d9b061 55%, #b8923f);
-  border: 2px solid #121212;
-  box-shadow: 0 6px 14px rgba(18, 18, 18, 0.35);
+  background: #000;
+  border: 2px solid #fff;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
 }
 .glam-map-pin::after {
   content: "";
   position: absolute;
   inset: 30%;
   border-radius: 999px;
-  background: #121212;
+  background: #fff;
 }
+/* The pin being looked at grows (map-view.tsx) and inverts. */
 .glam-map-pin--hi {
-  border-color: #fff;
+  background: #fff;
+  border-color: #000;
+}
+.glam-map-pin--hi::after {
+  background: #000;
 }
 .leaflet-container {
   font-family: var(--font-brand-sans), system-ui, sans-serif;
+}
+/* Monochrome map: grey tiles so the black pins and area ring carry it. */
+.leaflet-tile-pane {
+  filter: grayscale(1) contrast(1.05);
+}
+.leaflet-control-attribution a {
+  color: inherit;
 }
 .glam-map-link {
   font-weight: 700;

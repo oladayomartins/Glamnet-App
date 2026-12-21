@@ -97,10 +97,10 @@ export function MapView({
       if (area) {
         L.circle([area.lat, area.lng], {
           radius: area.radiusM,
-          color: "#D9B061",
+          color: "#000000",
           weight: 2,
-          fillColor: "#D9B061",
-          fillOpacity: 0.18,
+          fillColor: "#000000",
+          fillOpacity: 0.1,
         }).addTo(leaflet);
       }
 
