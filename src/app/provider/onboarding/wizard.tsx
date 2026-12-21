@@ -1063,19 +1063,19 @@ export function OnboardingWizard(props: {
 
             {step.key === "payouts" ? (
               <div className="max-w-lg space-y-4">
-                <div className={`flex items-center gap-4 rounded-glam border p-4 ${profile.payoutsEnabled ? "border-normal/50 bg-normal-soft" : "border-line bg-surface"}`}>
-                  <span className={`flex h-11 w-11 items-center justify-center rounded-full ${profile.payoutsEnabled ? "bg-normal text-on-emergency" : "bg-sunken text-ink-muted"}`}>
-                    {profile.payoutsEnabled ? <Check size={20} weight="bold" className="pop-in" /> : <Bank size={20} />}
+                <div className="on-dark flex items-center gap-4 rounded-glam-lg bg-black p-5 ring-1 ring-line sm:gap-5 sm:p-6">
+                  <span className={`flex size-14 shrink-0 items-center justify-center rounded-full ${profile.payoutsEnabled ? "bg-normal text-on-emergency" : "bg-sunken text-ink"}`}>
+                    {profile.payoutsEnabled ? <Check size={24} weight="bold" className="pop-in" /> : <Bank size={24} />}
                   </span>
-                  <span>
-                    <span className="block text-[15px] font-semibold text-ink">
+                  <span className="min-w-0">
+                    <span className="block font-display text-xl font-extrabold tracking-[-0.02em] text-ink sm:text-2xl">
                       {profile.payoutsEnabled ? "Bank account linked" : "No bank account linked yet"}
                     </span>
-                    <span className="block text-xs text-ink-muted">Secured by Stripe — GLAMNET never sees your bank details.</span>
+                    <span className="mt-1 block text-xs text-ink-muted sm:text-sm">Secured by Stripe — GLAMNET never sees your bank details.</span>
                   </span>
                 </div>
                 {props.payoutsNotice === "unavailable" ? (
-                  <p role="alert" className="rise-in rounded-glam border-l-4 border-warning bg-sunken p-3 text-sm text-ink">
+                  <p role="alert" className="rise-in rounded-glam-lg border-l-4 border-warning bg-sunken p-5 text-sm text-ink">
                     Bank linking isn&rsquo;t available right now — our payments setup is still being
                     finished. You can carry on and submit your storefront; we&rsquo;ll email you as
                     soon as you can link your bank.
