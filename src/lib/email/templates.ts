@@ -17,17 +17,21 @@
  *    channel, so a customer or vendor can tell the two apart at a glance.
  */
 
-const INK = "#2A2A31";
-const INK_MUTED = "#6B6B75";
-const CANVAS = "#FAFAF7";
-const SURFACE = "#FFFFFF";
-const BORDER = "#E3E1DD";
-const ROSE = "#A45950"; // --glam-rose-600
-const ROSE_DEEP = "#723B31"; // --glam-rose-700
-const CHAMPAGNE = "#E3CFA1"; // --glam-champagne-500
-const METAL_INK = "#180F0D";
+// The app's monochrome light theme, as hex. Black does the work a brand
+// colour used to: the masthead, the button, the status tag. Red stays the
+// one exception, reserved for EMERGENCY.
+const INK = "#000000"; // --glam-ink
+const INK_MUTED = "#5E5E5E"; // --glam-ink-muted
+const CANVAS = "#F3F3F3"; // --glam-surface-sunken
+const SURFACE = "#FFFFFF"; // --glam-surface
+const BORDER = "#E5E5E5"; // --glam-border
+const CTA = "#000000"; // --glam-cta
+const ON_CTA = "#FFFFFF"; // --glam-on-cta
+const MASTHEAD = "#000000"; // the site header bar
 const EMERGENCY = "#D0342C"; // --glam-emergency
-const ON_BRAND = "#FDFCF8";
+const ON_BRAND = "#FFFFFF";
+/** System stack first in line with the app's Inter; mail clients rarely load web fonts. */
+const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
 /**
  * The lockup, served trimmed and at 2× from ImageKit. An absolute URL, since a
@@ -74,29 +78,29 @@ function shell(options: {
   return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:${CANVAS};color:${INK};font-family:Helvetica,Arial,sans-serif;">
+<body style="margin:0;padding:0;background:${CANVAS};color:${INK};font-family:${FONT};">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${CANVAS};padding:24px 12px;">
 <tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${SURFACE};border:1px solid ${BORDER};border-radius:18px;overflow:hidden;">
-  <tr><td style="background:${METAL_INK};padding:20px 28px;">
-    <img src="${LOGO_URL}" width="180" height="32" alt="GLAMNET" style="display:block;border:0;height:32px;width:180px;font-size:17px;font-weight:700;letter-spacing:0.22em;color:${CHAMPAGNE};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${SURFACE};border:1px solid ${BORDER};border-radius:20px;overflow:hidden;">
+  <tr><td style="background:${MASTHEAD};padding:20px 28px;">
+    <img src="${LOGO_URL}" width="180" height="32" alt="GLAMNET" style="display:block;border:0;height:32px;width:180px;font-size:17px;font-weight:700;letter-spacing:0.22em;color:#FFFFFF;">
   </td></tr>
   <tr><td style="padding:28px;">
     ${
       tag
-        ? `<p style="margin:0 0 14px;"><span style="display:inline-block;padding:5px 13px;border-radius:999px;background:${tag.color};color:${ON_BRAND};font-size:11px;font-weight:700;letter-spacing:0.12em;">${escapeHtml(tag.label)}</span></p>`
+        ? `<p style="margin:0 0 14px;"><span style="display:inline-block;padding:5px 12px;border-radius:999px;background:${tag.color};color:${ON_BRAND};font-size:11px;font-weight:700;letter-spacing:0.08em;">${escapeHtml(tag.label)}</span></p>`
         : ""
     }
-    <h1 style="margin:0 0 14px;font-size:21px;line-height:1.3;color:${INK};">${escapeHtml(heading)}</h1>
+    <h1 style="margin:0 0 14px;font-size:26px;line-height:1.15;font-weight:800;letter-spacing:-0.025em;color:${INK};">${escapeHtml(heading)}</h1>
     ${body}
     ${
       cta
-        ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 4px;"><tr><td style="border-radius:999px;background:${ROSE};"><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:13px 26px;font-size:15px;font-weight:600;color:${ON_BRAND};text-decoration:none;">${escapeHtml(cta.label)}</a></td></tr></table>`
+        ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 4px;"><tr><td style="border-radius:999px;background:${CTA};"><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:700;color:${ON_CTA};text-decoration:none;">${escapeHtml(cta.label)}</a></td></tr></table>`
         : ""
     }
   </td></tr>
-  <tr><td style="padding:18px 28px;border-top:1px solid ${BORDER};background:${CANVAS};">
+  <tr><td style="padding:18px 28px;border-top:1px solid ${BORDER};background:${SURFACE};">
     <p style="margin:0;font-size:12px;line-height:1.6;color:${INK_MUTED};">${escapeHtml(footerNote ?? "You are receiving this because of activity on your GLAMNET account.")}${
       unsubscribeUrl
         ? ` <a href="${escapeHtml(unsubscribeUrl)}" style="color:${INK_MUTED};text-decoration:underline;">Unsubscribe</a>`
@@ -114,7 +118,7 @@ function paragraph(text: string): string {
 
 /** A label/value list — the booking facts, in the order they matter. */
 function factList(rows: Array<[string, string]>): string {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;border:1px solid ${BORDER};border-radius:12px;">${rows
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;border:1px solid ${BORDER};border-radius:14px;">${rows
     .map(
       ([label, value], index) =>
         `<tr><td style="padding:10px 14px;font-size:13px;color:${INK_MUTED};${index ? `border-top:1px solid ${BORDER};` : ""}">${escapeHtml(label)}</td><td align="right" style="padding:10px 14px;font-size:14px;font-weight:600;color:${INK};${index ? `border-top:1px solid ${BORDER};` : ""}">${escapeHtml(value)}</td></tr>`,
@@ -159,7 +163,7 @@ export function customerBookingConfirmedEmail(
     preheader: `${providerName} is booked for ${facts.appointmentLabel}.`,
     tag: facts.isEmergency
       ? { label: "EMERGENCY", color: EMERGENCY }
-      : { label: "CONFIRMED", color: ROSE_DEEP },
+      : { label: "CONFIRMED", color: INK },
     heading: `You're booked with ${providerName}`,
     body:
       paragraph(`Hi ${customerName},`) +
@@ -234,7 +238,7 @@ export function providerApprovalEmail(
 
   const html = shell({
     preheader: copy.lead,
-    tag: { label: copy.tag, color: ROSE_DEEP },
+    tag: { label: copy.tag, color: INK },
     heading: copy.heading,
     body:
       paragraph(`Hi ${providerName},`) +
@@ -441,11 +445,11 @@ export function vendorSetupReminderEmail(input: {
   const steps = `<ul style="margin:6px 0 4px;padding-left:20px;font-size:15px;line-height:1.7;color:${INK};">${input.missing
     .map((label) => `<li>${escapeHtml(label)}</li>`)
     .join("")}</ul>`;
-  const meter = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 16px;"><tr><td style="background:${BORDER};border-radius:999px;height:8px;line-height:8px;font-size:0;"><table role="presentation" width="${Math.max(4, Math.min(100, input.percent))}%" cellpadding="0" cellspacing="0"><tr><td style="background:${ROSE};border-radius:999px;height:8px;line-height:8px;font-size:0;">&nbsp;</td></tr></table></td></tr></table>`;
+  const meter = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 16px;"><tr><td style="background:${BORDER};border-radius:999px;height:8px;line-height:8px;font-size:0;"><table role="presentation" width="${Math.max(4, Math.min(100, input.percent))}%" cellpadding="0" cellspacing="0"><tr><td style="background:${INK};border-radius:999px;height:8px;line-height:8px;font-size:0;">&nbsp;</td></tr></table></td></tr></table>`;
 
   const html = shell({
     preheader: held ?? lead,
-    tag: { label: `${input.percent}% SET UP`, color: ROSE_DEEP },
+    tag: { label: `${input.percent}% SET UP`, color: INK },
     heading: input.live ? "A few steps from Portfolio checked" : "A few steps from going live",
     body:
       paragraph(`Hi ${input.name},`) +
@@ -492,7 +496,7 @@ export function giftVoucherEmail(input: {
 }): EmailBody {
   const html = shell({
     preheader: `${input.purchaserName} has sent you ${input.amount} to spend on GLAMNET.`,
-    tag: { label: "GIFT VOUCHER", color: ROSE },
+    tag: { label: "GIFT VOUCHER", color: INK },
     heading: `${input.purchaserName} sent you ${input.amount}`,
     body:
       paragraph(`Hi ${input.recipientName},`) +
