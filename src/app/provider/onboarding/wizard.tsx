@@ -998,11 +998,13 @@ export function OnboardingWizard(props: {
             {step.key === "compliance" ? (
               <div className="max-w-lg space-y-4">
                 {props.documents.length > 0 ? (
-                  <ul className="space-y-2">
+                  <ul className="space-y-3">
                     {props.documents.map((document) => (
-                      <li key={document.id} className="rise-in flex items-center justify-between gap-3 rounded-glam-lg bg-sunken p-4 text-sm">
+                      <li key={document.id} className="rise-in flex items-center justify-between gap-3 rounded-glam-lg bg-sunken px-5 py-4 text-sm">
                         <span className="flex min-w-0 items-center gap-3">
-                          <IdentificationCard size={20} className="shrink-0 text-ink" aria-hidden />
+                          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-ink">
+                            <IdentificationCard size={20} aria-hidden />
+                          </span>
                           <span className="min-w-0">
                             <span className="block truncate font-medium text-ink">{document.fileName || document.kind}</span>
                             <span className="text-xs text-ink-muted">{DOCUMENT_KINDS.find(([kind]) => kind === document.kind)?.[1]}</span>

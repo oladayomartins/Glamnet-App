@@ -91,10 +91,17 @@ export function DocumentUpload({
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={disabled || progress !== null}
-        className="tap-44 flex w-full items-center justify-center gap-2 rounded-glam border border-dashed border-line bg-surface px-4 py-5 text-sm font-medium text-ink-muted transition hover:border-ink hover:text-ink disabled:opacity-50"
+        className="group tap-44 relative flex w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-glam-lg bg-sunken px-4 py-8 text-sm font-semibold text-ink-muted transition duration-[180ms] ease-glam hover:bg-line hover:text-ink disabled:opacity-50"
       >
-        <FileArrowUp size={18} weight="bold" aria-hidden />
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-ink transition duration-[240ms] ease-glam group-hover:bg-cta group-hover:text-on-cta">
+          <FileArrowUp size={20} weight="bold" aria-hidden />
+        </span>
         {progress !== null ? `Uploading… ${progress}%` : "Upload a photo or PDF"}
+        {progress !== null ? (
+          <span aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-line">
+            <span className="block h-full bg-ink transition-[width] duration-200" style={{ width: `${progress}%` }} />
+          </span>
+        ) : null}
       </button>
       <input
         ref={inputRef}
