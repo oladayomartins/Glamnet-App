@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Megaphone } from "@phosphor-icons/react/dist/ssr";
-import { Card, EmptyState, Pill, SectionTitle } from "@/components/ui";
+import { EmptyState, Pill, SectionTitle } from "@/components/ui";
 import { formatDay, formatMoney } from "@/lib/format";
 import { PROMOTION_WHERE, promotionState, type PromotionKey } from "@/lib/domain/promotions";
 import { abandonPromotionCheckout, confirmPromotion, vendorPromotionOverview } from "@/lib/server/promotions";
@@ -73,11 +73,11 @@ export default async function PromotePage({
   return (
     <div className="space-y-6">
       <div>
-        <Link href={`/provider/${id}/settings`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-brand-700">
+        <Link href={`/provider/${id}/settings`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-ink">
           ← Profile &amp; settings
         </Link>
-        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">Promote your storefront</h1>
-        <p className="mt-1 text-sm text-ink-muted">
+        <h1 className="font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.25rem]">Promote your storefront</h1>
+        <p className="mt-3 max-w-2xl text-[15px] text-ink-muted">
           Pay once to be seen first, for a set number of days. No subscription and nothing renews on its own. Clients
           see promoted spots marked <span className="font-semibold text-ink">Sponsored</span>.
         </p>
@@ -112,16 +112,16 @@ export default async function PromotePage({
             Nothing is on sale right now. Check back soon.
           </EmptyState>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2">
             {overview.offers.map((offer) => (
-              <Card key={offer.key} className="flex flex-col gap-3 p-4">
+              <div key={offer.key} className="flex flex-col gap-5 rounded-glam-lg bg-sunken p-5 sm:p-6">
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink">
+                  <p className="inline-flex rounded-full bg-cta px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-on-cta">
                     {PROMOTION_WHERE[offer.key]}
                   </p>
-                  <h3 className="font-display text-lg font-bold text-ink">{offer.name}</h3>
-                  <p className="mt-1 text-sm text-ink-muted">{offer.description}</p>
-                  <p data-numeric className="mt-2 text-xs text-ink-muted">
+                  <h3 className="mt-3 font-display text-2xl font-extrabold tracking-[-0.03em] text-ink">{offer.name}</h3>
+                  <p className="mt-1.5 text-[15px] text-ink-muted">{offer.description}</p>
+                  <p data-numeric className="mt-3 text-xs font-medium text-ink">
                     {offer.slotsFree} of {offer.slots} {offer.slots === 1 ? "slot" : "slots"} free now
                     {offer.scope === "CITY" ? ` in ${overview.city}` : " across the UK"}
                     {offer.runningUntil ? ` · yours runs until ${formatDay(offer.runningUntil)}` : ""}
@@ -136,7 +136,7 @@ export default async function PromotePage({
                     disabled={!overview.isAcceptingWork}
                   />
                 ) : null}
-              </Card>
+              </div>
             ))}
           </div>
         )}
@@ -152,11 +152,11 @@ export default async function PromotePage({
         {overview.history.length === 0 ? (
           <EmptyState icon={<Megaphone size={24} weight="light" />}>Nothing bought yet.</EmptyState>
         ) : (
-          <Card className="divide-y divide-line overflow-hidden p-0">
+          <div className="divide-y divide-line overflow-hidden rounded-glam-lg bg-sunken">
             {overview.history.map((promotion) => {
               const state = promotionState(promotion, now);
               return (
-                <div key={promotion.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div key={promotion.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                   <div className="min-w-0">
                     <p className="font-semibold text-ink">
                       {/* The note carries the admin's cancellation detail after
@@ -184,7 +184,7 @@ export default async function PromotePage({
                 </div>
               );
             })}
-          </Card>
+          </div>
         )}
       </section>
     </div>
