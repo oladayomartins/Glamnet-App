@@ -34,7 +34,7 @@ function renderInline(nodes: Inline[], keyPrefix = "i"): ReactNode[] {
           </code>
         );
       case "link": {
-        const className = "font-semibold text-accent-700 underline decoration-line underline-offset-2 hover:decoration-ink";
+        const className = "font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink";
         return node.external ? (
           <a key={key} href={node.href} className={className} target="_blank" rel="noopener noreferrer">
             {renderInline(node.children, key)}
