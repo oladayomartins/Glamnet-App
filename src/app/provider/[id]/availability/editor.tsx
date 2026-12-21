@@ -150,18 +150,28 @@ export function AvailabilityEditor({
             return (
               <div
                 key={day}
-                className="flex flex-wrap items-center gap-3 px-5 py-4"
+                className="flex flex-wrap items-center gap-3 px-5 py-3.5"
               >
-                <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3">
+                <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-4">
                   <input
                     type="checkbox"
                     checked={row.working}
                     onChange={(event) =>
                       update(day, { working: event.target.checked })
                     }
-                    className="size-5 accent-[var(--glam-ink)]"
+                    className="peer sr-only"
                   />
-                  <span className="text-[15px] font-medium text-ink">
+                  <span
+                    aria-hidden
+                    className="relative h-7 w-12 shrink-0 rounded-full bg-line transition duration-[180ms] ease-glam peer-checked:bg-cta peer-focus-visible:ring-2 peer-focus-visible:ring-ink peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-sunken [&>span]:left-1 peer-checked:[&>span]:left-6 peer-checked:[&>span]:bg-on-cta"
+                  >
+                    <span className="absolute top-1 size-5 rounded-full bg-surface shadow-card transition-all duration-[180ms] ease-glam" />
+                  </span>
+                  <span
+                    className={`font-display text-[17px] font-bold tracking-[-0.01em] ${
+                      row.working ? "text-ink" : "text-ink-muted"
+                    }`}
+                  >
                     {label}
                   </span>
                 </label>
@@ -232,14 +242,14 @@ export function AvailabilityEditor({
       {/* --- Sector coverage -------------------------------------------- */}
       <section>
         <SectionTitle>Sector coverage</SectionTitle>
-        <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
-          <p className="text-[15px] text-ink">
-            You cover <span className="font-semibold">{sector}</span> in {city}.
+        <div className="on-dark rounded-glam-lg bg-black p-5 ring-1 ring-line sm:p-6">
+          <p className="font-display text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl">
+            You cover {sector} in {city}.
           </p>
           {/* Read-only, because it is: a vendor belongs to exactly one hub in
               this build, and their sector is set during vetting. Offering a
               picker that could not be honoured would be worse than saying so. */}
-          <p className="mt-2 text-sm text-ink-muted">
+          <p className="mt-3 max-w-2xl text-sm text-ink-muted">
             Coverage is set when your application is approved. To work a
             different sector, contact us — moving you would change where you
             appear in search.
@@ -421,7 +431,8 @@ function TimeInput({
         type="time"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-11 rounded-glam-input border border-line bg-surface px-2 text-[15px] text-ink outline-none focus:border-ink"
+        data-numeric
+        className="min-h-11 rounded-full bg-surface px-4 text-[15px] font-semibold text-ink outline-none ring-1 ring-transparent transition duration-[180ms] ease-glam hover:ring-line focus:ring-ink"
       />
     </label>
   );
