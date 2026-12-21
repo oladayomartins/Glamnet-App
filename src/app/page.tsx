@@ -147,7 +147,7 @@ function homeFaqs(cities: string[]): { question: string; answer: string }[] {
     {
       question: "Are GLAMNET vendors verified?",
       answer:
-        "GLAMNET vets vendors by their real work, not paperwork. Portfolio checked vendors show at least 4 photos of their own work, a linked Instagram or TikTok, and have completed ID and bank checks through Stripe. Vendors with the optional Verified badge have also had their insurance, licence or certificate checked by GLAMNET, and licensed treatments such as massage, lash extensions, chemical relaxers and acrylic or BIAB nails always need approved insurance. Each vendor runs their own independent business.",
+        "GLAMNET vets vendors by their real work, not paperwork. Portfolio checked vendors show at least 4 photos of their own work, a linked Instagram or TikTok, and have completed ID and bank checks through Stripe. Vendors with the optional Verified badge have also had their insurance, licence or certificate checked by GLAMNET, and vendors offering licensed treatments such as massage, lash extensions and cluster lashes, chemical relaxers and acrylic or BIAB nails are encouraged to show their insurance. Look for the Verified badge if that matters to you. Each vendor runs their own independent business.",
     },
     {
       question: "Which cities does GLAMNET cover?",

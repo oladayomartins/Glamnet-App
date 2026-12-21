@@ -426,9 +426,9 @@ export default async function BecomeVendorPage() {
             area and hours are in — no certificates or diplomas needed. Add 4 photos of your own
             work, your Instagram or TikTok and your bank (Stripe checks your ID) and you&rsquo;re shown
             as &ldquo;Portfolio checked&rdquo;. Have insurance or a certificate? Upload it for the
-            optional Verified badge. Massage, chemical relaxers and bleaching, lash extensions, and
-            acrylic or BIAB nails need UK public liability and treatment insurance before you can
-            list them.
+            optional Verified badge. Offering massage, chemical relaxers and bleaching, lash extensions and cluster
+            lashes, or acrylic or BIAB nails? You can list them straight away — we recommend UK public
+            liability and treatment insurance, and uploading it earns the Verified badge.
           </Faq>
           <Faq q="Do I need my own website?">
             No. Your storefront is your website — a link you can share anywhere, with your lookbook,

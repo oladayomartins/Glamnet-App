@@ -112,9 +112,10 @@ export default async function TermsPage() {
                   <strong>Insurance &amp; hygiene standards.</strong> Vendors are solely responsible for holding valid
                   public liability and treatment insurance, any local council registrations (including any special
                   treatment licence required for massage or aesthetics) and any qualification the law requires for a
-                  service they list, and for keeping them current. Licensed treatments (massage and wellness, chemical
-                  hair relaxing or bleaching, lash extensions, and acrylic or BIAB nails) can only be listed once we have
-                  seen proof of UK public liability and treatment insurance. Vendors must maintain strict health, sanitation and
+                  service they list, and for keeping them current. GLAMNET does not check insurance before a service is
+                  listed. Vendors offering licensed treatments (massage and wellness, chemical hair relaxing or bleaching,
+                  lash extensions and cluster lashes, and acrylic or BIAB nails) are strongly encouraged to hold UK public
+                  liability and treatment insurance and may upload it for the optional Verified badge. Vendors must maintain strict health, sanitation and
                   hygiene standards in every workspace.
                 </>,
                 <>
