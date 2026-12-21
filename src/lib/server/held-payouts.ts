@@ -115,7 +115,8 @@ export async function releaseHeldPayouts(
     }
     const claimed = await prisma.booking.updateMany({
       where: { id: booking.id, payoutHeld: true },
-      data: { payoutHeld: false, transferId },
+      // A new transfer to pay out to the vendor's bank (vendor-payouts.ts).
+      data: { payoutHeld: false, transferId, vendorPayoutSettledAt: null },
     });
     if (claimed.count === 0) continue;
     await prisma.bookingStatusEvent.create({

@@ -246,6 +246,15 @@ model Provider {
   // --- Payouts (Stripe Connect Express) -----------------------------------
   stripeAccountId String  @default("")
   payoutsEnabled  Boolean @default(false)
+  /// When Stripe last confirmed the payout guardrails on the vendor's
+  /// account: manual payouts, debits for a negative balance, and GLAMNET
+  /// responsible for losses. Null means not yet confirmed, and nothing is paid
+  /// out to their bank until it is. See lib/server/vendor-payouts.ts.
+  payoutControlsAt         DateTime?
+  /// Set when GLAMNET was alerted that the vendor's Stripe balance went
+  /// negative; cleared once it is back at zero or above, so a new shortfall
+  /// alerts again.
+  negativeBalanceAlertedAt DateTime?
 
   /// Promoted by an admin: listed first in the directory and on the home page.
   isFeatured Boolean @default(false)
@@ -611,6 +620,23 @@ model Booking {
   disputeResolvedAt     DateTime?
   disputeResolvedBy     String    @default("")
 
+  // --- Payout to the vendor's bank (lib/server/vendor-payouts.ts) ------------
+  /// A card chargeback is open: nothing for this booking goes to the
+  /// vendor's bank until it closes.
+  payoutFrozen          Boolean   @default(false)
+  payoutFrozenReason    String    @default("")
+  /// Why the last payout run held this booking's payout, if it did.
+  payoutHoldReason      String    @default("")
+  /// Paid out to the vendor's bank so far, from this booking's transfers.
+  vendorPaidOutMinor    Int       @default(0)
+  /// Every transfer on the booking has been paid out. Cleared when a new
+  /// one arrives (a tip after the job), so it is paid out too.
+  vendorPayoutSettledAt DateTime?
+  /// Set once GLAMNET was alerted that this booking's money has sat in the
+  /// vendor's balance near Stripe's 90-day limit.
+  payoutAgeAlertedAt    DateTime?
+  vendorPayouts         VendorPayout[]
+
   // --- Promotions -------------------------------------------------------------
   /// Taken off what the customer is charged. Funded by GLAMNET: the vendor's
   /// payout is exactly what it would have been without the code.
@@ -645,6 +671,7 @@ model Booking {
   @@index([customerId, providerId])
   @@index([providerId, payoutHeld])
   @@index([settlementStatus, disputeWindowClosesAt])
+  @@index([vendorPayoutSettledAt])
   @@index([paymentStatus, appointmentStartAt])
   /// Finance, the Overview and the admin bookings list all range over this.
   @@index([bookingCreatedAt])
@@ -1194,4 +1221,33 @@ model VoucherRedemption {
   createdAt DateTime @default(now())
 
   @@index([voucherId])
+}
+
+/// One payout from a vendor's Stripe balance to their bank, for one booking.
+/// Recorded as PENDING before Stripe is asked, so a run that stops halfway
+/// retries the same payout under the same idempotency key rather than paying
+/// twice; FAILED rows don't count as paid.
+model VendorPayout {
+  id             String    @id @default(cuid())
+  bookingId      String
+  providerId     String
+  /// The booking's nth payout, from 0. Unique with the booking, so two runs
+  /// racing for the same payout can't both record one.
+  sequence       Int
+  amountMinor    Int
+  /// "PENDING" | "PAID" | "FAILED".
+  status         String    @default("PENDING")
+  stripePayoutId String    @default("")
+  failureReason  String    @default("")
+  /// A staff override of the pre-payout checks: who approved it and why.
+  approvedBy     String    @default("")
+  approvalNote   String    @default("")
+  createdAt      DateTime  @default(now())
+  paidAt         DateTime?
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([bookingId, sequence])
+  @@index([status, createdAt])
+  @@index([providerId, createdAt])
 }

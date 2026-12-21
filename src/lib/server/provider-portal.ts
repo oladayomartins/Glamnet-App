@@ -11,6 +11,7 @@ import { hubForPlace, lookupPostcode } from "./geo";
 import { isTrustedImageUrl } from "@/lib/imagekit";
 import { deleteImageKitFiles } from "./imagekit-admin";
 import { hasCurrentDeclaration, VENDOR_DECLARATION_VERSION } from "@/lib/legal";
+import { ensurePayoutControls } from "./vendor-payouts";
 
 /**
  * The Vendor Portal (Open Marketplace Directory §C, Flow 3): everything a
@@ -270,6 +271,12 @@ export async function startPayoutOnboarding(providerId: string, origin: string, 
       ? created
       : (await prisma.provider.findUniqueOrThrow({ where: { id: providerId } })).stripeAccountId;
   }
+
+  // Payout guardrails before any money can arrive: manual payouts and bank
+  // debits (set when the account is made, and put on older accounts here).
+  // Never throws: a vendor whose controls aren't confirmed yet can still
+  // link their bank, and simply isn't paid out until they are.
+  if (gateway.mode === "stripe" && !provider.payoutControlsAt) await ensurePayoutControls(providerId);
 
   // A vendor whose bank is already linked goes to their Stripe Express
   // dashboard: the onboarding form can't change a linked bank on an Express

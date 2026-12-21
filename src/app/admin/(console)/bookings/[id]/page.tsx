@@ -20,6 +20,8 @@ import { chargeMinorOf, disputedAmountsOf, disputeStageOf } from "@/lib/domain/p
 import { paymentGateway } from "@/lib/server/payments";
 import { DisputeResolver } from "./dispute-resolver";
 import { BookingActions } from "./booking-actions";
+import { PayoutOverride } from "./payout-override";
+import { payoutDueAt } from "@/lib/domain/vendor-payouts";
 import { ADMIN_CANCELLABLE } from "@/lib/server/cancellations";
 import { REASSIGNABLE, reassignCandidates, refundability } from "@/lib/server/admin/booking-actions";
 import { voucherAppliedToBooking } from "@/lib/server/gift-vouchers";
@@ -56,6 +58,7 @@ export default async function AdminBookingPage({
       events: { orderBy: { createdAt: "asc" } },
       completionPhotos: { orderBy: { position: "asc" } },
       disputePhotos: { orderBy: { position: "asc" } },
+      vendorPayouts: { orderBy: { sequence: "asc" } },
       broadcasts: {
         orderBy: { sentAt: "asc" },
         include: { provider: { select: { id: true, name: true } } },
@@ -71,6 +74,8 @@ export default async function AdminBookingPage({
   const voucherMinor = await voucherAppliedToBooking(booking.id);
   const refundTerms = refundability(booking, voucherMinor);
   const statusWords = booking.status.toLowerCase().replaceAll("_", " ");
+  const hasTransfer = Boolean(booking.transferId || booking.reviewTipTransferId);
+  const payoutDue = payoutDueAt(booking);
 
   const accepted = booking.broadcasts.find((row) => row.status === "ACCEPTED");
   const minutesToAcceptance =
@@ -259,7 +264,26 @@ export default async function AdminBookingPage({
             ) : null}
             {booking.refundedMinor > 0 ? <Field name="refunded">{formatMoney(booking.refundedMinor)}{booking.refundId ? ` · ${booking.refundId}` : ""}</Field> : null}
             {booking.clawbackMinor > 0 ? <Field name="recovered_from_vendor">{formatMoney(booking.clawbackMinor)}{booking.transferReversalId ? ` · ${booking.transferReversalId}` : ""}</Field> : null}
+            {hasTransfer ? (
+              <Field name="paid_to_vendor_bank">
+                {formatMoney(booking.vendorPaidOutMinor)}
+                {booking.vendorPayoutSettledAt ? " · settled" : payoutDue ? ` · due from ${formatDayTime(payoutDue)}` : ""}
+              </Field>
+            ) : null}
+            {booking.payoutFrozen ? <Field name="payout_frozen">{booking.payoutFrozenReason || "yes"}</Field> : null}
+            {booking.payoutHoldReason && !booking.vendorPayoutSettledAt ? <Field name="payout_held">{booking.payoutHoldReason}</Field> : null}
+            {booking.vendorPayouts.map((payout) => (
+              <Field key={payout.id} name={`bank_payout_${payout.sequence + 1}`}>
+                {formatMoney(payout.amountMinor)} · {payout.status}
+                {payout.stripePayoutId ? ` · ${payout.stripePayoutId}` : ""}
+                {payout.failureReason ? ` · ${payout.failureReason}` : ""}
+                {payout.approvedBy ? ` · override by ${payout.approvedBy}: ${payout.approvalNote}` : ""}
+              </Field>
+            ))}
           </dl>
+          {hasTransfer && !booking.vendorPayoutSettledAt && paymentGateway().mode === "stripe" ? (
+            <PayoutOverride bookingId={booking.id} />
+          ) : null}
           {booking.paymentIntentId.startsWith("pi_") ? (
             <a
               href={`https://dashboard.stripe.com/payments/${booking.paymentIntentId}`}
