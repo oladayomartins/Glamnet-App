@@ -18,7 +18,7 @@ import {
   UNSECURED_CANCEL_HOURS,
 } from "@/lib/domain/payment-rules";
 import { formatMoney } from "@/lib/domain/pricing";
-import { voucherAppliedToBooking } from "./gift-vouchers";
+import { reverseVoucherClaim, voucherAppliedToBooking } from "./gift-vouchers";
 
 /**
  * Taking the customer's card, for every kind of booking.
@@ -462,7 +462,8 @@ export async function dispatchBroadcast(bookingId: string, now = new Date()) {
 
 /**
  * Close a booking that can't go ahead for want of payment (or of a vendor),
- * letting go of any hold. Guarded, so it runs once.
+ * letting go of any hold and putting any gift voucher value back. Guarded,
+ * so it runs once.
  */
 async function endUnpaidBooking(
   booking: Booking,
@@ -508,7 +509,13 @@ async function endUnpaidBooking(
     }
     return true;
   });
-  if (ended) await releaseHold(booking);
+  if (ended) {
+    await releaseHold(booking);
+    // Nothing was taken, so nothing of a voucher was spent. Idempotent.
+    await reverseVoucherClaim(booking.id).catch((error) =>
+      console.error("[payments] could not return the gift voucher", booking.id, error),
+    );
+  }
   return ended;
 }
 

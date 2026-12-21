@@ -1,5 +1,6 @@
 import { applyBps } from "./pricing";
 import { DEFAULT_FEE_RATES, type FeeRates } from "./fee-rates";
+import { chargeMinorOf, splitCardFirst } from "./payment-rules";
 
 /**
  * The cancellation policy: when a customer can cancel for free, what a late
@@ -78,6 +79,12 @@ export interface FeeBooking {
   discountMinor: number;
   /** Whether the card is in place; without it there is nothing to charge a fee to. */
   paymentStatus?: string;
+  /**
+   * What a gift voucher paid towards the booking (voucherAppliedToBooking).
+   * The card is held for the rest, so a fee can be taken from the two
+   * together: the card first, then the voucher. See feeFunding.
+   */
+  voucherMinor?: number;
 }
 
 /** The card was never secured: no hold, no saved card. */
@@ -98,10 +105,36 @@ export function serviceValueMinor(booking: Pick<FeeBooking, "subtotalMinor" | "e
   return booking.subtotalMinor + booking.emergencySurchargeMinor + booking.otherSurchargesMinor;
 }
 
-/** Never more than the card is actually charged for the booking. */
+/** What the card is held for once any gift voucher is taken off. */
+function cardHoldMinor(booking: FeeBooking): number {
+  return chargeMinorOf({ ...booking, voucherMinor: booking.voucherMinor ?? 0 });
+}
+
+/**
+ * Never more than the booking actually has behind it: the card hold plus
+ * whatever a gift voucher paid. Capping at the hold alone would let a
+ * voucher-funded booking escape its fee; capping at the invoice alone would
+ * ask the card for money the voucher holds.
+ */
 function capped(booking: FeeBooking, feeMinor: number): number {
-  const chargeMinor = booking.totalInvoicePriceMinor + booking.tipMinor - booking.discountMinor;
-  return Math.max(0, Math.min(feeMinor, chargeMinor));
+  const behindIt = cardHoldMinor(booking) + Math.max(0, booking.voucherMinor ?? 0);
+  return Math.max(0, Math.min(feeMinor, behindIt));
+}
+
+/**
+ * Where a fee comes from: the card hold first, then the voucher; and what of
+ * the voucher goes back on it.
+ *
+ * £100 booking, £60 voucher, £40 on the card: a £48 fee is £40 from the card
+ * and £8 from the voucher, with £52 back on it. A £30 fee is all card, and
+ * the whole £60 goes back.
+ */
+export function feeFunding(booking: FeeBooking, feeMinor: number) {
+  return splitCardFirst({
+    amountMinor: capped(booking, feeMinor),
+    cardMinor: cardHoldMinor(booking),
+    voucherMinor: booking.voucherMinor ?? 0,
+  });
 }
 
 /** Travel counted in a fee: only for a home visit. */

@@ -234,3 +234,45 @@ export function applyVoucher(input: {
     fullyCovered: charge > 0 && appliedMinor === charge,
   };
 }
+
+/**
+ * Booking statuses in which a voucher may still go on or come off: the
+ * booking is live and nothing has been taken yet.
+ */
+const VOUCHER_CHANGEABLE_STATUSES = [
+  "REQUESTED",
+  "BROADCAST",
+  "ACCEPTED",
+  "CONFIRMED",
+  "ADDRESS_UNLOCKED",
+  "PROVIDER_EN_ROUTE",
+  "ARRIVED",
+  "IN_PROGRESS",
+];
+
+/**
+ * Payment states in which the amount is not yet fixed. A pending hold is
+ * among them only because the server lets it go and the checkout starts a
+ * fresh one for the new amount (see applyVoucherToBooking).
+ */
+const VOUCHER_CHANGEABLE_PAYMENTS = ["NOT_STARTED", "PENDING_AUTHORISATION", "CARD_SAVED"];
+
+/**
+ * Why a voucher can't be put on, or taken off, this booking now — or null.
+ *
+ * Once a hold is authorised the amount is fixed; once money has been taken,
+ * refunded or let go, taking a voucher off would hand back value the booking
+ * has already spent, or that a cancellation already returned.
+ */
+export function voucherChangeProblem(booking: { status: string; paymentStatus: string }): string | null {
+  if (booking.paymentStatus === "AUTHORISED" || booking.paymentStatus === "ESCROW_RELEASED") {
+    return "This booking is already paid for.";
+  }
+  if (!VOUCHER_CHANGEABLE_STATUSES.includes(booking.status)) {
+    return "This booking can no longer take a gift voucher.";
+  }
+  if (!VOUCHER_CHANGEABLE_PAYMENTS.includes(booking.paymentStatus)) {
+    return "The voucher on this booking can't be changed now.";
+  }
+  return null;
+}

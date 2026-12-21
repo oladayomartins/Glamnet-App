@@ -2,6 +2,7 @@ import { prisma } from "./prisma";
 import { paymentGateway, PaymentError, type PaymentMode } from "./payments";
 import { disputedAmountsOf } from "@/lib/domain/payment-rules";
 import { releaseHeldTips } from "./tips";
+import { voucherAppliedToBooking } from "./gift-vouchers";
 import { syncPortfolioCheck } from "./portfolio-check";
 
 /**
@@ -82,14 +83,25 @@ export async function releaseHeldPayouts(
   for (const booking of held) {
     const amountMinor = heldAmountOf(booking);
     let transferId = "";
-    if (amountMinor > 0 && booking.paymentIntentId) {
+    // A gift voucher paid some or all of it: that part sits in GLAMNET's
+    // balance with no charge behind it, so the payout goes from the balance,
+    // as it would have at release (moveReleasedMoney in escrow.ts). Tied to
+    // the card's charge instead, Stripe would refuse it every day for
+    // exceeding the charge — or, with no card at all, it would be marked
+    // paid without ever being sent.
+    const voucherMinor = amountMinor > 0 ? await voucherAppliedToBooking(booking.id) : 0;
+    const destinationAccountId = provider.stripeAccountId || `sim_acct_${providerId}`;
+    if (amountMinor > 0 && (voucherMinor > 0 || booking.paymentIntentId)) {
       try {
-        ({ transferId } = await gateway.transferHeldPayout({
-          bookingId: booking.id,
-          paymentIntentId: booking.paymentIntentId,
-          destinationAccountId: provider.stripeAccountId || `sim_acct_${providerId}`,
-          amountMinor,
-        }));
+        ({ transferId } =
+          voucherMinor > 0
+            ? await gateway.transferFromBalance({ bookingId: booking.id, destinationAccountId, amountMinor })
+            : await gateway.transferHeldPayout({
+                bookingId: booking.id,
+                paymentIntentId: booking.paymentIntentId,
+                destinationAccountId,
+                amountMinor,
+              }));
       } catch (error) {
         // One refused transfer mustn't hold up the rest; it stays held and is
         // retried by the daily job (retryHeldPayouts).

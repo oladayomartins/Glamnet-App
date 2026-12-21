@@ -7,6 +7,7 @@ import { voidPaymentForBooking } from "./escrow";
 import { mustHoldPayout } from "./held-payouts";
 import { deliverBookingNotice, formatAppointment } from "./notifications";
 import {
+  feeFunding,
   noShowAllowedFrom,
   noShowFeeMinor,
   PROVIDER_CANCELLABLE,
@@ -19,7 +20,7 @@ import {
   FREE_CANCELLATION_HOURS,
 } from "@/lib/domain/cancellation";
 import { disputeWindowClosesAt } from "@/lib/domain/completion";
-import { reverseVoucherClaim } from "./gift-vouchers";
+import { keepVoucherValue, voucherAppliedToBooking } from "./gift-vouchers";
 import { formatMoney } from "@/lib/domain/pricing";
 import { addMinutes } from "@/lib/domain/availability";
 
@@ -47,6 +48,8 @@ export const ADMIN_CANCELLABLE = ["REQUESTED", "BROADCAST", ...PROVIDER_CANCELLA
 type FullBooking = Booking & {
   customer: { name: string; email: string; stripeCustomerId: string };
   provider: { name: string; email: string; stripeAccountId: string; payoutsEnabled: boolean; approvalStatus: string } | null;
+  /** What a gift voucher paid towards it; the card is held for the rest. */
+  voucherMinor: number;
 };
 
 async function load(bookingId: string): Promise<FullBooking> {
@@ -58,7 +61,7 @@ async function load(bookingId: string): Promise<FullBooking> {
     },
   });
   if (!booking) throw new BookingError("Booking not found.", "NOT_FOUND", 404);
-  return booking;
+  return { ...booking, voucherMinor: await voucherAppliedToBooking(bookingId) };
 }
 
 const firstName = (name: string) => name.split(/\s+/)[0] || name;
@@ -126,16 +129,10 @@ export async function cancelBooking(
   if (!fee?.collected) await voidPaymentForBooking(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }));
   const charged = fee?.collected ? fee.feeMinor : 0;
 
-  // Put any gift voucher value back on the voucher. Only when nothing was
-  // charged: a late-cancellation fee is money the booking kept, so the
-  // voucher that paid it has been spent. Reversal is idempotent, so a retried
-  // cancellation gives the value back once.
-  if (charged === 0) {
-    const restored = await reverseVoucherClaim(booking.id, now);
-    if (restored.restoredMinor > 0) {
-      console.info(`[vouchers] returned ${restored.restoredMinor} to the voucher on ${booking.id}`);
-    }
-  }
+  // Put back whatever of a gift voucher the fee didn't use: all of it when
+  // nothing was charged, the remainder when the fee needed some of it (the
+  // card pays first). Idempotent, so a retried cancellation returns it once.
+  await settleVoucher(booking.id, fee?.collected ? fee.fromVoucherMinor : 0, now);
 
   await tellEveryone(booking, by.role, { charged, payout: fee?.collected ? fee.payoutMinor : 0, reason, fee, now });
   return prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
@@ -176,6 +173,8 @@ export async function markNoShow(bookingId: string, providerId: string, now = ne
   if (!fee?.collected) await voidPaymentForBooking(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }));
 
   const charged = fee?.collected ? fee.feeMinor : 0;
+  // As with a cancellation: the voucher keeps only what the fee took from it.
+  await settleVoucher(booking.id, fee?.collected ? fee.fromVoucherMinor : 0, now);
   const when = formatAppointment(booking.appointmentStartAt);
   await prisma.notification.create({
     data: {
@@ -209,6 +208,12 @@ export async function markNoShow(bookingId: string, providerId: string, now = ne
   return prisma.booking.findUniqueOrThrow({ where: { id: bookingId } });
 }
 
+/** Keep `keptMinor` of the booking's gift voucher and put the rest back. */
+async function settleVoucher(bookingId: string, keptMinor: number, now: Date) {
+  const { restoredMinor } = await keepVoucherValue(bookingId, keptMinor, now);
+  if (restoredMinor > 0) console.info(`[vouchers] returned ${restoredMinor} to the voucher on ${bookingId}`);
+}
+
 /** Move the booking to its end state, once. */
 async function claim(booking: Booking, to: "CANCELLED" | "NO_SHOW", actor: string, note: string, now: Date) {
   await prisma.$transaction(async (tx) => {
@@ -237,24 +242,47 @@ async function claim(booking: Booking, to: "CANCELLED" | "NO_SHOW", actor: strin
 }
 
 type FeeResult =
-  | { collected: true; feeMinor: number; payoutMinor: number; payoutHeld: boolean }
+  | {
+      collected: true;
+      feeMinor: number;
+      /** The part of the fee a gift voucher paid; the card paid the rest. */
+      fromVoucherMinor: number;
+      payoutMinor: number;
+      payoutHeld: boolean;
+    }
   | { collected: false; why: string };
 
 /**
- * Take the fee from the card: capture just the fee from the hold (the rest
- * of the hold is released by the same capture), and pay the vendor their
- * share. A card only saved for later is charged the fee directly.
+ * Take the fee: from the card first, then from any gift voucher on the
+ * booking (feeFunding). The card's part is captured from the hold (the rest
+ * of the hold is released by the same capture); a card only saved for later
+ * is charged its part directly. The vendor is paid their share of the whole
+ * fee.
+ *
+ * With a voucher in the fee, the payout goes out of GLAMNET's balance, as at
+ * release (moveReleasedMoney in escrow.ts): a transfer tied to the card's
+ * charge may not exceed it, and the voucher's part has no charge behind it.
+ *
+ * All or nothing: if the card's part can't be taken, no fee is taken at all
+ * and the voucher goes back in full.
  */
-async function collectFee(booking: FullBooking, feeMinor: number, travelInFee: number, now: Date): Promise<FeeResult> {
+async function collectFee(booking: FullBooking, requestedFeeMinor: number, travelInFee: number, now: Date): Promise<FeeResult> {
   const gateway = paymentGateway();
   let paymentIntentId = booking.paymentIntentId;
   let holdAttempts = booking.holdAttempts;
+  let captured = false;
+
+  const { fromCardMinor, fromVoucherMinor } = feeFunding(booking, requestedFeeMinor);
+  const feeMinor = fromCardMinor + fromVoucherMinor;
+  if (feeMinor <= 0) return { collected: false, why: "nothing to take the fee from" };
 
   try {
-    if (booking.paymentStatus === "CARD_SAVED" && booking.paymentMethodId) {
+    if (fromCardMinor === 0) {
+      // The voucher covers the fee: the card, if any, is not touched.
+    } else if (booking.paymentStatus === "CARD_SAVED" && booking.paymentMethodId) {
       const hold = await gateway.authoriseSaved({
         bookingId: booking.id,
-        amountMinor: feeMinor,
+        amountMinor: fromCardMinor,
         stripeCustomerId: booking.customer.stripeCustomerId,
         paymentMethodId: booking.paymentMethodId,
         description: `GLAMNET — cancellation fee, ${booking.provider?.name ?? "booking"}`,
@@ -283,14 +311,48 @@ async function collectFee(booking: FullBooking, feeMinor: number, travelInFee: n
     // A vendor who isn't verified, or hasn't finished payout set-up, still
     // earns their share; it is kept back and paid out automatically once
     // they are (lib/server/held-payouts.ts).
-    const payoutHeld = !booking.provider || mustHoldPayout(booking.provider, gateway.mode);
-    const { transferId } = await gateway.captureAndTransfer({
-      bookingId: booking.id,
-      paymentIntentId,
-      destinationAccountId: booking.provider?.stripeAccountId || `sim_acct_${booking.providerId}`,
-      payoutMinor: payoutHeld ? 0 : vendorShare,
-      captureMinor: feeMinor,
-    });
+    let payoutHeld = !booking.provider || mustHoldPayout(booking.provider, gateway.mode);
+    const destinationAccountId = booking.provider?.stripeAccountId || `sim_acct_${booking.providerId}`;
+    let transferId = "";
+    if (fromVoucherMinor === 0) {
+      ({ transferId } = await gateway.captureAndTransfer({
+        bookingId: booking.id,
+        paymentIntentId,
+        destinationAccountId,
+        payoutMinor: payoutHeld ? 0 : vendorShare,
+        captureMinor: fromCardMinor,
+      }));
+      captured = true;
+    } else {
+      // Capture the card's part, paying nobody from it...
+      if (fromCardMinor > 0) {
+        await gateway.captureAndTransfer({
+          bookingId: booking.id,
+          paymentIntentId,
+          destinationAccountId,
+          payoutMinor: 0,
+          captureMinor: fromCardMinor,
+        });
+        captured = true;
+      }
+      // ...and pay the vendor's share of the whole fee from the balance. If
+      // that transfer is refused the fee still stands (the card has been
+      // charged): the share is kept back as a held payout, which goes out
+      // from the balance in the same way (held-payouts.ts).
+      if (!payoutHeld) {
+        try {
+          ({ transferId } = await gateway.transferFromBalance({
+            bookingId: booking.id,
+            destinationAccountId,
+            amountMinor: vendorShare,
+          }));
+        } catch (error) {
+          if (!(error instanceof PaymentError)) throw error;
+          console.error("[cancellations] fee payout refused; holding it", booking.id, error.message);
+          payoutHeld = true;
+        }
+      }
+    }
 
     await prisma.booking.update({
       where: { id: booking.id },
@@ -319,11 +381,11 @@ async function collectFee(booking: FullBooking, feeMinor: number, travelInFee: n
         },
       });
     }
-    return { collected: true, feeMinor, payoutMinor: vendorShare, payoutHeld };
+    return { collected: true, feeMinor, fromVoucherMinor, payoutMinor: vendorShare, payoutHeld };
   } catch (error) {
     if (!(error instanceof PaymentError)) throw error;
     console.error("[cancellations] fee not collected", booking.id, error.message);
-    if (paymentIntentId && paymentIntentId !== booking.paymentIntentId) {
+    if (!captured && paymentIntentId && paymentIntentId !== booking.paymentIntentId) {
       await gateway.void(paymentIntentId).catch(() => undefined);
     }
     return await noFee(booking, holdAttempts, `Stripe refused: ${error.message}`);

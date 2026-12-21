@@ -22,6 +22,7 @@ import { DisputeResolver } from "./dispute-resolver";
 import { BookingActions } from "./booking-actions";
 import { ADMIN_CANCELLABLE } from "@/lib/server/cancellations";
 import { REASSIGNABLE, reassignCandidates, refundability } from "@/lib/server/admin/booking-actions";
+import { voucherAppliedToBooking } from "@/lib/server/gift-vouchers";
 import { pinWithholdingRecord } from "@/lib/server/pin-withholding";
 import { PIN_WITHHOLDING_LABEL, PIN_WITHHOLDING_WINDOW_DAYS } from "@/lib/domain/pin-withholding";
 
@@ -67,7 +68,8 @@ export default async function AdminBookingPage({
 
   const canReassign = REASSIGNABLE.includes(booking.status) && booking.paymentStatus !== "ESCROW_RELEASED";
   const candidates = canReassign ? await reassignCandidates(booking.id) : [];
-  const refundTerms = refundability(booking);
+  const voucherMinor = await voucherAppliedToBooking(booking.id);
+  const refundTerms = refundability(booking, voucherMinor);
   const statusWords = booking.status.toLowerCase().replaceAll("_", " ");
 
   const accepted = booking.broadcasts.find((row) => row.status === "ACCEPTED");
@@ -315,9 +317,10 @@ export default async function AdminBookingPage({
           bookingId={booking.id}
           reason={booking.disputeReason}
           stage={disputeStageOf(booking.paymentStatus)}
-          chargeMinor={disputedAmountsOf(booking).chargeMinor}
-          payoutMinor={disputedAmountsOf(booking).payoutMinor}
-          feeOnly={disputedAmountsOf(booking).feeOnly}
+          chargeMinor={disputedAmountsOf(booking, voucherMinor).chargeMinor}
+          payoutMinor={disputedAmountsOf(booking, voucherMinor).payoutMinor}
+          voucherMinor={disputedAmountsOf(booking, voucherMinor).voucherMinor}
+          feeOnly={disputedAmountsOf(booking, voucherMinor).feeOnly}
         />
       ) : null}
 

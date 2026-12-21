@@ -29,6 +29,7 @@ export function DisputeResolver({
   stage,
   chargeMinor,
   payoutMinor,
+  voucherMinor = 0,
   feeOnly = false,
 }: {
   bookingId: string;
@@ -36,6 +37,8 @@ export function DisputeResolver({
   stage: DisputeStage;
   chargeMinor: number;
   payoutMinor: number;
+  /** The part of chargeMinor a gift voucher paid. */
+  voucherMinor?: number;
   /** The dispute is about a late-cancellation or missed-appointment fee. */
   feeOnly?: boolean;
 }) {
@@ -51,6 +54,7 @@ export function DisputeResolver({
           stage,
           chargeMinor,
           payoutMinor,
+          voucherMinor,
           ruling: { refundMinor: toPence(refund), clawbackMinor: toPence(clawback) },
         }),
         problem: null,
@@ -58,7 +62,7 @@ export function DisputeResolver({
     } catch (cause) {
       return { plan: null, problem: cause instanceof Error ? cause.message : "Check the amounts." };
     }
-  }, [stage, chargeMinor, payoutMinor, refund, clawback]);
+  }, [stage, chargeMinor, payoutMinor, voucherMinor, refund, clawback]);
 
   const preset = (share: number) => {
     setRefund(toPounds(Math.round(chargeMinor * share)));
@@ -150,6 +154,9 @@ export function DisputeResolver({
               : preview.plan.stage === "RELEASED"
                 ? "The refund goes back to the customer's card, and the recovery is reversed from the vendor's transfer."
                 : "No money moves; the dispute is closed with your note."}
+            {preview.plan.voucherRefundMinor > 0
+              ? ` ${formatMoney(preview.plan.voucherRefundMinor)} of the refund goes back on the customer's gift voucher.`
+              : ""}
           </p>
         </dl>
       ) : (

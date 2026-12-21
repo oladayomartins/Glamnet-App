@@ -1,9 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { giftVoucherEmail, giftVoucherReceiptEmail } from "@/lib/email/templates";
 import { formatMoney } from "@/lib/domain/pricing";
+import { chargeMinorOf } from "@/lib/domain/payment-rules";
 import {
   applyVoucher,
   normaliseVoucherCode,
+  voucherChangeProblem,
   purchaseProblems,
   redemptionProblem,
   voucherCodeFrom,
@@ -324,7 +326,9 @@ export async function claimVoucher(
  *
  * For a cancellation or refund. Marked reversed rather than deleted, so the
  * ledger still shows that it happened, and conditional on not already being
- * reversed, so running it twice gives the value back once.
+ * reversed, so running it twice gives the value back once. Only what the
+ * booking still holds goes back: any part returned earlier (keepVoucherValue)
+ * is not returned twice.
  */
 export async function reverseVoucherClaim(
   bookingId: string,
@@ -334,20 +338,149 @@ export async function reverseVoucherClaim(
   if (!claim || claim.reversedAt) return { restoredMinor: 0 };
 
   const marked = await prisma.voucherRedemption.updateMany({
-    where: { bookingId, reversedAt: null },
+    where: { bookingId, reversedAt: null, returnedMinor: claim.returnedMinor },
     data: { reversedAt: now },
+  });
+  if (marked.count === 0) return { restoredMinor: 0 };
+
+  const restoredMinor = Math.max(0, claim.amountMinor - claim.returnedMinor);
+  if (restoredMinor > 0) {
+    await prisma.giftVoucher.update({
+      where: { id: claim.voucherId },
+      data: { balanceMinor: { increment: restoredMinor } },
+    });
+  }
+  return { restoredMinor };
+}
+
+/**
+ * Let the booking keep `keepMinor` of its voucher value and put the rest back.
+ *
+ * For a cancellation fee that needed only part of the voucher, or a refund
+ * that gives part of it back. Keeping nothing is a full reversal. Keeping as
+ * much as the booking already holds, or more, changes nothing — which is what
+ * makes a repeat harmless: the second run finds the target already met.
+ *
+ * Guarded on the amount returned so far, so two runs racing give the
+ * difference back once.
+ */
+export async function keepVoucherValue(
+  bookingId: string,
+  keepMinor: number,
+  now = new Date(),
+): Promise<{ restoredMinor: number }> {
+  const keep = Math.max(0, Math.round(keepMinor));
+  if (keep === 0) return reverseVoucherClaim(bookingId, now);
+
+  const claim = await prisma.voucherRedemption.findUnique({ where: { bookingId } });
+  if (!claim || claim.reversedAt) return { restoredMinor: 0 };
+
+  const held = claim.amountMinor - claim.returnedMinor;
+  if (keep >= held) return { restoredMinor: 0 };
+  const restoredMinor = held - keep;
+
+  const marked = await prisma.voucherRedemption.updateMany({
+    where: { bookingId, reversedAt: null, returnedMinor: claim.returnedMinor },
+    data: { returnedMinor: claim.returnedMinor + restoredMinor },
   });
   if (marked.count === 0) return { restoredMinor: 0 };
 
   await prisma.giftVoucher.update({
     where: { id: claim.voucherId },
-    data: { balanceMinor: { increment: claim.amountMinor } },
+    data: { balanceMinor: { increment: restoredMinor } },
   });
-  return { restoredMinor: claim.amountMinor };
+  return { restoredMinor };
 }
 
 /** What a booking paid by voucher, if anything. */
 export async function voucherAppliedToBooking(bookingId: string): Promise<number> {
   const claim = await prisma.voucherRedemption.findUnique({ where: { bookingId } });
-  return claim && !claim.reversedAt ? claim.amountMinor : 0;
+  return claim && !claim.reversedAt ? Math.max(0, claim.amountMinor - claim.returnedMinor) : 0;
+}
+
+/* ------------------------------------------------------------------------ *
+ * At the checkout
+ * ------------------------------------------------------------------------ */
+
+const CHECKOUT_BOOKING_SELECT = {
+  id: true,
+  customerId: true,
+  status: true,
+  paymentStatus: true,
+  paymentIntentId: true,
+  totalInvoicePriceMinor: true,
+  tipMinor: true,
+  discountMinor: true,
+} as const;
+
+/** The customer's own booking, if a voucher may still go on or come off it. */
+async function changeableBooking(bookingId: string, customerId: string) {
+  const booking = await prisma.booking.findUnique({ where: { id: bookingId }, select: CHECKOUT_BOOKING_SELECT });
+  if (!booking || booking.customerId !== customerId) throw new VoucherError("Booking not found.", 404);
+  const problem = voucherChangeProblem(booking);
+  if (problem) throw new VoucherError(problem, 409);
+  return booking;
+}
+
+/**
+ * Let go of a hold the customer has not finished authorising, so the
+ * checkout makes a fresh one for the new amount. Left open, it would still
+ * take the old amount if the customer finished the card form they had.
+ *
+ * The paymentIntentId is cleared first, guarded on the hold still pending,
+ * and only then cancelled with Stripe — so a card that authorised a moment
+ * ago is never cancelled under a booking that already counts it. Returns
+ * false when that happened, and nothing was let go.
+ */
+async function letGoOfPendingHold(booking: { id: string; paymentStatus: string; paymentIntentId: string | null }) {
+  if (booking.paymentStatus !== "PENDING_AUTHORISATION" || !booking.paymentIntentId) return true;
+  const cleared = await prisma.booking.updateMany({
+    where: { id: booking.id, paymentStatus: "PENDING_AUTHORISATION", paymentIntentId: booking.paymentIntentId },
+    data: { paymentIntentId: "" },
+  });
+  if (cleared.count === 0) return false;
+  await paymentGateway()
+    .void(booking.paymentIntentId)
+    .catch((error) => console.error("[vouchers] could not release the pending hold", booking.id, error));
+  return true;
+}
+
+/**
+ * Put a voucher towards a booking at the checkout.
+ *
+ * Only on a live booking whose amount isn't fixed yet (voucherChangeProblem).
+ * A hold the customer was part-way through is let go once the voucher is
+ * claimed, so it can't go through for the full amount; the checkout then
+ * starts the card step again for what is left.
+ */
+export async function applyVoucherToBooking(
+  input: { bookingId: string; customerId: string; code: string },
+  now = new Date(),
+): Promise<ClaimedVoucher> {
+  const booking = await changeableBooking(input.bookingId, input.customerId);
+  const claimed = await claimVoucher(
+    { code: input.code, bookingId: booking.id, chargeMinor: chargeMinorOf(booking) },
+    now,
+  );
+  if (!(await letGoOfPendingHold(booking))) {
+    // The card authorised for the full amount while the voucher was being
+    // claimed: the booking is paid, so the voucher goes back untouched.
+    await reverseVoucherClaim(booking.id, now);
+    throw new VoucherError("Your card has just been authorised for this booking, so the voucher wasn't used.", 409);
+  }
+  return claimed;
+}
+
+/** Take the voucher back off a booking, before its card is taken. */
+export async function removeVoucherFromBooking(
+  input: { bookingId: string; customerId: string },
+  now = new Date(),
+): Promise<{ restoredMinor: number }> {
+  const booking = await changeableBooking(input.bookingId, input.customerId);
+  // The pending hold is for the reduced amount; let it go before giving the
+  // voucher back, so it can't then go through for too little.
+  if (!(await letGoOfPendingHold(booking))) {
+    throw new VoucherError("Your card has just been authorised for this booking, so the voucher stays on it.", 409);
+  }
+  return reverseVoucherClaim(booking.id, now);
 }

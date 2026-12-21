@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  feeFunding,
   freeCancellationEndsAt,
   lateCancellationFeeMinor,
   noShowAllowedFrom,
@@ -11,6 +12,7 @@ import {
   vendorShareOfFeeMinor,
   type FeeBooking,
 } from "../cancellation";
+import { DEFAULT_FEE_RATES } from "../fee-rates";
 
 const HOUR = 60 * 60 * 1_000;
 const start = new Date("2026-10-10T14:00:00Z");
@@ -168,5 +170,48 @@ describe("no-shows", () => {
     const premises = booking({ serviceLocation: "VENDOR_PREMISES" });
     expect(noShowAllowedFrom(premises, null)).toEqual(at(-0.25));
     expect(noShowAllowedFrom({ ...premises, status: "ARRIVED" }, null)).toBeNull();
+  });
+});
+
+describe("a fee on a booking a gift voucher helped pay for", () => {
+  // £100 booking: £60 on a voucher, £40 held on the card.
+  const vouchered = (overrides: Partial<FeeBooking> = {}) =>
+    booking({
+      serviceLocation: "VENDOR_PREMISES",
+      subtotalMinor: 9_600,
+      travelFeeMinor: 0,
+      totalInvoicePriceMinor: 10_000,
+      paymentStatus: "AUTHORISED",
+      voucherMinor: 6_000,
+      ...overrides,
+    });
+
+  it("charges a late fee bigger than the card hold, taking the rest from the voucher", () => {
+    const quote = quoteCustomerCancellation(vouchered(), at(10));
+    expect(quote).toMatchObject({ allowed: true, kind: "LATE", feeMinor: 4_800 });
+    // £40 from the card, £8 from the voucher, £52 back on the voucher.
+    expect(feeFunding(vouchered(), 4_800)).toEqual({ fromCardMinor: 4_000, fromVoucherMinor: 800, voucherReturnedMinor: 5_200 });
+  });
+
+  it("takes a fee the card can cover from the card alone, and returns the whole voucher", () => {
+    const smaller = vouchered({ subtotalMinor: 6_000 });
+    expect(lateCancellationFeeMinor(smaller)).toBe(3_000);
+    expect(feeFunding(smaller, 3_000)).toEqual({ fromCardMinor: 3_000, fromVoucherMinor: 0, voucherReturnedMinor: 6_000 });
+  });
+
+  it("caps the fee at the card hold plus the voucher, never more", () => {
+    const missed = noShowFeeMinor(vouchered(), { ...DEFAULT_FEE_RATES, noShowFeeBps: 20_000 });
+    expect(missed).toBe(10_000);
+    expect(feeFunding(vouchered(), 25_000)).toEqual({ fromCardMinor: 4_000, fromVoucherMinor: 6_000, voucherReturnedMinor: 0 });
+  });
+
+  it("takes a fee wholly from a voucher that paid for the whole booking", () => {
+    const voucherOnly = vouchered({ voucherMinor: 10_000 });
+    expect(lateCancellationFeeMinor(voucherOnly)).toBe(4_800);
+    expect(feeFunding(voucherOnly, 4_800)).toEqual({ fromCardMinor: 0, fromVoucherMinor: 4_800, voucherReturnedMinor: 5_200 });
+  });
+
+  it("is unchanged for a booking without a voucher", () => {
+    expect(feeFunding(booking(), 3_000)).toEqual({ fromCardMinor: 3_000, fromVoucherMinor: 0, voucherReturnedMinor: 0 });
   });
 });
