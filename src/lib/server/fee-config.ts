@@ -139,7 +139,15 @@ export async function publishFeeRates(
 
   const row = await prisma.$transaction(async (tx) => {
     const created = await tx.platformFeeConfig.create({
-      data: { ...rates, note: note.trim().slice(0, 300), createdBy: adminEmail, effectiveFrom },
+      data: {
+        ...rates,
+        // Retired column: there is one booking fee now. Kept equal to it so
+        // older code and reports reading the column see the right amount.
+        directTrustFeeMinor: rates.trustFeeMinor,
+        note: note.trim().slice(0, 300),
+        createdBy: adminEmail,
+        effectiveFrom,
+      },
     });
     if (!rise && rates.travelFeeMinor !== before.travelFeeMinor) {
       await tx.hub.updateMany({ data: { travelFeeMinor: rates.travelFeeMinor } });

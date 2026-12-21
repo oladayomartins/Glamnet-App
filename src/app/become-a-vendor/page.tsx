@@ -68,9 +68,9 @@ export default async function BecomeVendorPage() {
   // Worked example on a £100 service, through the real settlement engine.
   // Each example carries the trust fee its route charges the client.
   const example = (source: "DIRECT_LINK" | "MARKETPLACE") => ({
-    totalMinor: 10_000 + trustFeeFor(source, rates),
+    totalMinor: 10_000 + trustFeeFor(rates),
     commissionableMinor: 10_000,
-    trustFeeMinor: trustFeeFor(source, rates),
+    trustFeeMinor: trustFeeFor(rates),
     tipMinor: 0,
     commission: decideCommission({ source, hasPriorBooking: false }, rates),
   });
@@ -335,9 +335,7 @@ export default async function BecomeVendorPage() {
           Tips always go to you in full, and so does any travel fee when you visit a client at
           home.{" "}
           {trustFee > 0
-            ? rates.directTrustFeeMinor > 0
-              ? `The client pays a ${formatMoney(trustFee)} trust fee on marketplace bookings and ${formatMoney(rates.directTrustFeeMinor)} through your own link — it never comes out of your pay.`
-              : `The ${formatMoney(trustFee)} trust fee is paid by the client, and only on marketplace bookings: clients who book through your own link pay none.`
+            ? `The client pays a ${formatMoney(trustFee)} trust fee on every booking, through the marketplace or your own link — it never comes out of your pay.`
             : "Clients pay no booking fee."}{" "}
           After that first booking, the same client is yours at {repeatPct} for good.
           {rates.discoveryCommissionBps === 0

@@ -108,19 +108,14 @@ describe("settle", () => {
 });
 
 describe("trustFeeFor", () => {
-  it("charges no trust fee on a direct-link booking", () => {
-    expect(trustFeeFor("DIRECT_LINK")).toBe(0);
+  it("charges the same £0.50 however the booking was made", () => {
+    expect(trustFeeFor()).toBe(50);
   });
 
-  it("charges the standard £0.50 on marketplace and emergency bookings", () => {
-    expect(trustFeeFor("MARKETPLACE")).toBe(50);
-    expect(trustFeeFor("BROADCAST")).toBe(50);
-  });
-
-  it("leaves a direct-link vendor's payout unchanged apart from the card fee on 50p", () => {
+  it("keeps the booking fee out of a direct-link vendor's payout", () => {
     const commission = decideCommission({ source: "DIRECT_LINK", hasPriorBooking: false });
-    const result = settle({ totalMinor: 10_000, commissionableMinor: 10_000, trustFeeMinor: 0, tipMinor: 0, commission });
-    expect(result.chargeMinor).toBe(10_000);
+    const result = settle({ totalMinor: 10_050, commissionableMinor: 10_000, trustFeeMinor: 50, tipMinor: 0, commission });
+    expect(result.chargeMinor).toBe(10_050);
     expect(result.providerPayoutMinor).toBe(10_000 - 200);
   });
 });

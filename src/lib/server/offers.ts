@@ -181,7 +181,7 @@ export function checkoutFees(
 ): { travelFeeMinor: number; trustFeeMinor: number } {
   return {
     travelFeeMinor: serviceLocation === "CUSTOMER_ADDRESS" ? hubTravelFeeMinor : 0,
-    trustFeeMinor: trustFeeFor("MARKETPLACE", rates),
+    trustFeeMinor: trustFeeFor(rates),
   };
 }
 
