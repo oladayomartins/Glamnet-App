@@ -24,10 +24,12 @@ export interface FeeRates {
   cardFeeBps: number;
   /** The fixed part of that allocation, once per booking. Pence. */
   cardFeeFixedMinor: number;
-  /** Client booking fee on marketplace and emergency bookings. Pence. */
+  /**
+   * The client's booking fee, the same on every booking: through the
+   * marketplace or the vendor's own link. One fee leaves the client no reason
+   * to dodge marketplace attribution. Pence.
+   */
   trustFeeMinor: number;
-  /** Client booking fee on a booking through the vendor's own link. Pence. */
-  directTrustFeeMinor: number;
   /** Late cancellation, as a share of the service price. Basis points. */
   lateCancellationFeeBps: number;
   /** Missed appointment, as a share of the booking (service price plus travel). Basis points. */
@@ -44,7 +46,6 @@ export const DEFAULT_FEE_RATES: FeeRates = {
   // row) keep the rates they were made under. The 25p is published as a rate.
   cardFeeFixedMinor: 0,
   trustFeeMinor: 50,
-  directTrustFeeMinor: 0,
   lateCancellationFeeBps: 5_000,
   noShowFeeBps: 5_000,
   travelFeeMinor: 500,
@@ -72,7 +73,6 @@ export const FEE_RATE_LIMITS: Record<keyof FeeRates, { max: number; unit: "bps" 
   cardFeeBps: { max: 1_000, unit: "bps" },
   cardFeeFixedMinor: { max: 500, unit: "pence" },
   trustFeeMinor: { max: 5_000, unit: "pence" },
-  directTrustFeeMinor: { max: 5_000, unit: "pence" },
   lateCancellationFeeBps: { max: MAX_FORFEIT_BPS, unit: "bps" },
   noShowFeeBps: { max: MAX_FORFEIT_BPS, unit: "bps" },
   travelFeeMinor: { max: 10_000, unit: "pence" },
@@ -87,7 +87,6 @@ export const FEE_RATE_LABELS: Record<keyof FeeRates, string> = {
   cardFeeBps: "Payment processing allocation",
   cardFeeFixedMinor: "Payment processing allocation, per booking",
   trustFeeMinor: "Customer booking fee",
-  directTrustFeeMinor: "Own-link booking fee",
   lateCancellationFeeBps: "Late cancellation fee",
   noShowFeeBps: "Missed appointment fee",
   travelFeeMinor: "Travel fee",

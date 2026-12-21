@@ -30,9 +30,9 @@ export default async function TermsPage() {
   const rates = await currentFeeRates();
   // The policy's worked example: a £100.00 service booked through the marketplace.
   const example = settle({
-    totalMinor: 10_000 + trustFeeFor("MARKETPLACE", rates),
+    totalMinor: 10_000 + trustFeeFor(rates),
     commissionableMinor: 10_000,
-    trustFeeMinor: trustFeeFor("MARKETPLACE", rates),
+    trustFeeMinor: trustFeeFor(rates),
     tipMinor: 0,
     commission: decideCommission({ source: "MARKETPLACE", hasPriorBooking: false }, rates),
   });
@@ -193,7 +193,7 @@ export default async function TermsPage() {
                 The price you see before you confirm is the full price: the Vendor&rsquo;s price for each service, any
                 travel fee for a home visit, and{" "}
                 {rates.trustFeeMinor > 0
-                  ? <>a flat {formatMoney(rates.trustFeeMinor)} Customer Booking Fee on bookings made through the GLAMNET marketplace ({rates.directTrustFeeMinor > 0 ? `${formatMoney(rates.directTrustFeeMinor)} through a Vendor’s own link` : "none through a Vendor’s own link"})</>
+                  ? <>a flat {formatMoney(rates.trustFeeMinor)} Customer Booking Fee on every booking, whether made through the GLAMNET marketplace or a Vendor&rsquo;s own link</>
                   : "no booking fee"}
                 , less any promo code.
               </p>
@@ -221,7 +221,7 @@ export default async function TermsPage() {
                 On every booking GLAMNET deducts a {cardFeeLabel(rates)} Payment Processing Allocation to cover
                 banking and gateway costs. On a {formatMoney(10_000)} service the Customer pays the listed{" "}
                 {formatMoney(10_000)}
-                {rates.trustFeeMinor > 0 ? ` (plus the ${formatMoney(rates.trustFeeMinor)} booking fee on a marketplace booking)` : ""}
+                {rates.trustFeeMinor > 0 ? ` (plus the ${formatMoney(rates.trustFeeMinor)} booking fee)` : ""}
                 , and the Vendor receives {formatMoney(example.providerPayoutMinor)}. Each booking shows the Vendor&rsquo;s
                 payout and any fees.
               </p>

@@ -43,8 +43,8 @@ export const BOOKING_SOURCES: readonly BookingSource[] = [
  * vendor's own link was brought by the vendor, not by GLAMNET, so they pay
  * none; marketplace and emergency bookings pay the standard fee.
  */
-export function trustFeeFor(source: BookingSource, rates: FeeRates = DEFAULT_FEE_RATES): number {
-  return source === "DIRECT_LINK" ? rates.directTrustFeeMinor : rates.trustFeeMinor;
+export function trustFeeFor(rates: FeeRates = DEFAULT_FEE_RATES): number {
+  return rates.trustFeeMinor;
 }
 
 /** Rule B by default: the acquisition commission on a first discovery booking. */
