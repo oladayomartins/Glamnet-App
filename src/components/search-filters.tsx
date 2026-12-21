@@ -185,7 +185,7 @@ export function SearchFilters({
           onKeyDown={submitOnEnter}
           onBlur={() => values.q !== initial.q && apply(values)}
           placeholder="Braids, bridal makeup, gele…"
-          className="min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-brand-400"
+          className="min-h-12 w-full rounded-full border border-transparent bg-sunken px-4 text-[15px] text-ink outline-none transition duration-[180ms] ease-glam hover:border-line focus:border-ink focus:bg-surface"
         />
       </label>
 
@@ -214,7 +214,7 @@ export function SearchFilters({
         type="button"
         onClick={nearMe}
         disabled={locating}
-        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm font-medium text-ink transition duration-[180ms] ease-glam hover:border-ink disabled:opacity-60"
+        className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-sunken px-4 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98] disabled:opacity-60"
       >
         <Crosshair size={15} weight="light" aria-hidden />
         {locating ? "Finding you…" : "Near me"}
@@ -281,10 +281,8 @@ export function SearchFilters({
                   : [...values.tags, value],
               })
             }
-            className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-sm font-medium transition duration-[180ms] ease-glam ${
-              on
-                ? "border-ink bg-accent-100/40 text-ink"
-                : "border-line bg-surface text-ink-muted hover:border-ink"
+            className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition duration-[180ms] ease-glam active:scale-[0.98] ${
+              on ? "bg-cta text-on-cta" : "bg-sunken text-ink hover:bg-line"
             }`}
           >
             {label}
@@ -295,7 +293,7 @@ export function SearchFilters({
   );
 
   return (
-    <div className="sticky top-[61px] z-10 -mx-4 border-b border-line bg-canvas/92 px-4 py-3 backdrop-blur">
+    <div className="sticky top-[61px] z-10 -mx-4 border-b border-line bg-canvas/92 px-4 py-4 backdrop-blur">
       {/* Wide: the controls are the bar. */}
       <div className="hidden flex-wrap items-center gap-2 sm:flex">{controls}</div>
 
@@ -317,20 +315,20 @@ export function SearchFilters({
             onKeyDown={submitOnEnter}
             onBlur={() => values.q !== initial.q && apply(values)}
             placeholder="Braids, bridal makeup, gele…"
-            className="min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-brand-400"
+            className="min-h-12 w-full rounded-full border border-transparent bg-sunken px-4 text-[15px] text-ink outline-none transition duration-[180ms] ease-glam focus:border-ink focus:bg-surface"
           />
         </label>
         <button
           type="button"
           onClick={() => setSheetOpen(true)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-4 text-sm font-semibold text-ink ring-1 ring-line active:scale-[0.98]"
+          className="inline-flex min-h-12 items-center gap-2 rounded-full bg-cta px-5 text-sm font-semibold text-on-cta active:scale-[0.98]"
         >
           <FunnelSimple size={16} weight="light" aria-hidden />
           Filters
           {activeCount > 0 ? (
             <span
               data-numeric
-              className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-700 px-1 text-[11px] font-bold text-on-brand"
+              className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-on-cta px-1 text-[11px] font-bold text-cta"
             >
               {activeCount}
             </span>
@@ -356,7 +354,7 @@ export function SearchFilters({
             className="safe-bottom absolute inset-x-0 bottom-0 max-h-[85dvh] space-y-3 overflow-y-auto overscroll-contain rounded-t-glam-lg border-t border-line bg-surface p-4 shadow-raised"
           >
             <div className="flex items-center justify-between">
-              <p className="font-display text-lg font-semibold text-ink">
+              <p className="font-display text-xl font-extrabold tracking-[-0.02em] text-ink">
                 Filters
               </p>
               <button
@@ -397,7 +395,7 @@ function Select({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-brand-400 sm:w-auto"
+        className="min-h-12 w-full rounded-full border border-transparent bg-sunken px-4 text-[15px] text-ink outline-none transition duration-[180ms] ease-glam hover:border-line focus:border-ink focus:bg-surface sm:w-auto"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

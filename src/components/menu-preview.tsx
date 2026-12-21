@@ -29,7 +29,7 @@ export function MenuPreview({
 }) {
   if (services.length === 0) return null;
   const chip =
-    "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-line bg-canvas/40 px-3 text-xs text-ink transition duration-[180ms] ease-glam";
+    "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full bg-surface px-3.5 text-xs text-ink transition duration-[180ms] ease-glam";
   return (
     <div>
       <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Also on their menu</p>
@@ -48,7 +48,7 @@ export function MenuPreview({
               {slug ? (
                 <Link
                   href={`/pro/${slug}?${new URLSearchParams({ via: "directory", book: service.id }).toString()}`}
-                  className={`${chip} hover:border-ink`}
+                  className={`${chip} hover:bg-line`}
                 >
                   {body}
                 </Link>
@@ -62,7 +62,7 @@ export function MenuPreview({
           <li>
             <Link
               href={`/pro/${slug}?via=directory#services`}
-              className={`${chip} font-semibold text-accent-700 hover:border-ink`}
+              className={`${chip} font-semibold hover:bg-line`}
             >
               +{moreCount} more
             </Link>

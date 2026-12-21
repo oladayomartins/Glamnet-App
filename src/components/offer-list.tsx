@@ -79,7 +79,7 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
 
   return (
     <div className={selected ? "pb-[calc(7rem+var(--glam-consent-h,0px))]" : undefined}>
-      <ul className="space-y-2">
+      <ul className="space-y-3">
         {offers.map((offer) => {
           const isSelected = offer.providerId === selectedId;
           const isEmergency = offer.bookingType === "EMERGENCY";
@@ -90,17 +90,31 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
 
           const details = (
             <>
-              <GlamImage
-                src={offer.avatarUrl}
-                alt=""
-                width={128}
-                height={128}
-                className="h-14 w-14 shrink-0 rounded-glam-sm object-cover sm:h-16 sm:w-16"
-              />
+              {offer.avatarUrl ? (
+                <GlamImage
+                  src={offer.avatarUrl}
+                  alt=""
+                  width={128}
+                  height={128}
+                  className="h-16 w-16 shrink-0 rounded-glam object-cover sm:h-20 sm:w-20"
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-glam bg-cta font-display text-xl font-extrabold tracking-[-0.02em] text-on-cta sm:h-20 sm:w-20 sm:text-2xl"
+                >
+                  {offer.providerName
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((part) => part[0]?.toUpperCase())
+                    .join("")}
+                </span>
+              )}
 
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="text-[15px] font-bold text-ink group-hover:underline">
+                  <span className="font-display text-[17px] font-bold tracking-[-0.01em] text-ink group-hover:underline sm:text-lg">
                     {offer.providerName}
                   </span>
                   {offer.sponsored ? (
@@ -155,10 +169,8 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
               <div
                 // Phones: photo and details side by side, the bookable slot
                 // on its own row underneath, so neither is squeezed.
-                className={`rounded-glam border p-3 transition duration-[180ms] ease-glam sm:p-4 ${
-                  isSelected
-                    ? "border-ink bg-accent-100/30 ring-1 ring-ink"
-                    : "border-line bg-surface hover:border-ink"
+                className={`rounded-glam-lg bg-sunken p-4 transition duration-[180ms] ease-glam sm:p-5 ${
+                  isSelected ? "ring-2 ring-ink" : "ring-1 ring-transparent hover:ring-line"
                 }`}
               >
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
@@ -171,8 +183,8 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
                   onClick={() => setSelectedId(isSelected ? null : offer.providerId)}
                   aria-pressed={isSelected}
                   aria-label={`Book ${offer.providerName}, ${offer.serviceName}, ${formatCustomerDayTime(offer.startAt)}, ${formatMoney(offer.totalMinor)}`}
-                  className={`flex flex-wrap items-baseline justify-between gap-x-3 rounded-glam-sm border-t border-line pt-2 text-left sm:block sm:shrink-0 sm:border sm:px-4 sm:py-2.5 sm:text-right ${
-                    isSelected ? "sm:border-ink" : "sm:border-line hover:sm:border-ink"
+                  className={`flex flex-wrap items-baseline justify-between gap-x-3 rounded-glam-lg bg-surface px-4 py-3 text-left transition duration-[180ms] ease-glam active:scale-[0.99] sm:block sm:min-w-44 sm:shrink-0 sm:px-5 sm:py-3.5 sm:text-right ${
+                    isSelected ? "ring-2 ring-ink" : "ring-1 ring-transparent hover:ring-ink"
                   }`}
                 >
                   {/* The soonest this person can actually come, and the real
@@ -190,7 +202,7 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
                       formatCustomerDayTime(offer.startAt)
                     )}
                   </span>
-                  <span data-numeric className="block text-lg font-bold text-ink sm:mt-1">
+                  <span data-numeric className="block font-display text-2xl font-extrabold tracking-[-0.02em] text-ink sm:mt-1">
                     {formatMoney(offer.totalMinor)}
                   </span>
                   {offer.emergencySurchargeMinor > 0 ? (
@@ -200,7 +212,11 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
                   ) : (
                     <span className="block text-[11px] text-ink-muted">all in</span>
                   )}
-                  <span className="mt-0 block text-xs font-bold text-ink sm:mt-1.5">
+                  <span
+                    className={`mt-0 inline-flex min-h-8 items-center rounded-full px-3 text-xs font-bold sm:mt-2 ${
+                      isSelected ? "bg-surface text-ink ring-1 ring-ink" : "bg-cta text-on-cta"
+                    }`}
+                  >
                     {isSelected ? "Selected" : "Book this time"}
                   </span>
                 </button>
@@ -209,7 +225,7 @@ export function OfferList({ offers }: { offers: OfferRow[] }) {
                 {/* The rest of what they do, under the offer rather than
                     inside its link, so each service is its own way in. */}
                 {others.length > 0 ? (
-                  <div className="mt-3 border-t border-line pt-3">
+                  <div className="mt-4 border-t border-line pt-4">
                     <MenuPreview slug={offer.slug} services={others} moreCount={notListed} />
                   </div>
                 ) : null}
