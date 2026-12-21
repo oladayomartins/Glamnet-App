@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  arrivedFromAnotherSite,
   DISCOVERY_COOKIE,
   DISCOVERY_MAX_AGE_SECONDS,
   discoveryTarget,
@@ -20,20 +21,29 @@ import {
  */
 export async function proxy(request: NextRequest) {
   const response = await refreshSession(request);
-  rememberDiscovery(request, response);
-  return response;
+  return rememberDiscovery(request, response);
 }
 
 /**
  * A storefront opened from a GLAMNET listing (`?via=directory`) is recorded
  * in an HttpOnly cookie, which checkout reads to decide the booking source.
- * See booking-attribution.ts.
+ * The same link followed from another website records nothing and is sent
+ * to the address without the marker, so the page, a refresh and the
+ * sign-in return all agree with checkout. See booking-attribution.ts.
  */
-function rememberDiscovery(request: NextRequest, response: NextResponse) {
+function rememberDiscovery(request: NextRequest, response: NextResponse): NextResponse {
   const slug = discoveryTarget(request.nextUrl.pathname, request.nextUrl.searchParams);
-  if (!slug) return;
+  if (!slug) return response;
+  if (arrivedFromAnotherSite(request.headers, request.nextUrl.host)) {
+    const clean = request.nextUrl.clone();
+    clean.searchParams.delete("via");
+    const redirect = NextResponse.redirect(clean, 307);
+    // Keep any session cookie the refresh just rewrote.
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
+  }
   const value = withDiscovered(request.cookies.get(DISCOVERY_COOKIE)?.value, slug);
-  if (!value) return;
+  if (!value) return response;
   response.cookies.set(DISCOVERY_COOKIE, value, {
     httpOnly: true,
     sameSite: "lax",
@@ -41,6 +51,7 @@ function rememberDiscovery(request: NextRequest, response: NextResponse) {
     path: "/",
     maxAge: DISCOVERY_MAX_AGE_SECONDS,
   });
+  return response;
 }
 
 async function refreshSession(request: NextRequest): Promise<NextResponse> {

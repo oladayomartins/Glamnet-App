@@ -301,7 +301,12 @@ listings (directory, search, home page) link to storefronts with
 `via=directory`; the proxy records that vendor in an HttpOnly `glam_found`
 cookie for 30 days, and the quote and checkout routes read the cookie, never a
 `source` in the request body (`booking-attribution.ts`). A browser with no
-record of finding the vendor through GLAMNET books as a direct link. The
+record of finding the vendor through GLAMNET books as a direct link. Only a
+click inside GLAMNET counts: a `via=directory` link followed from another
+website (`Sec-Fetch-Site: cross-site`, or a foreign Referer on browsers
+without that header) records nothing and is redirected to the same address
+without the marker, so a vendor who shares a directory URL on their own
+socials is not charged marketplace commission for their own followers. The
 source sets the commission rule only: the customer's booking fee is one rate
 for every booking, so the customer pays the same either way and has no reason
 to hide where they found the vendor. (`PlatformFeeConfig.directTrustFeeMinor`

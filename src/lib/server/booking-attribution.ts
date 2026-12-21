@@ -13,6 +13,11 @@
  * from a later URL, or editing the checkout request, no longer turns a
  * marketplace booking into a direct one.
  *
+ * Only a click inside GLAMNET counts. A `?via=directory` link followed from
+ * another website (a vendor who pasted a directory URL into their Instagram
+ * bio, say) is that vendor's own traffic: the proxy records nothing and
+ * redirects to the same address without the marker.
+ *
  * Kept free of server-only imports: the proxy uses it too.
  */
 
@@ -65,6 +70,35 @@ export function discoveryTarget(pathname: string, searchParams: URLSearchParams)
     return null;
   }
   return SLUG.test(slug.toLowerCase()) ? slug.toLowerCase() : null;
+}
+
+/** Just the request headers this module reads. */
+export interface HeaderSource {
+  get(name: string): string | null;
+}
+
+/**
+ * Whether this request was a link followed from another website.
+ *
+ * Browsers say so in `Sec-Fetch-Site`: "cross-site" is another site, while
+ * "same-origin" and "same-site" are GLAMNET's own pages and "none" is an
+ * address typed, bookmarked or opened from an app. Older browsers that send
+ * no such header are judged by the Referer instead; with neither, the click
+ * is given the benefit of the doubt and counts.
+ */
+export function arrivedFromAnotherSite(headers: HeaderSource, host: string): boolean {
+  const site = headers.get("sec-fetch-site");
+  if (site) return site === "cross-site";
+  const referer = headers.get("referer");
+  if (!referer) return false;
+  let refererHost: string;
+  try {
+    refererHost = new URL(referer).host;
+  } catch {
+    return false;
+  }
+  const bare = (value: string) => value.toLowerCase().replace(/^www\./, "");
+  return bare(refererHost) !== bare(host);
 }
 
 /** The booking source for a storefront, from the discovery cookie alone. */
