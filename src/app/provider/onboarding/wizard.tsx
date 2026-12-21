@@ -1128,7 +1128,7 @@ export function OnboardingWizard(props: {
                         )}
                       </>
                     );
-                    const base = "rise-in flex w-full items-center gap-3 rounded-glam-lg border bg-sunken p-4 text-left text-sm";
+                    const base = "rise-in flex w-full items-center gap-3 rounded-glam-lg border bg-sunken px-5 py-4 text-left text-sm";
                     return (
                       <li key={item.key} style={{ animationDelay: `${at * 50}ms` }}>
                         {finished || item.key === "approval" ? (
@@ -1153,7 +1153,7 @@ export function OnboardingWizard(props: {
                   </p>
                 ) : null}
                 {props.declarationAcceptedAt ? (
-                  <p className="flex items-start gap-3 rounded-glam-lg bg-sunken p-4 text-sm text-ink-muted">
+                  <p className="flex items-start gap-3 rounded-glam-lg bg-sunken px-5 py-4 text-sm text-ink-muted">
                     <CheckCircle size={20} weight="fill" className="shrink-0 text-normal" aria-hidden />
                     <span>
                       You accepted the vendor declaration on{" "}
@@ -1164,7 +1164,7 @@ export function OnboardingWizard(props: {
                     </span>
                   </p>
                 ) : (
-                  <label className="flex items-start gap-3 rounded-glam-lg bg-sunken p-4 text-sm text-ink">
+                  <label className="flex items-start gap-3 rounded-glam-lg bg-sunken px-5 py-4 text-sm text-ink">
                     <input
                       type="checkbox"
                       checked={false}
