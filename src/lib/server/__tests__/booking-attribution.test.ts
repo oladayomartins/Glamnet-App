@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import {
+  arrivedFromAnotherSite,
   DISCOVERY_COOKIE,
   discoveredSlugs,
   discoveryTarget,
@@ -63,6 +64,30 @@ describe("discovery cookie", () => {
   });
 });
 
+describe("where a click came from", () => {
+  const from = (headers: Record<string, string>) => arrivedFromAnotherSite(new Headers(headers), "glamnetapp.com");
+
+  it("trusts the browser's Sec-Fetch-Site when it sends one", () => {
+    expect(from({ "sec-fetch-site": "cross-site" })).toBe(true);
+    expect(from({ "sec-fetch-site": "same-origin" })).toBe(false);
+    expect(from({ "sec-fetch-site": "same-site" })).toBe(false);
+    expect(from({ "sec-fetch-site": "none" })).toBe(false);
+    // The header wins over a Referer that says otherwise.
+    expect(from({ "sec-fetch-site": "same-origin", referer: "https://instagram.com/" })).toBe(false);
+  });
+
+  it("falls back to the Referer on browsers without it", () => {
+    expect(from({ referer: "https://www.instagram.com/ada" })).toBe(true);
+    expect(from({ referer: "https://glamnetapp.com/salons" })).toBe(false);
+    expect(from({ referer: "https://www.glamnetapp.com/salons" })).toBe(false);
+  });
+
+  it("counts a click it knows nothing about", () => {
+    expect(from({})).toBe(false);
+    expect(from({ referer: "not a url" })).toBe(false);
+  });
+});
+
 describe("checkout request", () => {
   it("drops a source the browser sends", () => {
     const parsed = storefrontCheckoutSchema.parse({
@@ -82,6 +107,43 @@ describe("proxy", () => {
     const cookie = response.cookies.get(DISCOVERY_COOKIE);
     expect(cookie?.value).toBe("ada-nails");
     expect(cookie?.httpOnly).toBe(true);
+  });
+
+  it("records a click from another GLAMNET page", async () => {
+    const { proxy } = await import("@/proxy");
+    const response = await proxy(
+      new NextRequest("https://glamnetapp.com/pro/ada-nails?via=directory", {
+        headers: { "sec-fetch-site": "same-origin", referer: "https://glamnetapp.com/search" },
+      }),
+    );
+    expect(response.cookies.get(DISCOVERY_COOKIE)?.value).toBe("ada-nails");
+  });
+
+  it("records nothing for a directory link followed from another website, and drops the marker", async () => {
+    const { proxy } = await import("@/proxy");
+    const response = await proxy(
+      new NextRequest("https://glamnetapp.com/pro/ada-nails?via=directory&book=s1", {
+        headers: { "sec-fetch-site": "cross-site", referer: "https://l.instagram.com/" },
+      }),
+    );
+    expect(response.cookies.get(DISCOVERY_COOKIE)).toBeUndefined();
+    expect(response.status).toBe(307);
+    const location = new URL(response.headers.get("location")!);
+    expect(location.pathname).toBe("/pro/ada-nails");
+    expect(location.searchParams.get("via")).toBeNull();
+    expect(location.searchParams.get("book")).toBe("s1");
+  });
+
+  it("keeps an earlier discovery when the vendor's own link is followed later", async () => {
+    const { proxy } = await import("@/proxy");
+    const response = await proxy(
+      new NextRequest("https://glamnetapp.com/pro/ada-nails?via=directory", {
+        headers: { "sec-fetch-site": "cross-site", cookie: `${DISCOVERY_COOKIE}=ada-nails` },
+      }),
+    );
+    // No new cookie is written, and the one already there is left as it is.
+    expect(response.cookies.get(DISCOVERY_COOKIE)).toBeUndefined();
+    expect(response.headers.get("set-cookie") ?? "").not.toContain(DISCOVERY_COOKIE);
   });
 
   it("leaves the cookie alone on a direct link", async () => {
