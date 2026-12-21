@@ -239,6 +239,22 @@ export const MATCHABLE_VENDOR = {
 } satisfies { OR: object[] };
 
 /**
+ * Whether a vendor can buy a featured placement: the same vendors the
+ * matching engine offers (Verified, or listed and Portfolio checked), with a
+ * storefront link for the placement to point at.
+ */
+export function canPromote(vendor: {
+  approvalStatus: string;
+  onboardedAt: Date | null;
+  portfolioCheckedAt: Date | null;
+  slug: string | null;
+}): boolean {
+  if (!vendor.slug) return false;
+  if (vendor.approvalStatus === "APPROVED") return true;
+  return vendor.approvalStatus === "PENDING" && vendor.onboardedAt !== null && vendor.portfolioCheckedAt !== null;
+}
+
+/**
  * Cookie holding the percentage a vendor collapsed their dashboard setup
  * banner at. Read by the layout on the server, written by the banner.
  */

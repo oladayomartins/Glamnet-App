@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { paymentGateway } from "./payments";
+import { canPromote, MATCHABLE_VENDOR } from "@/lib/domain/vendor-setup";
 import {
   CHECKOUT_HOLD_MINUTES,
   PROMOTION_SCOPE,
@@ -54,7 +55,8 @@ export async function vendorPromotionOverview(providerId: string, now = new Date
     select: {
       id: true,
       approvalStatus: true,
-      isVerified: true,
+      onboardedAt: true,
+      portfolioCheckedAt: true,
       slug: true,
       isAcceptingWork: true,
       hub: { select: { city: true } },
@@ -123,7 +125,8 @@ export async function vendorPromotionOverview(providerId: string, now = new Date
 
   return {
     city,
-    isLive: provider.approvalStatus === "APPROVED" && provider.isVerified && provider.slug !== null,
+    // Verified, or Portfolio checked: the vendors the matching engine offers.
+    isLive: canPromote(provider),
     isAcceptingWork: provider.isAcceptingWork,
     offers,
     history,
@@ -159,15 +162,18 @@ export async function startPromotionCheckout(input: {
       name: true,
       email: true,
       approvalStatus: true,
-      isVerified: true,
+      onboardedAt: true,
+      portfolioCheckedAt: true,
       slug: true,
       isAcceptingWork: true,
       hub: { select: { city: true } },
     },
   });
   if (!provider) throw new PromotionError("No vendor profile on this account.", 404, "NOT_FOUND");
-  if (provider.approvalStatus !== "APPROVED" || !provider.isVerified || !provider.slug) {
-    throw new PromotionError("Your storefront has to be live before you can promote it.");
+  if (!canPromote(provider)) {
+    throw new PromotionError(
+      "Promotions open up once you're Portfolio checked: 4 photos of your own work, your Instagram or TikTok, and your bank linked.",
+    );
   }
   if (!provider.isAcceptingWork) {
     throw new PromotionError("Turn new bookings back on first: a paused profile isn't shown, so a promotion would be wasted.");
@@ -377,7 +383,7 @@ export async function promotedProviderIds(key: PromotionKey, now = new Date()): 
         status: "PAID",
         startsAt: { lte: now },
         endsAt: { gt: now },
-        provider: { approvalStatus: "APPROVED", isAcceptingWork: true },
+        provider: { AND: [MATCHABLE_VENDOR], isAcceptingWork: true },
       },
       select: { providerId: true },
     });

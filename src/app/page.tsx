@@ -595,7 +595,7 @@ export default async function MarketingPage() {
 
       {spotlight.length > 0 ? (
         <Container className="pt-14 sm:pt-16">
-          <BlockHeading title="Sponsored vendors" lede="Verified vendors who pay to be shown here." />
+          <BlockHeading title="Sponsored vendors" lede="Portfolio checked and Verified vendors who pay to be shown here." />
           <Rail label="Sponsored vendors">
             {spotlight.map((provider) => (
               <div key={provider.id} className="w-[220px] shrink-0 snap-start sm:w-[250px]">

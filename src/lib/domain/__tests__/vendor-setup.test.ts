@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MATCHABLE_VENDOR, meetsPortfolioCheck, setupProgress, trustTier, type SetupFacts } from "../vendor-setup";
+import { MATCHABLE_VENDOR, canPromote, meetsPortfolioCheck, setupProgress, trustTier, type SetupFacts } from "../vendor-setup";
 
 const basics: SetupFacts = {
   name: "Ada Braids",
@@ -116,5 +116,21 @@ describe("MATCHABLE_VENDOR", () => {
         { approvalStatus: "PENDING", onboardedAt: { not: null }, portfolioCheckedAt: { not: null } },
       ],
     });
+  });
+});
+
+describe("canPromote", () => {
+  const listed = { approvalStatus: "PENDING", onboardedAt: new Date(), portfolioCheckedAt: null, slug: "ada" };
+
+  it("lets Verified and Portfolio checked vendors buy placements, not New ones", () => {
+    expect(canPromote({ ...listed, approvalStatus: "APPROVED" })).toBe(true);
+    expect(canPromote({ ...listed, portfolioCheckedAt: new Date() })).toBe(true);
+    expect(canPromote(listed)).toBe(false);
+  });
+
+  it("needs a storefront link, and never a suspended or rejected vendor", () => {
+    expect(canPromote({ ...listed, portfolioCheckedAt: new Date(), slug: null })).toBe(false);
+    expect(canPromote({ ...listed, portfolioCheckedAt: new Date(), approvalStatus: "SUSPENDED" })).toBe(false);
+    expect(canPromote({ ...listed, portfolioCheckedAt: new Date(), approvalStatus: "REJECTED" })).toBe(false);
   });
 });
