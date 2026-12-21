@@ -12,7 +12,7 @@ import {
   List,
   PlusSquare,
 } from "@phosphor-icons/react";
-import { Button, Card } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { promptInstall, useInstallState, usePlatform, type Platform } from "@/components/pwa/install-state";
 
@@ -38,16 +38,16 @@ const TAB_FOR: Record<Platform, Tab> = {
 };
 
 function Steps({ children }: { children: ReactNode }) {
-  return <ol className="space-y-3">{children}</ol>;
+  return <ol className="space-y-4">{children}</ol>;
 }
 
 function Step({ n, children }: { n: number; children: ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-metal font-mono text-xs font-bold text-metal-ink">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-cta font-display text-sm font-extrabold text-on-cta">
         {n}
       </span>
-      <span className="pt-0.5 text-[15px] text-ink">{children}</span>
+      <span className="pt-1 text-[15px] text-ink">{children}</span>
     </li>
   );
 }
@@ -63,12 +63,12 @@ function panels(site: ReactNode): Record<Tab, ReactNode> {
           Open <Key>{site}</Key> in <Key>Safari</Key>. (Chrome on iPhone works too on iOS 16.4 or later.)
         </Step>
         <Step n={2}>
-          Tap the <Key>Share</Key> button <Export size={18} className="inline align-text-bottom text-accent-700" aria-label="Share icon" /> — at
+          Tap the <Key>Share</Key> button <Export size={18} className="inline align-text-bottom text-ink" aria-label="Share icon" /> — at
           the bottom of the screen on iPhone, top right on iPad.
         </Step>
         <Step n={3}>
           Scroll down and tap <Key>Add to Home Screen</Key>{" "}
-          <PlusSquare size={18} className="inline align-text-bottom text-accent-700" aria-hidden />. If you don&rsquo;t see it, tap{" "}
+          <PlusSquare size={18} className="inline align-text-bottom text-ink" aria-hidden />. If you don&rsquo;t see it, tap{" "}
           <Key>Edit Actions</Key> at the bottom of the list and add it.
         </Step>
         <Step n={4}>
@@ -79,7 +79,7 @@ function panels(site: ReactNode): Record<Tab, ReactNode> {
           the app opened from the home screen.
         </Step>
       </Steps>
-      <p className="mt-4 rounded-glam-sm bg-sunken p-3 text-sm text-ink-muted">
+      <p className="mt-5 rounded-glam-lg bg-surface p-4 text-sm text-ink-muted">
         Notifications need iOS or iPadOS 16.4 or later. Check in <Key>Settings → General → About</Key>.
       </p>
     </>
@@ -91,7 +91,7 @@ function panels(site: ReactNode): Record<Tab, ReactNode> {
       </Step>
       <Step n={2}>
         If a bar offers <Key>Install app</Key>, tap it. Otherwise tap the menu{" "}
-        <DotsThreeVertical size={18} weight="bold" className="inline align-text-bottom text-accent-700" aria-label="three dots" /> at the top
+        <DotsThreeVertical size={18} weight="bold" className="inline align-text-bottom text-ink" aria-label="three dots" /> at the top
         right.
       </Step>
       <Step n={3}>
@@ -108,7 +108,7 @@ function panels(site: ReactNode): Record<Tab, ReactNode> {
         Open <Key>{site}</Key> in <Key>Samsung Internet</Key>.
       </Step>
       <Step n={2}>
-        Tap the menu <List size={18} weight="bold" className="inline align-text-bottom text-accent-700" aria-label="menu" /> at the bottom right.
+        Tap the menu <List size={18} weight="bold" className="inline align-text-bottom text-ink" aria-label="menu" /> at the bottom right.
       </Step>
       <Step n={3}>
         Tap <Key>Add page to</Key>, then <Key>Home screen</Key>, then <Key>Add</Key>. (If the address bar shows a download
@@ -131,7 +131,7 @@ function panels(site: ReactNode): Record<Tab, ReactNode> {
           Click <Key>Install</Key>. GLAMNET opens in its own window and is added to your Start menu, Dock or Launchpad.
         </Step>
       </Steps>
-      <p className="mt-4 rounded-glam-sm bg-sunken p-3 text-sm text-ink-muted">
+      <p className="mt-5 rounded-glam-lg bg-surface p-4 text-sm text-ink-muted">
         Firefox can&rsquo;t install web apps. You can still use GLAMNET in Firefox, and turn on notifications there.
       </p>
     </>
@@ -173,29 +173,29 @@ export function InstallGuide({ host }: { host: string }) {
   return (
     <div className="space-y-6">
       {installed || justInstalled ? (
-        <Card className="flex items-start gap-3 border-normal/30 p-4">
+        <div className="flex items-start gap-4 rounded-glam-lg border-l-4 border-normal bg-sunken p-5">
           <CheckCircle size={24} weight="fill" className="shrink-0 text-normal" aria-hidden />
           <div>
             <p className="font-semibold text-ink">GLAMNET is installed on this device</p>
             <p className="text-sm text-ink-muted">Open it from your home screen, Dock or Start menu. Now turn on notifications below.</p>
           </div>
-        </Card>
+        </div>
       ) : canPrompt ? (
-        <Card className="flex flex-wrap items-center gap-4 border-line p-4">
+        <div className="on-dark flex flex-wrap items-center gap-4 rounded-glam-lg bg-black p-5 ring-1 ring-line sm:p-6">
           {/* eslint-disable-next-line @next/next/no-img-element -- the app's own icon */}
           <img src="/icon-192.png" alt="" width={56} height={56} className="h-14 w-14 rounded-[14px] shadow-card" />
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-ink">Your browser can install GLAMNET in one tap</p>
+            <p className="font-display text-lg font-extrabold tracking-[-0.02em] text-ink">Your browser can install GLAMNET in one tap</p>
             <p className="text-sm text-ink-muted">No app store, nothing to pay, and it takes up almost no space.</p>
           </div>
           <Button onClick={install}>
             <DeviceMobile size={16} aria-hidden /> Install GLAMNET
           </Button>
-        </Card>
+        </div>
       ) : null}
 
       <div>
-        <div role="tablist" aria-label="Your device" className="flex flex-wrap gap-1.5">
+        <div role="tablist" aria-label="Your device" className="inline-flex max-w-full flex-wrap gap-1 rounded-[1.75rem] bg-sunken p-1">
           {TABS.map((entry) => (
             <button
               key={entry.key}
@@ -205,8 +205,8 @@ export function InstallGuide({ host }: { host: string }) {
               aria-selected={tab === entry.key}
               aria-controls={`panel-${entry.key}`}
               onClick={() => setChosen(entry.key)}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition ${
-                tab === entry.key ? "bg-metal text-metal-ink" : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
+              className={`inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition duration-[180ms] ease-glam ${
+                tab === entry.key ? "bg-cta text-on-cta" : "text-ink-muted hover:text-ink"
               }`}
             >
               {entry.icon}
@@ -223,7 +223,7 @@ export function InstallGuide({ host }: { host: string }) {
             hidden={tab !== entry.key}
             className="mt-4"
           >
-            <Card className="p-5">{PANELS[entry.key]}</Card>
+            <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">{PANELS[entry.key]}</div>
           </div>
         ))}
       </div>

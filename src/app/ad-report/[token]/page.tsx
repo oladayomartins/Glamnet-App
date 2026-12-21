@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DownloadSimple } from "@phosphor-icons/react/dist/ssr";
-import { Card, Pill } from "@/components/ui";
+import { Pill } from "@/components/ui";
 import { adReportByToken } from "@/lib/server/ad-report";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +40,9 @@ export default async function AdReportPage({ params }: PageProps<"/ad-report/[to
       <header className="space-y-3">
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-muted">Ad performance report</p>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-3xl font-bold tracking-[-0.02em] text-ink">{shared.name}</h1>
+          <h1 className="font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink sm:text-[3.5rem]">
+            {shared.name}
+          </h1>
           <Pill tone={shared.schedule === "LIVE" ? "positive" : "neutral"}>{SCHEDULE_LABEL[shared.schedule]}</Pill>
         </div>
         <p className="text-[15px] text-ink-muted">
@@ -60,7 +62,7 @@ export default async function AdReportPage({ params }: PageProps<"/ad-report/[to
           <img
             src={`${shared.imageUrl}?tr=w-900,fo-auto`}
             alt={`The ad: ${shared.name}`}
-            className="max-h-48 w-full rounded-glam border border-line object-cover"
+            className="max-h-56 w-full rounded-glam-lg object-cover"
           />
         ) : null}
         {shared.linkUrl ? (
@@ -70,54 +72,57 @@ export default async function AdReportPage({ params }: PageProps<"/ad-report/[to
         )}
       </header>
 
-      <section className="grid grid-cols-3 gap-3">
+      <section className="on-dark grid grid-cols-3 gap-4 rounded-glam-lg bg-black p-5 ring-1 ring-line sm:p-6">
         {[
           { label: "Views", value: number(report.impressions) },
           { label: "Clicks", value: number(report.clicks) },
           { label: "Click rate", value: ctr(report.impressions, report.clicks) },
         ].map((stat) => (
-          <Card key={stat.label} className="p-4">
+          <div key={stat.label}>
             <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">{stat.label}</p>
-            <p data-numeric className="mt-1 font-display text-2xl font-bold text-ink">
+            <p
+              data-numeric
+              className="mt-2 font-display text-[2rem] font-extrabold leading-none tracking-[-0.04em] text-ink sm:text-5xl"
+            >
               {stat.value}
             </p>
-          </Card>
+          </div>
         ))}
       </section>
-      <p className="-mt-3 text-xs text-ink-muted">
+      <p className="-mt-2 text-xs text-ink-muted">
         A view is counted when at least half of the ad is on someone&rsquo;s screen. A click is counted when someone taps
         it, before they are sent on.
       </p>
 
       <section>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-bold text-ink">Day by day</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl">Day by day</h2>
           <a
             href={`/ad-report/${token}/csv`}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-accent-700 ring-1 ring-line hover:bg-sunken"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-sunken px-5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98]"
           >
             <DownloadSimple size={15} aria-hidden /> Download spreadsheet
           </a>
         </div>
-        <Card className="overflow-hidden">
+        <div className="overflow-hidden rounded-glam-lg bg-sunken">
           <table className="w-full text-sm">
-            <thead className="bg-sunken text-left font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
+            <thead className="text-left font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
               <tr>
-                <th className="px-4 py-2 font-medium">Date</th>
-                <th className="px-4 py-2 font-medium">Views</th>
-                <th className="px-4 py-2 text-right font-medium">Clicks</th>
-                <th className="hidden px-4 py-2 text-right font-medium sm:table-cell">Click rate</th>
+                <th className="px-4 pb-2 pt-4 font-medium">Date</th>
+                <th className="px-4 pb-2 pt-4 font-medium">Views</th>
+                <th className="px-4 pb-2 pt-4 text-right font-medium">Clicks</th>
+                <th className="hidden px-4 pb-2 pt-4 text-right font-medium sm:table-cell">Click rate</th>
               </tr>
             </thead>
             <tbody>
               {newestFirst.map((row) => (
                 <tr key={row.day} className="border-t border-line">
-                  <td className="whitespace-nowrap px-4 py-2 text-ink">{dayLabel(row.day)}</td>
-                  <td className="w-full px-4 py-2">
+                  <td className="whitespace-nowrap px-4 py-3 text-ink">{dayLabel(row.day)}</td>
+                  <td className="w-full px-4 py-3">
                     <div className="flex items-center gap-2">
                       <span
                         aria-hidden
-                        className="block h-2 rounded-full bg-accent-500"
+                        className="block h-2 rounded-full bg-cta"
                         style={{ width: `${(row.impressions / busiest) * 100}%`, minWidth: row.impressions ? 4 : 0, maxWidth: "70%" }}
                       />
                       <span data-numeric className="font-mono text-xs text-ink">
@@ -125,17 +130,17 @@ export default async function AdReportPage({ params }: PageProps<"/ad-report/[to
                       </span>
                     </div>
                   </td>
-                  <td data-numeric className="px-4 py-2 text-right font-mono text-xs text-ink">
+                  <td data-numeric className="px-4 py-3 text-right font-mono text-xs text-ink">
                     {number(row.clicks)}
                   </td>
-                  <td data-numeric className="hidden px-4 py-2 text-right font-mono text-xs text-ink-muted sm:table-cell">
+                  <td data-numeric className="hidden px-4 py-3 text-right font-mono text-xs text-ink-muted sm:table-cell">
                     {ctr(row.impressions, row.clicks)}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </Card>
+        </div>
         <p className="mt-2 text-xs text-ink-muted">
           Days are UK dates. Totals above include every view and click since the ad was created, so they can be a little
           higher than the days listed add up to.

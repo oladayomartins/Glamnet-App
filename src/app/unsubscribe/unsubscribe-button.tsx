@@ -35,15 +35,15 @@ export function UnsubscribeButton({
 
   return (
     <div>
-      <h1 className="font-display text-xl font-bold text-ink">
+      <h1 className="font-display text-[2.25rem] font-extrabold leading-[1] tracking-[-0.04em] text-ink sm:text-[2.75rem]">
         {optedOut ? "You're unsubscribed" : "Unsubscribe from GLAMNET news?"}
       </h1>
-      <p className="mt-2 text-sm text-ink-muted">
+      <p className="mt-3 text-[15px] text-ink-muted">
         {optedOut
           ? `We won't send news or offers to ${email} again. You'll still get emails about your own bookings and account.`
           : `Stop news and offers emails to ${email}. Emails about your own bookings and account will still arrive.`}
       </p>
-      <div className="mt-5">
+      <div className="mt-6">
         {optedOut ? (
           <Button variant="ghost" onClick={() => change(false)} disabled={busy}>
             {busy ? "Saving…" : "Changed your mind? Resubscribe"}
