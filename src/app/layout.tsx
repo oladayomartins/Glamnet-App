@@ -163,7 +163,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* A black bar in both themes — `on-dark` scopes the dark palette,
               so every control inside renders its dark self. */}
           <header className="on-dark sticky top-0 z-20 border-b border-white/10 bg-black text-ink">
-            <div className="mx-auto flex h-16 w-full max-w-[var(--glam-page-max)] items-center justify-between gap-2 px-4">
+            {/* Always the wide width, whatever the page beneath it uses: the
+                full link row does not fit in the app width, and wrapped
+                onto two lines on the vendor and booking screens. */}
+            <div className="mx-auto flex h-16 w-full max-w-[80rem] items-center justify-between gap-2 px-4">
               <Link
                 href="/"
                 aria-label="GLAMNET home"
@@ -178,7 +181,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="tap-44 hidden rounded-full px-3 py-2 text-sm font-medium text-ink transition hover:bg-white/10 lg:inline-flex"
+                    className="tap-44 hidden whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-ink transition hover:bg-white/10 lg:inline-flex"
                   >
                     {item.label}
                   </Link>

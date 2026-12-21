@@ -71,7 +71,7 @@ export default async function EarningsPage({
         >
           ← Dashboard
         </Link>
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-[-0.02em] text-ink">
+        <h1 className="mt-1 font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">
           Earnings
         </h1>
         <p className="mt-1 text-sm text-ink-muted">

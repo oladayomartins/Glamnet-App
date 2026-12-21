@@ -119,7 +119,7 @@ const DOCUMENT_KINDS = [
 ] as const;
 
 const inputClass =
-  "mt-1.5 min-h-12 w-full rounded-glam-input border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition duration-[180ms] ease-glam placeholder:text-ink-muted/70 focus:border-accent-500 focus:ring-4 focus:ring-accent-500/15";
+  "mt-1.5 min-h-12 w-full rounded-glam-input border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition duration-[180ms] ease-glam placeholder:text-ink-muted/70 focus:border-ink focus:ring-4 focus:ring-ink/10";
 
 async function send(url: string, method: string, body?: unknown) {
   const response = await fetch(url, {
@@ -408,19 +408,19 @@ export function OnboardingWizard(props: {
       <div>
         {/* --- Progress --------------------------------------------------- */}
         <div className="flex items-center justify-between gap-4 text-xs text-ink-muted">
-          <span className="font-mono uppercase tracking-[0.18em] text-accent-700">
+          <span className="font-mono uppercase tracking-[0.18em] text-ink">
             {props.approved ? "Your storefront" : "Claim your free storefront"}
           </span>
           <span data-numeric>
             Step {index + 1} of {STEPS.length} ·{" "}
-            <span className={props.setup.verified ? "font-semibold text-normal-ink" : "font-semibold text-accent-700"}>
+            <span className={props.setup.verified ? "font-semibold text-normal-ink" : "font-semibold text-ink"}>
               {props.setup.percent}% set up
             </span>
           </span>
         </div>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
           <div
-            className="h-full rounded-full bg-metal transition-[width] duration-[480ms] ease-glam"
+            className="h-full rounded-full bg-cta transition-[width] duration-[480ms] ease-glam"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -433,7 +433,7 @@ export function OnboardingWizard(props: {
               aria-current={at === index ? "step" : undefined}
               className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition duration-[180ms] ease-glam ${
                 at === index
-                  ? "bg-accent-100 text-accent-700"
+                  ? "bg-sunken text-ink"
                   : done[entry.key]
                     ? "text-ink hover:bg-sunken"
                     : "text-ink-muted hover:bg-sunken"
@@ -456,7 +456,7 @@ export function OnboardingWizard(props: {
           }}
           className={`mt-8 ${direction === "forward" ? "step-forward" : "step-back"}`}
         >
-          <h1 className="font-display text-3xl font-bold tracking-[-0.025em] text-ink sm:text-[2.25rem]">
+          <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.5rem]">
             {step.title}
           </h1>
           <p className="mt-2 max-w-xl text-[15px] text-ink-muted">{step.lede.replace("{commission}", props.commissionPct)}</p>
@@ -512,11 +512,11 @@ export function OnboardingWizard(props: {
                       style={{ animationDelay: `${at * 50}ms` }}
                       className={`rise-in group relative overflow-hidden rounded-glam-lg border text-left transition duration-[240ms] ease-glam hover:-translate-y-0.5 ${
                         selected
-                          ? "border-accent-500 shadow-raised ring-2 ring-accent-500/40"
-                          : "border-line hover:border-accent-500/60"
+                          ? "border-ink shadow-raised ring-2 ring-line"
+                          : "border-line hover:border-ink"
                       }`}
                     >
-                      <span className="relative block aspect-[4/3] overflow-hidden bg-metal sm:aspect-[16/9]">
+                      <span className="relative block aspect-[4/3] overflow-hidden bg-placeholder sm:aspect-[16/9]">
                         {hub.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded ImageKit tile
                           <img
@@ -542,7 +542,7 @@ export function OnboardingWizard(props: {
                         <span
                           aria-hidden
                           className={`absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full transition duration-[240ms] ease-glam ${
-                            selected ? "bg-metal text-metal-ink" : "bg-obsidian/60 text-on-obsidian ring-1 ring-white/40"
+                            selected ? "bg-cta text-on-cta" : "bg-obsidian/60 text-on-obsidian ring-1 ring-white/40"
                           }`}
                         >
                           {selected ? <Check size={15} weight="bold" className="pop-in" /> : <Plus size={14} weight="bold" />}
@@ -551,7 +551,7 @@ export function OnboardingWizard(props: {
                       <span className="block bg-surface p-3 sm:p-4">
                         <span className="block font-display text-sm font-bold leading-tight text-ink sm:text-[15px]">{hub.name}</span>
                         <span className="mt-0.5 hidden text-xs text-ink-muted sm:block">{hub.blurb}</span>
-                        <span className="mt-1.5 block text-[11px] font-medium text-accent-700 sm:mt-2">
+                        <span className="mt-1.5 block text-[11px] font-medium text-ink sm:mt-2">
                           {catalogueFor(hub.name).length} services to choose from
                         </span>
                       </span>
@@ -566,7 +566,7 @@ export function OnboardingWizard(props: {
                 {hubs.length === 0 ? (
                   <p className="text-sm text-ink-muted">
                     Choose at least one specialty first.{" "}
-                    <button type="button" onClick={() => go(1)} className="font-semibold text-accent-700 hover:underline">
+                    <button type="button" onClick={() => go(1)} className="font-semibold text-ink hover:underline">
                       Pick specialties
                     </button>
                   </p>
@@ -586,7 +586,7 @@ export function OnboardingWizard(props: {
                           <li
                             key={item.id}
                             className={`rounded-glam border bg-surface transition duration-[240ms] ease-glam ${
-                              entry ? "border-accent-500 shadow-card" : "border-line hover:border-accent-500/60"
+                              entry ? "border-ink shadow-card" : "border-line hover:border-ink"
                             }`}
                           >
                             <button
@@ -599,7 +599,7 @@ export function OnboardingWizard(props: {
                               <span
                                 aria-hidden
                                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition duration-[240ms] ease-glam ${
-                                  entry ? "bg-metal text-metal-ink" : "ring-1 ring-line"
+                                  entry ? "bg-cta text-on-cta" : "ring-1 ring-line"
                                 }`}
                               >
                                 {entry ? <Check size={13} weight="bold" className="pop-in" /> : null}
@@ -665,8 +665,8 @@ export function OnboardingWizard(props: {
               <div className="max-w-lg space-y-5">
                 <Field label="Your storefront link">
                   <span
-                    className={`mt-1.5 flex items-center rounded-glam-input border bg-surface transition duration-[180ms] ease-glam focus-within:ring-4 focus-within:ring-accent-500/15 ${
-                      slugState === "taken" ? "border-warning" : "border-line focus-within:border-accent-500"
+                    className={`mt-1.5 flex items-center rounded-glam-input border bg-surface transition duration-[180ms] ease-glam focus-within:ring-4 focus-within:ring-ink/10 ${
+                      slugState === "taken" ? "border-warning" : "border-line focus-within:border-ink"
                     }`}
                   >
                     <span className="pl-3.5 text-sm text-ink-muted">{props.siteOrigin}/pro/</span>
@@ -679,7 +679,7 @@ export function OnboardingWizard(props: {
                     />
                     <span className="pr-3.5" aria-live="polite">
                       {slugState === "checking" ? (
-                        <span className="block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-accent-500" />
+                        <span className="block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" />
                       ) : slugState === "free" ? (
                         <CheckCircle size={20} weight="fill" className="pop-in text-normal" aria-label="Available" />
                       ) : null}
@@ -696,7 +696,7 @@ export function OnboardingWizard(props: {
                     <button
                       type="button"
                       onClick={() => onSlugChange(profile.name)}
-                      className="mt-1 text-xs font-semibold text-accent-700 hover:underline"
+                      className="mt-1 text-xs font-semibold text-ink hover:underline"
                     >
                       Use {slugify(profile.name)}
                     </button>
@@ -769,12 +769,12 @@ export function OnboardingWizard(props: {
                         aria-checked={selected}
                         onClick={() => set("workspaceType", value)}
                         className={`flex items-center gap-4 rounded-glam border p-4 text-left transition duration-[240ms] ease-glam hover:-translate-y-0.5 ${
-                          selected ? "border-accent-500 bg-accent-100/40 shadow-card" : "border-line bg-surface hover:border-accent-500/60"
+                          selected ? "border-ink bg-sunken shadow-card" : "border-line bg-surface hover:border-ink"
                         }`}
                       >
                         <span
                           className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition duration-[240ms] ease-glam ${
-                            selected ? "bg-metal text-metal-ink" : "bg-sunken text-ink-muted"
+                            selected ? "bg-cta text-on-cta" : "bg-sunken text-ink-muted"
                           }`}
                         >
                           <Icon size={20} weight={selected ? "fill" : "regular"} aria-hidden />
@@ -846,8 +846,8 @@ export function OnboardingWizard(props: {
                           }
                           className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition duration-[180ms] ease-glam ${
                             on
-                              ? "border-accent-500 bg-accent-100/40 text-ink"
-                              : "border-line bg-surface text-ink-muted hover:border-accent-500/60"
+                              ? "border-ink bg-sunken text-ink"
+                              : "border-line bg-surface text-ink-muted hover:border-ink"
                           }`}
                         >
                           {on ? <Check size={14} weight="bold" aria-hidden /> : null}
@@ -917,7 +917,7 @@ export function OnboardingWizard(props: {
                                 ),
                               )
                             }
-                            className="min-h-11 rounded-glam-input border border-line bg-surface px-2.5 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-accent-500"
+                            className="min-h-11 rounded-glam-input border border-line bg-surface px-2.5 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-ink"
                           />
                           <span aria-hidden className="text-ink-muted">
                             –
@@ -939,7 +939,7 @@ export function OnboardingWizard(props: {
                                 ),
                               )
                             }
-                            className="min-h-11 rounded-glam-input border border-line bg-surface px-2.5 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-accent-500"
+                            className="min-h-11 rounded-glam-input border border-line bg-surface px-2.5 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-ink"
                           />
                         </span>
                       ) : (
@@ -1002,7 +1002,7 @@ export function OnboardingWizard(props: {
                     {props.documents.map((document) => (
                       <li key={document.id} className="rise-in flex items-center justify-between gap-3 rounded-glam border border-line bg-surface p-3.5 text-sm">
                         <span className="flex min-w-0 items-center gap-3">
-                          <IdentificationCard size={20} className="shrink-0 text-accent-700" aria-hidden />
+                          <IdentificationCard size={20} className="shrink-0 text-ink" aria-hidden />
                           <span className="min-w-0">
                             <span className="block truncate font-medium text-ink">{document.fileName || document.kind}</span>
                             <span className="text-xs text-ink-muted">{DOCUMENT_KINDS.find(([kind]) => kind === document.kind)?.[1]}</span>
@@ -1040,7 +1040,7 @@ export function OnboardingWizard(props: {
                       onClick={() => setDocKind(kind)}
                       aria-pressed={docKind === kind}
                       className={`min-h-10 rounded-full px-3.5 text-xs font-semibold transition duration-[180ms] ease-glam ${
-                        docKind === kind ? "bg-accent-100 text-accent-700 ring-1 ring-accent-500" : "text-ink-muted ring-1 ring-line hover:text-ink"
+                        docKind === kind ? "bg-sunken text-ink ring-1 ring-ink" : "text-ink-muted ring-1 ring-line hover:text-ink"
                       }`}
                     >
                       {label}
@@ -1111,16 +1111,16 @@ export function OnboardingWizard(props: {
                         {finished ? (
                           <CheckCircle size={20} weight="fill" className="pop-in shrink-0 text-normal" aria-hidden />
                         ) : (
-                          <Circle size={20} className="shrink-0 text-accent-500" aria-hidden />
+                          <Circle size={20} className="shrink-0 text-ink-muted" aria-hidden />
                         )}
                         <span className={`flex-1 ${finished ? "text-ink" : "text-ink-muted"}`}>
                           {item.label}
                           {!finished && item.requiredToList ? (
-                            <span className="ml-2 rounded-full bg-accent-100 px-2 py-0.5 text-[11px] font-semibold text-accent-700">Needed to go live</span>
+                            <span className="ml-2 rounded-full bg-sunken px-2 py-0.5 text-[11px] font-semibold text-ink">Needed to go live</span>
                           ) : null}
                         </span>
                         {finished || item.key === "approval" ? null : (
-                          <span className="flex items-center gap-1 text-xs font-semibold text-accent-700 transition duration-[180ms] ease-glam group-hover:translate-x-0.5">
+                          <span className="flex items-center gap-1 text-xs font-semibold text-ink transition duration-[180ms] ease-glam group-hover:translate-x-0.5">
                             Finish <ArrowRight size={12} weight="bold" aria-hidden />
                           </span>
                         )}
@@ -1135,7 +1135,7 @@ export function OnboardingWizard(props: {
                           <button
                             type="button"
                             onClick={() => go(STEPS.findIndex((candidate) => candidate.key === item.step))}
-                            className={`group ${base} border-accent-500/40 transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-accent-500 hover:shadow-card`}
+                            className={`group ${base} border-line transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-ink hover:shadow-card`}
                           >
                             {row}
                           </button>
@@ -1156,13 +1156,13 @@ export function OnboardingWizard(props: {
                     <span>
                       You accepted the vendor declaration on{" "}
                       {new Date(props.declarationAcceptedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.{" "}
-                      <Link href="/terms" target="_blank" className="font-semibold text-accent-700 hover:underline">
+                      <Link href="/terms" target="_blank" className="font-semibold text-ink hover:underline">
                         Terms &amp; Conditions
                       </Link>
                     </span>
                   </p>
                 ) : (
-                  <label className="flex items-start gap-3 rounded-glam border border-accent-500/40 bg-surface p-3.5 text-sm text-ink">
+                  <label className="flex items-start gap-3 rounded-glam border border-line bg-surface p-3.5 text-sm text-ink">
                     <input
                       type="checkbox"
                       checked={false}
@@ -1170,11 +1170,11 @@ export function OnboardingWizard(props: {
                       onChange={(event) => {
                         if (event.target.checked) void run(() => send("/api/provider/declaration", "POST"), false);
                       }}
-                      className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--glam-gold)]"
+                      className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--glam-ink)]"
                     />
                     <span>
                       {VENDOR_DECLARATION_TEXT}{" "}
-                      <Link href="/terms" target="_blank" className="font-semibold text-accent-700 hover:underline">
+                      <Link href="/terms" target="_blank" className="font-semibold text-ink hover:underline">
                         Read the Terms &amp; Conditions
                       </Link>
                     </span>
@@ -1257,7 +1257,7 @@ export function OnboardingWizard(props: {
       <aside aria-label="Storefront preview" className="hidden lg:sticky lg:top-24 lg:block">
         <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-muted">Live preview</p>
         <div className="overflow-hidden rounded-glam-lg border border-line bg-surface shadow-raised">
-          <div className="relative grid aspect-[16/9] grid-cols-3 gap-0.5 bg-metal">
+          <div className="relative grid aspect-[16/9] grid-cols-3 gap-0.5 bg-line">
             {looks.map((look, at) =>
               look ? (
                 // eslint-disable-next-line @next/next/no-img-element -- a just-uploaded preview
@@ -1284,7 +1284,7 @@ export function OnboardingWizard(props: {
               <span className="truncate">{profile.name || "Your name"}</span>
               <VerifiedBadge verified={props.approved} portfolioChecked={props.setup.portfolioChecked} size={18} />
             </p>
-            <p className="mt-1 truncate font-mono text-xs text-accent-700">
+            <p className="mt-1 truncate font-mono text-xs text-ink">
               {props.siteOrigin}/pro/{profile.slug || "your-link"}
             </p>
             <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-muted">
@@ -1321,14 +1321,14 @@ export function OnboardingWizard(props: {
               {fromMinor !== null ? (
                 <p className="mt-3 flex items-center justify-between text-xs text-ink-muted">
                   <span className="flex items-center gap-1"><Storefront size={13} aria-hidden /> Bookable online</span>
-                  <span>from <span className="font-bold text-accent-700">{formatMoney(fromMinor)}</span></span>
+                  <span>from <span className="font-bold text-ink">{formatMoney(fromMinor)}</span></span>
                 </p>
               ) : null}
             </div>
           </div>
         </div>
         <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-muted">
-          <Sparkle size={12} weight="fill" className="text-accent-500" aria-hidden />
+          <Sparkle size={12} weight="fill" className="text-ink" aria-hidden />
           This is how clients will see your storefront.
         </p>
       </aside>
@@ -1384,7 +1384,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (che
       onClick={() => onChange(!checked)}
       className="flex min-h-12 items-center gap-3 text-sm font-medium text-ink"
     >
-      <span className={`relative h-7 w-12 rounded-full transition duration-[240ms] ease-glam ${checked ? "bg-metal" : "bg-sunken ring-1 ring-line"}`}>
+      <span className={`relative h-7 w-12 rounded-full transition duration-[240ms] ease-glam ${checked ? "bg-cta" : "bg-sunken ring-1 ring-line"}`}>
         <span className={`absolute top-1 h-5 w-5 rounded-full shadow-card transition-all duration-[240ms] ease-glam ${checked ? "left-6 bg-obsidian" : "left-1 bg-ink-muted"}`} />
       </span>
       {label}
@@ -1395,7 +1395,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (che
 function Notice({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <p className="flex max-w-lg items-center gap-3 rounded-glam border border-dashed border-line bg-surface p-4 text-sm text-ink-muted">
-      <span className="text-accent-700">{icon}</span>
+      <span className="text-ink">{icon}</span>
       {children}
     </p>
   );

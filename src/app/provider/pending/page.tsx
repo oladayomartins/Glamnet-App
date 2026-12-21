@@ -30,7 +30,7 @@ export default async function ProviderPendingPage() {
   return (
     <div className="mx-auto max-w-lg py-8">
       <Card className={`p-6 ${rejected ? "border-l-4 border-l-warning" : ""}`}>
-        <h1 className="font-display text-2xl font-bold text-ink">
+        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">
           {suspended
             ? "Your storefront is paused"
             : rejected

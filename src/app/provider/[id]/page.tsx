@@ -85,13 +85,13 @@ export default async function ProviderPage({
             ← All vendors
           </Link>
         )}
-        <h1 className="font-display text-[28px] font-bold leading-tight text-ink">
+        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">
           {isOwner ? `${greeting()}, ${firstName}` : provider.name}
         </h1>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
           {/* A rating before any completed job is the default, not a score. */}
           {provider.completedBookings === 0 ? (
-            <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-bold text-accent-700 ring-1 ring-accent-500/40">
+            <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-bold text-ink ring-1 ring-line">
               New on Glamnet
             </span>
           ) : null}
@@ -128,7 +128,7 @@ export default async function ProviderPage({
           </p>
           <p className="mt-1 text-sm text-ink-muted">
             {describeChanges(rates, scheduledFees.rates)}. Bookings made before then keep today&rsquo;s rates.{" "}
-            <Link href="/terms" className="font-semibold text-accent-700 hover:underline">
+            <Link href="/terms" className="font-semibold text-ink hover:underline">
               Terms &amp; Conditions
             </Link>
           </p>
@@ -161,7 +161,7 @@ export default async function ProviderPage({
         ) : (
           <Link
             href="/provider/onboarding?step=storefront"
-            className="flex min-h-11 items-center rounded-glam border border-dashed border-line p-4 text-sm text-ink-muted hover:border-accent-500"
+            className="flex min-h-11 items-center rounded-glam border border-dashed border-line p-4 text-sm text-ink-muted hover:border-ink"
           >
             Claim your storefront link to share in your Instagram and TikTok bio →
           </Link>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 
 const field =
-  "mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-accent-500";
+  "mt-1 min-h-11 w-full rounded-glam-input border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-ink";
 
 /** The customer's name and phone number, editable in place. */
 export function DetailsForm({ name, phone, email }: { name: string; phone: string; email: string }) {

@@ -115,7 +115,7 @@ export function BuyPromotion({
               aria-checked={selected}
               onClick={() => setDays(option.days)}
               className={`flex min-h-14 flex-col items-center justify-center rounded-glam-sm px-2 py-2 text-sm transition duration-[180ms] ${
-                selected ? "bg-ink text-canvas" : "bg-sunken text-ink ring-1 ring-line hover:ring-accent-500"
+                selected ? "bg-ink text-canvas" : "bg-sunken text-ink ring-1 ring-line hover:ring-ink"
               }`}
             >
               <span className="font-semibold">{option.days} days</span>

@@ -44,7 +44,7 @@ export default async function VendorSettingsPage({
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-display text-[28px] font-bold leading-tight text-ink">
+        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">
           Profile &amp; settings
         </h1>
         <p className="mt-1 text-sm text-ink-muted">{provider.name}</p>

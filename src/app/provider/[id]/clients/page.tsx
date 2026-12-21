@@ -33,7 +33,7 @@ export default async function VendorClientsPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-[28px] font-bold leading-tight text-ink">Clients</h1>
+        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">Clients</h1>
         <p className="mt-1 text-sm text-ink-muted">
           Everyone you&rsquo;ve had a booking with, and your private notes on them.
           {clients.length > 0 && !query
@@ -68,7 +68,7 @@ export default async function VendorClientsPage({
           {clients.map((client) => (
             <li key={client.customerId}>
               <Link href={`/provider/${id}/clients/${client.customerId}`} className="block">
-                <Card className="p-4 transition duration-[180ms] hover:border-accent-500/60">
+                <Card className="p-4 transition duration-[180ms] hover:border-ink">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                     <span className="text-[17px] font-semibold text-ink">{client.name}</span>
                     <span className="text-xs text-ink-muted" data-numeric>
@@ -92,7 +92,7 @@ export default async function VendorClientsPage({
                   </p>
                   {client.note ? (
                     <p className="mt-2 flex items-start gap-1.5 text-sm text-ink">
-                      <NotePencil size={15} className="mt-0.5 shrink-0 text-accent-700" aria-hidden />
+                      <NotePencil size={15} className="mt-0.5 shrink-0 text-ink" aria-hidden />
                       <span className="line-clamp-2">{client.note}</span>
                     </p>
                   ) : null}

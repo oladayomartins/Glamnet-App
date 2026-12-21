@@ -45,11 +45,11 @@ export function WelcomeIntro({
   const firstName = name.trim().split(/\s+/)[0] || "there";
   return (
     <div data-page-width="wide" className="mx-auto max-w-3xl pb-10">
-      <section className="rise-in overflow-hidden rounded-glam-lg border border-accent-500/40 bg-[radial-gradient(90%_120%_at_0%_0%,color-mix(in_oklab,var(--glam-gold)_22%,transparent),transparent_70%)] bg-surface p-6 sm:p-10">
-        <span className="inline-flex items-center gap-2 rounded-full bg-accent-100/60 px-3 py-1 text-xs font-semibold text-accent-700">
+      <section className="rise-in overflow-hidden rounded-glam-lg border border-line bg-surface p-6 sm:p-10">
+        <span className="inline-flex items-center gap-2 rounded-full bg-sunken px-3 py-1 text-xs font-semibold text-ink">
           <Sparkle size={14} weight="fill" aria-hidden /> Welcome to GLAMNET
         </span>
-        <h1 className="mt-4 font-display text-3xl font-bold leading-tight tracking-[-0.025em] text-ink sm:text-[2.6rem]">
+        <h1 className="mt-4 font-display text-[2.25rem] font-extrabold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[3rem]">
           Hi {firstName}, let&rsquo;s get your storefront live.
         </h1>
         <p className="mt-3 max-w-xl text-[15px] text-ink-muted">
@@ -71,7 +71,7 @@ export function WelcomeIntro({
             style={{ animationDelay: `${120 + at * 80}ms` }}
             className="rise-in rounded-glam border border-line bg-surface p-5"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-metal text-metal-ink">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cta text-on-cta">
               <Icon size={20} weight="bold" aria-hidden />
             </span>
             <p className="mt-3 font-display font-semibold text-ink">{title}</p>
@@ -85,7 +85,7 @@ export function WelcomeIntro({
         <ul className="mt-3 space-y-2.5">
           {NEEDS.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-3 text-sm text-ink">
-              <Icon size={18} className="shrink-0 text-accent-700" aria-hidden />
+              <Icon size={18} className="shrink-0 text-ink" aria-hidden />
               {text}
             </li>
           ))}

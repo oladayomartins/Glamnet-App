@@ -45,7 +45,7 @@ export default async function ProviderIndexPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold text-ink">
+        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">
           Vendor dashboards
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
@@ -72,7 +72,7 @@ export default async function ProviderIndexPage() {
                   </p>
                   <p className="text-sm text-ink-muted">{provider.hub.name}</p>
                 </div>
-                <span className="rounded-full bg-accent-100 px-2.5 py-1 text-xs font-semibold text-accent-700">
+                <span className="rounded-full bg-sunken px-2.5 py-1 text-xs font-semibold text-ink">
                   {provider.rating.toFixed(1)}★
                 </span>
               </div>

@@ -354,9 +354,9 @@ html:has([data-section-target]) {
   }
 }
 
-/* Focus ring — 2px champagne, offset 2px. [§06] */
+/* Focus ring — 2px ink, offset 2px (black on light, white on dark). [§06] */
 :focus-visible {
-  outline: 2px solid var(--glam-champagne-500);
+  outline: 2px solid var(--glam-ink);
   outline-offset: 2px;
 }
 
@@ -388,7 +388,7 @@ html:has([data-section-target]) {
  * own, so every stop in the tab order is still visibly focused.
  */
 .focus-shell:has(input:focus-visible, select:focus-visible) {
-  outline: 2px solid var(--glam-champagne-500);
+  outline: 2px solid var(--glam-ink);
   outline-offset: 2px;
 }
 

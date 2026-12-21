@@ -76,7 +76,7 @@ export default async function PromotePage({
         <Link href={`/provider/${id}/settings`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-brand-700">
           ← Profile &amp; settings
         </Link>
-        <h1 className="font-display text-[28px] font-bold leading-tight text-ink">Promote your storefront</h1>
+        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">Promote your storefront</h1>
         <p className="mt-1 text-sm text-ink-muted">
           Pay once to be seen first, for a set number of days. No subscription and nothing renews on its own. Clients
           see promoted spots marked <span className="font-semibold text-ink">Sponsored</span>.
@@ -116,7 +116,7 @@ export default async function PromotePage({
             {overview.offers.map((offer) => (
               <Card key={offer.key} className="flex flex-col gap-3 p-4">
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent-700">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink">
                     {PROMOTION_WHERE[offer.key]}
                   </p>
                   <h3 className="font-display text-lg font-bold text-ink">{offer.name}</h3>

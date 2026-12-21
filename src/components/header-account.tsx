@@ -36,7 +36,7 @@ function roleLinks(user: Viewer) {
 }
 
 const NAV_LINK =
-  "tap-44 hidden rounded-full px-3 py-2 text-sm font-medium text-ink transition hover:bg-white/10 lg:inline-flex";
+  "tap-44 hidden whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-ink transition hover:bg-white/10 lg:inline-flex";
 
 /** Role links on large screens, then the account menu or the sign-in pair. */
 export async function HeaderAccount() {
@@ -56,7 +56,7 @@ export async function HeaderAccount() {
           {/* Sign up is the quiet option, Sign in the button. */}
           <Link
             href="/sign-up"
-            className="tap-44 hidden rounded-full px-3 py-2 text-sm font-semibold text-ink transition hover:bg-white/10 sm:inline-flex"
+            className="tap-44 hidden whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-ink transition hover:bg-white/10 sm:inline-flex"
           >
             Sign up
           </Link>

@@ -40,7 +40,7 @@ export default async function StorefrontStatsPage({
         <Link href={`/provider/${id}`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-brand-700">
           ← Dashboard
         </Link>
-        <h1 className="font-display text-[28px] font-bold leading-tight text-ink">Storefront stats</h1>
+        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">Storefront stats</h1>
         <p className="mt-1 text-sm text-ink-muted">
           How many people looked at your storefront, where they came from, and how many booked. Your own visits
           aren&rsquo;t counted.
@@ -77,7 +77,7 @@ export default async function StorefrontStatsPage({
               title="Your own link"
               hint="Bio, WhatsApp, anywhere you shared it"
               totals={stats.link}
-              swatch="bg-accent-500"
+              swatch="bg-ink"
             />
             <SourceCard
               title="GLAMNET directory"
@@ -93,7 +93,7 @@ export default async function StorefrontStatsPage({
             <Card className="p-4">
               <div className="mb-3 flex flex-wrap gap-4 text-xs text-ink-muted">
                 <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-accent-500" /> Your link
+                  <span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-ink" /> Your link
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-brand-400" /> Directory
@@ -118,7 +118,7 @@ export default async function StorefrontStatsPage({
                       {day.link && day.directory ? <span aria-hidden className="block h-px w-full" /> : null}
                       <span
                         aria-hidden
-                        className={`block w-full bg-accent-500 ${day.directory ? "" : "rounded-t-[2px]"}`}
+                        className={`block w-full bg-ink ${day.directory ? "" : "rounded-t-[2px]"}`}
                         style={{ height: `${(day.link / peak) * 100}%` }}
                       />
                     </li>

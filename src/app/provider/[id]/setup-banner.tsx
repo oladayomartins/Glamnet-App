@@ -57,12 +57,12 @@ export function SetupBanner(props: SetupBannerProps) {
   return (
     <section
       aria-label="Finish setting up"
-      className="mb-6 overflow-hidden rounded-glam border border-accent-500/40 bg-[radial-gradient(90%_140%_at_0%_0%,color-mix(in_oklab,var(--glam-gold)_16%,transparent),transparent_70%)] bg-surface"
+      className="mb-6 overflow-hidden rounded-glam border border-line bg-surface"
     >
       <div className="flex items-center gap-3 px-4 py-3">
         <span
           data-numeric
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-100 font-display text-sm font-bold text-accent-700"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sunken font-display text-sm font-bold text-ink"
           aria-hidden
         >
           {props.percent}%
@@ -93,14 +93,14 @@ export function SetupBanner(props: SetupBannerProps) {
         aria-valuemax={100}
         aria-label="Setup complete"
       >
-        <div className="h-full bg-metal transition-[width] duration-[480ms] ease-glam" style={{ width: `${props.percent}%` }} />
+        <div className="h-full bg-cta transition-[width] duration-[480ms] ease-glam" style={{ width: `${props.percent}%` }} />
       </div>
 
       {collapsed ? null : (
         <div className="space-y-3 px-4 py-4">
           {props.heldLabel ? (
             <p className="flex items-start gap-2 rounded-glam bg-sunken p-3 text-sm text-ink">
-              <LockKey size={16} weight="fill" className="mt-0.5 shrink-0 text-accent-700" aria-hidden />
+              <LockKey size={16} weight="fill" className="mt-0.5 shrink-0 text-ink" aria-hidden />
               <span>
                 <strong data-numeric>{props.heldLabel}</strong> earned and kept safe for you. It&rsquo;s paid to your bank
                 automatically as soon as your bank is linked.
@@ -120,9 +120,9 @@ export function SetupBanner(props: SetupBannerProps) {
                   <li key={item.key}>
                     <Link
                       href={`/provider/onboarding?step=${item.step}`}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-surface px-3.5 text-sm font-medium text-ink ring-1 ring-line transition duration-[180ms] ease-glam hover:ring-accent-500"
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-surface px-3.5 text-sm font-medium text-ink ring-1 ring-line transition duration-[180ms] ease-glam hover:ring-ink"
                     >
-                      {item.requiredToList ? <Sparkle size={13} weight="fill" className="text-accent-500" aria-hidden /> : null}
+                      {item.requiredToList ? <Sparkle size={13} weight="fill" className="text-ink" aria-hidden /> : null}
                       {item.label}
                     </Link>
                   </li>

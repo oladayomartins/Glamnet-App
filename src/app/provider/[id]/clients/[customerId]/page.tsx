@@ -32,7 +32,7 @@ export default async function VendorClientPage({
         <Link href={`/provider/${id}/clients`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-brand-700">
           ← Clients
         </Link>
-        <h1 className="font-display text-[28px] font-bold leading-tight text-ink">{summary.name}</h1>
+        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">{summary.name}</h1>
         <p className="mt-1 text-sm text-ink-muted" data-numeric>
           {summary.visits === 0 ? "New client" : `${summary.visits} ${summary.visits === 1 ? "visit" : "visits"}`}
           {summary.earnedMinor > 0 ? ` · ${formatMoney(summary.earnedMinor)} earned` : ""}
@@ -43,7 +43,7 @@ export default async function VendorClientPage({
 
       {summary.nextBookingAt && summary.nextBookingId ? (
         <Link href={`/bookings/${summary.nextBookingId}`} className="block">
-          <Card className="border-accent-500/50 p-4 hover:border-accent-500">
+          <Card className="border-line p-4 hover:border-ink">
             <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">Next booking</p>
             <p className="mt-1 text-[17px] font-semibold text-ink">{formatDayTime(summary.nextBookingAt)} →</p>
           </Card>
@@ -65,7 +65,7 @@ export default async function VendorClientPage({
           {client.bookings.map((booking) => (
             <li key={booking.id}>
               <Link href={`/bookings/${booking.id}`} className="block">
-                <Card className="p-4 transition duration-[180ms] hover:border-accent-500/60">
+                <Card className="p-4 transition duration-[180ms] hover:border-ink">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[15px] font-semibold text-ink">{formatDayTime(booking.at)}</span>
                     <LifecycleChip status={booking.status} size="sm" />

@@ -35,7 +35,7 @@ export default async function VendorReviewsPage({ params }: { params: Promise<{ 
         <Link href={`/provider/${id}/settings`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-brand-700">
           ← Profile &amp; settings
         </Link>
-        <h1 className="font-display text-[28px] font-bold leading-tight text-ink">Reviews</h1>
+        <h1 className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2.25rem]">Reviews</h1>
         <p className="mt-1 text-sm text-ink-muted">
           What clients said after their appointments.{" "}
           {provider.slug ? (

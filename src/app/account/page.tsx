@@ -122,8 +122,8 @@ export default async function AccountPage({
   return (
     <div data-page-width="wide" className="space-y-10 pb-6">
       {/* --- Welcome + find vendors ------------------------------------------ */}
-      <section className="overflow-hidden rounded-glam-lg border border-accent-500/30 bg-[radial-gradient(80%_120%_at_0%_0%,color-mix(in_oklab,var(--glam-gold)_18%,transparent),transparent_70%)] bg-surface p-6 sm:p-8">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-700">Your GLAMNET</p>
+      <section className="overflow-hidden rounded-glam-lg border border-line bg-surface p-6 sm:p-8">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink">Your GLAMNET</p>
         <h1 className="mt-1 font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">
           Hi {firstName}, who are we booking today?
         </h1>
@@ -140,7 +140,7 @@ export default async function AccountPage({
 
       {/* --- Categories ---------------------------------------------------- */}
       <section>
-        <SectionTitle hint={<Link href="/salons" className="hover:text-accent-700">See everyone →</Link>}>
+        <SectionTitle hint={<Link href="/salons" className="hover:text-ink">See everyone →</Link>}>
           Browse by specialty
         </SectionTitle>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -148,7 +148,7 @@ export default async function AccountPage({
             <Link
               key={category.slug}
               href={`/salons?hub=${category.slug}${nearQuery}`}
-              className="rounded-glam border border-line bg-surface p-4 transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-accent-500"
+              className="rounded-glam border border-line bg-surface p-4 transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-ink"
             >
               <span aria-hidden className="text-2xl">{category.emoji}</span>
               <span className="mt-2 block font-display text-[15px] font-bold leading-tight text-ink">{category.name}</span>
@@ -169,7 +169,7 @@ export default async function AccountPage({
               <Link
                 key={provider.id}
                 href={`/pro/${provider.slug}`}
-                className="rounded-glam border border-line bg-surface p-3 transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-accent-500"
+                className="rounded-glam border border-line bg-surface p-3 transition duration-[180ms] ease-glam hover:-translate-y-0.5 hover:border-ink"
               >
                 <GlamImage
                   src={provider.avatarUrl}
@@ -195,7 +195,7 @@ export default async function AccountPage({
         <section>
           <SectionTitle
             hint={
-              <Link href={`/salons?near=${encodeURIComponent(customer!.postcode)}`} className="hover:text-accent-700">
+              <Link href={`/salons?near=${encodeURIComponent(customer!.postcode)}`} className="hover:text-ink">
                 See all near {customer!.postcode} →
               </Link>
             }
@@ -207,7 +207,7 @@ export default async function AccountPage({
               <li key={vendor.id}>
                 <Link
                   href={`/pro/${vendor.slug}?via=directory`}
-                  className="group block overflow-hidden rounded-glam border border-line bg-surface shadow-card transition hover:border-accent-500"
+                  className="group block overflow-hidden rounded-glam border border-line bg-surface shadow-card transition hover:border-ink"
                 >
                   <div className="relative aspect-[4/3]">
                     <GlamImage
@@ -235,7 +235,7 @@ export default async function AccountPage({
                         {vendor.rating.toFixed(1)} · {vendor.sector}
                       </span>
                       {vendor.fromMinor !== null ? (
-                        <span data-numeric className="font-bold text-accent-700">from {formatMoney(vendor.fromMinor)}</span>
+                        <span data-numeric className="font-bold text-ink">from {formatMoney(vendor.fromMinor)}</span>
                       ) : null}
                     </p>
                   </div>
@@ -255,7 +255,7 @@ export default async function AccountPage({
             { icon: LockKey, title: "Pay with your PIN", body: "Happy with the result? Give your vendor your 4-digit PIN and they're paid." },
           ].map(({ icon: Icon, title, body }, index) => (
             <Card key={title} className="p-4">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-100 text-accent-700">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-sunken text-ink">
                 <Icon size={20} aria-hidden />
               </span>
               <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">Step 0{index + 1}</p>
@@ -282,7 +282,7 @@ export default async function AccountPage({
               aria-selected={tab === entry.key}
               className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition duration-[180ms] ease-glam ${
                 tab === entry.key
-                  ? "bg-metal text-metal-ink"
+                  ? "bg-cta text-on-cta"
                   : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
               }`}
             >
@@ -320,7 +320,7 @@ export default async function AccountPage({
               <Link
                 key={booking.id}
                 href={`/bookings/${booking.id}`}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-glam border border-line bg-surface p-3 shadow-card transition hover:border-accent-500"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-glam border border-line bg-surface p-3 shadow-card transition hover:border-ink"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
