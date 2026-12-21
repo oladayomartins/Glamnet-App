@@ -229,7 +229,7 @@ export function Button({
     // screen. If a screen needs two prominent buttons, the second is
     // `secondary`.
     primary: "bg-cta text-on-cta font-semibold hover:bg-[var(--glam-cta-hover)]",
-    secondary: "bg-sunken text-ink hover:bg-brand-100",
+    secondary: "bg-sunken text-ink hover:bg-brand-100 [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line",
     ghost: "text-brand-700 hover:bg-brand-50",
     emergency: "bg-emergency text-on-emergency hover:brightness-110",
   }[variant];

@@ -57,6 +57,16 @@ export default async function VendorReviewsPage({ params }: { params: Promise<{ 
               <p className="font-display text-7xl font-extrabold leading-none tracking-[-0.045em] text-ink" data-numeric>
                 {average.toFixed(1)}
               </p>
+              <span className="mt-3 flex gap-1" aria-hidden>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Star
+                    key={star}
+                    size={18}
+                    weight={star <= Math.round(average) ? "fill" : "light"}
+                    className={star <= Math.round(average) ? "text-accent-500" : "text-ink-muted"}
+                  />
+                ))}
+              </span>
               <p className="mt-2 text-sm text-ink-muted">
                 {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
               </p>
@@ -85,37 +95,39 @@ export default async function VendorReviewsPage({ params }: { params: Promise<{ 
               {reviews.map((review) => (
                 <li key={review.id}>
                   <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                       <span className="flex items-center gap-3">
-                        <span className="flex gap-0.5" aria-label={`${review.rating} out of 5`}>
-                          {[1, 2, 3, 4, 5].map((star) => (
-                            <Star
-                              key={star}
-                              size={14}
-                              weight={star <= review.rating ? "fill" : "light"}
-                              className={star <= review.rating ? "text-accent-500" : "text-ink-muted/50"}
-                              aria-hidden
-                            />
-                          ))}
-                        </span>
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-cta text-xs font-bold text-on-cta" aria-hidden>
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-cta font-display text-sm font-extrabold text-on-cta" aria-hidden>
                           {initials(review.client)}
                         </span>
-                        <span className="text-sm font-semibold text-ink">{review.client}</span>
+                        <span className="min-w-0">
+                          <span className="block font-display text-[17px] font-bold tracking-[-0.01em] text-ink">{review.client}</span>
+                          <span className="mt-0.5 flex gap-0.5" aria-label={`${review.rating} out of 5`}>
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <Star
+                                key={star}
+                                size={14}
+                                weight={star <= review.rating ? "fill" : "light"}
+                                className={star <= review.rating ? "text-accent-500" : "text-ink-muted/50"}
+                                aria-hidden
+                              />
+                            ))}
+                          </span>
+                        </span>
                       </span>
                       <Link href={`/bookings/${review.id}`} className="text-xs text-ink-muted underline-offset-4 hover:text-ink hover:underline">
                         {review.services.join(" + ")} · {formatDay(review.at)}
                       </Link>
                     </div>
                     {review.note ? (
-                      <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-ink">{review.note}</p>
+                      <p className="mt-4 whitespace-pre-line text-[17px] leading-relaxed text-ink">{review.note}</p>
                     ) : (
-                      <p className="mt-3 text-sm text-ink-muted">A rating without a comment.</p>
+                      <p className="mt-4 text-sm text-ink-muted">A rating without a comment.</p>
                     )}
                     {isOwner ? (
                       <ReviewReplyForm bookingId={review.id} initialReply={review.reply} />
                     ) : review.reply ? (
-                      <p className="mt-3 rounded-glam border-l-2 border-ink bg-surface p-4 text-sm text-ink">{review.reply}</p>
+                      <p className="mt-4 rounded-glam-lg border-l-4 border-ink bg-surface p-4 text-sm text-ink sm:p-5">{review.reply}</p>
                     ) : null}
                   </div>
                 </li>

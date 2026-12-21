@@ -39,7 +39,7 @@ export function ReviewReplyForm({ bookingId, initialReply }: { bookingId: string
 
   if (reply && !editing) {
     return (
-      <div className="mt-3 rounded-glam border-l-2 border-ink bg-surface p-4">
+      <div className="mt-4 rounded-glam-lg border-l-4 border-ink bg-surface p-4 sm:p-5">
         <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">Your reply</p>
         <p className="mt-1 whitespace-pre-line text-sm text-ink">{reply}</p>
         <button
@@ -61,7 +61,7 @@ export function ReviewReplyForm({ bookingId, initialReply }: { bookingId: string
       <button
         type="button"
         onClick={() => setEditing(true)}
-        className="tap-44 mt-2 text-sm font-semibold text-ink underline-offset-4 hover:underline"
+        className="mt-4 inline-flex min-h-11 items-center rounded-full bg-surface px-5 text-sm font-semibold text-ink transition duration-[180ms] ease-glam hover:bg-line active:scale-[0.98]"
       >
         Reply publicly
       </button>
@@ -69,7 +69,7 @@ export function ReviewReplyForm({ bookingId, initialReply }: { bookingId: string
   }
 
   return (
-    <div className="mt-3">
+    <div className="mt-4">
       <label className="block">
         <span className="text-sm font-medium text-ink">Your public reply</span>
         <textarea
@@ -79,10 +79,10 @@ export function ReviewReplyForm({ bookingId, initialReply }: { bookingId: string
           autoFocus
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Thank them, or answer a concern. Everyone visiting your storefront can read this."
-          className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-ink"
+          className="mt-1.5 w-full rounded-glam-lg border border-line bg-surface px-4 py-3 text-[15px] text-ink outline-none transition duration-[180ms] focus:border-ink"
         />
       </label>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         <Button onClick={save} disabled={busy || (!draft.trim() && !reply)}>
           {busy ? "Saving…" : draft.trim() ? "Post reply" : "Remove reply"}
         </Button>
