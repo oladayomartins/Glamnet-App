@@ -215,6 +215,11 @@ function CampaignForm({
         <label className="block">
           <span className="text-xs text-ink-muted">Button link</span>
           <input value={ctaUrl} onChange={(e) => setCtaUrl(e.target.value)} className={fieldClass} placeholder="/salons?hub=nails" />
+          {/^\/pro\/|\/\/(www\.)?glamnetapp\.com\/pro\//.test(ctaUrl.trim()) ? (
+            <span className="mt-1 block text-xs text-ink-muted">
+              A vendor&apos;s storefront: the email links to it so bookings count as found through GLAMNET.
+            </span>
+          ) : null}
         </label>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
