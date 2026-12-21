@@ -224,10 +224,11 @@ without a secured payment.
 
 `REQUESTED` and `BROADCAST` belong to the retired request-to-many flow and are
 kept only so old rows still read correctly. No new booking enters them. A
-leftover request can't start a card payment; one whose card is secured anyway
-ends (`EXPIRED`) with the hold released and the customer asked to choose a
-vendor; and the daily job ends unpaid ones and any whose invitations lapsed,
-releasing their holds.
+leftover request can't start a card payment or be accepted, so it ends
+(`EXPIRED`) with any hold released and the customer asked to choose a vendor:
+as soon as its card is secured, its booking page or API record is opened, or
+the hourly job (`/api/cron/releases`) runs, whichever comes first
+(`endLeftoverRequests`).
 
 Transitions are strictly linear — no skipping, no going backwards — with two
 escapes: a booking may be `CANCELLED` any time before the provider arrives, and
@@ -354,9 +355,8 @@ one path, `src/lib/server/payment-flow.ts`:
   If the bank declines, the customer is emailed to update their card from the
   booking page; still no card a day before, and the booking is cancelled and
   the vendor told.
-- **Housekeeping, same job:** requests left over from the retired
-  request-to-many flow (never paid for, or never accepted) are ended and their
-  holds released.
+- **Housekeeping:** requests left over from the retired request-to-many flow
+  are ended and their holds released by the hourly job (and this daily one).
 - **Webhooks:** `POST /api/webhooks/stripe`, verified against
   `STRIPE_WEBHOOK_SECRET`. Stripe needs two destinations (events from your
   account, and `account.updated` from connected accounts), each with its own

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { confirmPayment } from "@/lib/server/payment-flow";
+import { confirmPayment, endLeftoverRequests } from "@/lib/server/payment-flow";
 import { prisma } from "@/lib/server/prisma";
 import { requireUser } from "@/lib/auth/session";
 import { BookingTypeTag, Card, SectionTitle, LifecycleChip, lifecycleLabel } from "@/components/ui";
@@ -102,6 +102,17 @@ export default async function BookingPage({
     viewer.customerId === booking.customerId ||
     (booking.providerId !== null && viewer.providerId === booking.providerId);
   if (!mayView) notFound();
+
+  // A request left over from the retired request-to-many flow can't go ahead
+  // (no vendor can take it, and it can't take a card): end it now and
+  // release any hold, then show it as ended.
+  if (
+    (booking.status === "REQUESTED" || booking.status === "BROADCAST") &&
+    booking.providerId === null &&
+    (await endLeftoverRequests(booking.id)) > 0
+  ) {
+    redirect(`/bookings/${booking.id}`);
+  }
 
   // Back from a bank's approval page (3-D Secure), or a checkout left
   // half-way: ask Stripe whether the card went through, and if it did, move
@@ -428,7 +439,7 @@ export default async function BookingPage({
 
       {isTheCustomer &&
       (booking.paymentStatus === "AUTHORISATION_FAILED" ||
-        (booking.paymentStatus === "PENDING_AUTHORISATION" && ["REQUESTED", "ACCEPTED"].includes(booking.status))) &&
+        (booking.paymentStatus === "PENDING_AUTHORISATION" && booking.status === "ACCEPTED")) &&
       (!["CANCELLED", "EXPIRED", "NO_SHOW", "COMPLETED", "DISPUTED"].includes(booking.status) ||
         // A finished job whose hold expired before release: it still needs paying.
         (booking.status === "COMPLETED" && booking.paymentStatus === "AUTHORISATION_FAILED")) ? (

@@ -12,6 +12,7 @@ const db = vi.hoisted(() => {
     booking: {
       findUnique: vi.fn(),
       findUniqueOrThrow: vi.fn(),
+      findMany: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
     },
@@ -39,7 +40,7 @@ vi.mock("@/lib/server/payments", () => {
   return { paymentGateway: () => gateway, PaymentError };
 });
 
-const { securePayment, startPayment } = await import("@/lib/server/payment-flow");
+const { endLeftoverRequests, securePayment, startPayment } = await import("@/lib/server/payment-flow");
 
 const now = new Date("2026-10-01T12:00:00Z");
 
@@ -116,5 +117,43 @@ describe("leftover request-to-many bookings", () => {
     expect(db.booking.update).toHaveBeenCalledWith({ where: { id: "b1" }, data: { status: "CONFIRMED" } });
     expect(gateway.void).not.toHaveBeenCalled();
     expect(result.status).toBe("CONFIRMED");
+  });
+});
+
+describe("endLeftoverRequests", () => {
+  it("ends every leftover request straight away, without waiting for invitations to lapse", async () => {
+    db.booking.findMany.mockResolvedValue([
+      legacyRequest({ id: "b1", status: "BROADCAST", paymentStatus: "AUTHORISED", paymentIntentId: "pi_1" }),
+      legacyRequest({ id: "b2", status: "REQUESTED", paymentStatus: "NOT_STARTED", paymentIntentId: "" }),
+    ]);
+
+    expect(await endLeftoverRequests()).toBe(2);
+
+    expect(db.booking.findMany).toHaveBeenCalledWith({
+      where: { status: { in: ["REQUESTED", "BROADCAST"] }, providerId: null },
+      take: 200,
+    });
+    expect(db.booking.updateMany).toHaveBeenCalledWith({ where: { id: "b1", status: "BROADCAST" }, data: { status: "EXPIRED" } });
+    expect(db.booking.updateMany).toHaveBeenCalledWith({ where: { id: "b2", status: "REQUESTED" }, data: { status: "EXPIRED" } });
+    expect(db.bookingBroadcast.updateMany).toHaveBeenCalledWith({
+      where: { bookingId: "b1", status: "PENDING" },
+      data: { status: "EXPIRED" },
+    });
+    // The held card is released; the unpaid one had nothing to release.
+    expect(gateway.void).toHaveBeenCalledTimes(1);
+    expect(gateway.void).toHaveBeenCalledWith("pi_1");
+  });
+
+  it("looks at one booking when given its id, and counts only what it ended", async () => {
+    db.booking.findMany.mockResolvedValue([legacyRequest({ status: "BROADCAST" })]);
+    // Another run got there first.
+    db.booking.updateMany.mockResolvedValue({ count: 0 });
+
+    expect(await endLeftoverRequests("b1")).toBe(0);
+    expect(db.booking.findMany).toHaveBeenCalledWith({
+      where: { id: "b1", status: { in: ["REQUESTED", "BROADCAST"] }, providerId: null },
+      take: 200,
+    });
+    expect(gateway.void).not.toHaveBeenCalled();
   });
 });

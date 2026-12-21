@@ -28,8 +28,9 @@ import { voucherAppliedToBooking } from "./gift-vouchers";
  *             booking confirms with its vendor.
  *   daily   → saved cards due a hold get one off-session; a card that fails
  *             asks the customer for another; a booking still unpaid a day
- *             before is cancelled. Requests left over from the retired
- *             request-to-many flow are ended and their holds let go.
+ *             before is cancelled.
+ *   hourly  → requests left over from the retired request-to-many flow are
+ *             ended and their holds let go (also as soon as one is viewed).
  *
  * "Secured" is always confirmed with Stripe — by the browser calling back,
  * or by a webhook if the browser never does — never taken on a page's word.
@@ -432,8 +433,8 @@ async function emailStorefrontConfirmation(bookingId: string, paymentStatus: "AU
  * to several vendors, so it can't go ahead: it ends, any hold is let go, and
  * the customer is pointed at choosing a vendor themselves.
  */
-async function endLegacyRequest(booking: Booking) {
-  await endUnpaidBooking(booking, "EXPIRED", "Request-to-many bookings are retired; a vendor must be chosen.", {
+async function endLegacyRequest(booking: Booking): Promise<boolean> {
+  return endUnpaidBooking(booking, "EXPIRED", "Request-to-many bookings are retired; a vendor must be chosen.", {
     title: "Please choose a vendor",
     body: "Bookings are now made with one vendor you choose. Nothing was charged and any hold has been released — search to pick your vendor and book with them.",
   });
@@ -721,7 +722,7 @@ export async function onHoldCancelled(paymentIntentId: string) {
  * missed or repeated run does no harm.
  */
 export async function runPaymentSweep(now = new Date()) {
-  const results = { held: 0, failed: 0, cancelled: 0, abandoned: 0, unanswered: 0 };
+  const results = { held: 0, failed: 0, cancelled: 0, leftover: 0 };
 
   // 1. Saved cards due their hold.
   // Filtered and ordered in the query: taking 200 of every saved card and
@@ -790,55 +791,33 @@ export async function runPaymentSweep(now = new Date()) {
     }
   }
 
-  // 3. Requests left over from the retired request-to-many flow, never
-  //    paid for: nothing was sent, but any half-made hold is let go.
-  const abandoned = await prisma.booking.findMany({
-    where: {
-      status: "REQUESTED",
-      paymentStatus: { in: ["NOT_STARTED", "PENDING_AUTHORISATION"] },
-      bookingCreatedAt: { lt: addMinutes(now, -60) },
-    },
-    take: 200,
-  });
-  for (const booking of abandoned) {
-    const ended = await endUnpaidBooking(booking, "EXPIRED", "Checkout not completed.", {
-      title: "Booking not completed",
-      body: "Your card wasn't added, so this request wasn't sent. Nothing was charged.",
-    });
-    if (ended) results.abandoned += 1;
-  }
-
-  results.unanswered = await expireUnansweredBroadcasts(now);
+  // 3. Requests left over from the retired request-to-many flow.
+  results.leftover = await endLeftoverRequests();
   return results;
 }
 
 /**
- * Requests from the retired request-to-many flow that no invited vendor can
- * still accept: each invitation lapsed or was declined. Vendors can no longer
- * accept these at all, so every one ends here once its invitations lapse,
- * and the customer's hold is released rather than left on their card. Run by
- * the daily sweep and when the booking is viewed.
+ * End requests left over from the retired request-to-many flow (REQUESTED or
+ * BROADCAST, no vendor chosen), releasing any hold on the customer's card.
+ *
+ * Vendors can no longer accept these, and a REQUESTED one can no longer take
+ * a card, so none of them can go ahead: there is nothing to wait for, and
+ * each ends as soon as anything notices it. Run by the hourly job, the daily
+ * sweep, and whenever the booking is viewed (pass its id). Guarded per
+ * booking, so overlapping runs end each one once.
  */
-export async function expireUnansweredBroadcasts(now = new Date(), bookingId?: string) {
-  const stale = await prisma.booking.findMany({
+export async function endLeftoverRequests(bookingId?: string): Promise<number> {
+  const leftover = await prisma.booking.findMany({
     where: {
       ...(bookingId ? { id: bookingId } : {}),
-      status: "BROADCAST",
+      status: { in: ["REQUESTED", "BROADCAST"] },
       providerId: null,
-      broadcasts: {
-        every: { OR: [{ expiresAt: { lt: now } }, { status: { not: "PENDING" } }] },
-        some: {},
-      },
     },
     take: 200,
   });
   let count = 0;
-  for (const booking of stale) {
-    const ended = await endUnpaidBooking(booking, "EXPIRED", "No vendor accepted in time.", {
-      title: "Nobody could take this one",
-      body: "No vendor accepted in time, so your card hold has been released. Try another time — nothing was charged.",
-    });
-    if (ended) count += 1;
+  for (const booking of leftover) {
+    if (await endLegacyRequest(booking)) count += 1;
   }
   return count;
 }
