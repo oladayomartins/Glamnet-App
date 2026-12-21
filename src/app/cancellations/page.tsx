@@ -179,7 +179,7 @@ export default async function CancellationsPage() {
               Beauty services booked for a specific date aren&rsquo;t covered by the usual 14-day cooling-off period.
               Your rights under the Consumer Rights Act 2015 still apply: services must be carried out with reasonable
               care and skill, and nothing in this policy takes those rights away. If you think a fee was unfair, tell us
-              and we&rsquo;ll look at it. See our <Link href="/terms" className="font-semibold text-accent-700 hover:underline">terms of use</Link> for more.
+              and we&rsquo;ll look at it. See our <Link href="/terms" className="font-bold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">terms of use</Link> for more.
             </p>
           ),
         },

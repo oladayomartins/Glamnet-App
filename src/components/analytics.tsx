@@ -192,7 +192,7 @@ export function ConsentControls() {
   const consent = useConsent();
   if (consent === "unknown") return null;
   return (
-    <div className="flex flex-col gap-3 rounded-glam-sm border border-line p-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-glam-lg bg-sunken p-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm text-ink" role="status">
         Analytics cookies are{" "}
         <strong>{consent === "granted" ? "on" : consent === "denied" ? "off" : "off (you haven't chosen yet)"}</strong>.

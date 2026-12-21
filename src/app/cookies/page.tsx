@@ -38,21 +38,21 @@ export default function CookiesPage() {
         {
           heading: "What we use",
           body: (
-            <div className="overflow-x-auto rounded-glam-sm border border-line">
+            <div className="overflow-x-auto rounded-glam-lg bg-sunken p-1.5">
               <table className="w-full min-w-[520px] text-sm">
                 <thead>
-                  <tr className="border-b border-line text-left text-xs text-ink-muted">
-                    <th className="px-3 py-2 font-medium">Name</th>
-                    <th className="px-3 py-2 font-medium">What it&rsquo;s for</th>
-                    <th className="px-3 py-2 font-medium">How long</th>
+                  <tr className="text-left font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
+                    <th className="px-4 py-2.5 font-medium">Name</th>
+                    <th className="px-4 py-2.5 font-medium">What it&rsquo;s for</th>
+                    <th className="px-4 py-2.5 font-medium">How long</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map(([name, purpose, duration]) => (
-                    <tr key={name} className="border-b border-line/70 last:border-0">
-                      <td className="px-3 py-2 font-mono text-xs text-ink">{name}</td>
-                      <td className="px-3 py-2 text-ink">{purpose}</td>
-                      <td className="px-3 py-2 text-ink-muted">{duration}</td>
+                    <tr key={name} className="border-b border-line/70 bg-surface last:border-0">
+                      <td className="px-4 py-3 font-mono text-xs text-ink">{name}</td>
+                      <td className="px-4 py-3 text-ink">{purpose}</td>
+                      <td className="px-4 py-3 text-ink-muted">{duration}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -72,14 +72,14 @@ export default function CookiesPage() {
                 understand journeys across devices.
               </p>
               <ConsentControls />
-              <div className="overflow-x-auto rounded-glam-sm border border-line">
+              <div className="overflow-x-auto rounded-glam-lg bg-sunken p-1.5">
                 <table className="w-full min-w-[520px] text-sm">
                   <tbody>
                     {analyticsRows.map(([name, purpose, duration]) => (
-                      <tr key={name} className="border-b border-line/70 last:border-0">
-                        <td className="px-3 py-2 font-mono text-xs text-ink">{name}</td>
-                        <td className="px-3 py-2 text-ink">{purpose}</td>
-                        <td className="px-3 py-2 text-ink-muted">{duration}</td>
+                      <tr key={name} className="border-b border-line/70 bg-surface last:border-0">
+                        <td className="px-4 py-3 font-mono text-xs text-ink">{name}</td>
+                        <td className="px-4 py-3 text-ink">{purpose}</td>
+                        <td className="px-4 py-3 text-ink-muted">{duration}</td>
                       </tr>
                     ))}
                   </tbody>

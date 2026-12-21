@@ -37,7 +37,7 @@ export default async function TermsPage() {
     commission: decideCommission({ source: "MARKETPLACE", hasPriorBooking: false }, rates),
   });
   const launch = rates.discoveryCommissionBps === 0 && rates.repeatCommissionBps === 0;
-  const link = "font-semibold text-accent-700 hover:underline";
+  const link = "font-bold text-ink underline decoration-line underline-offset-4 hover:decoration-ink";
   return (
     <LegalPage
       current="/terms"
