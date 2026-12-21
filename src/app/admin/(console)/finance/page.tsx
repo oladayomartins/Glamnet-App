@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { DownloadSimple } from "@phosphor-icons/react/dist/ssr";
 import { requireRole } from "@/lib/auth/session";
-import { financeSummary } from "@/lib/server/admin/insights";
+import { financeSummary, voucherLiability } from "@/lib/server/admin/insights";
 import { RANGES, resolveRange, type RangeKey } from "@/lib/server/admin/ranges";
 import { formatMoney } from "@/lib/domain/pricing";
 import { EmptyState, SectionTitle } from "@/components/ui";
@@ -21,7 +21,7 @@ const SOURCE_LABEL: Record<string, string> = {
 export default async function AdminFinancePage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   await requireRole("ADMIN", "/admin/finance");
   const range = resolveRange((await searchParams).range);
-  const summary = await financeSummary(range);
+  const [summary, vouchers] = await Promise.all([financeSummary(range), voucherLiability()]);
 
   return (
     <div className="space-y-8">
@@ -81,6 +81,14 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
           value={formatMoney(summary.refunds.refundedMinor)}
           hint={`${formatMoney(summary.refunds.recoveredMinor)} recovered from vendors · GLAMNET absorbed ${formatMoney(Math.max(0, summary.refunds.refundedMinor - summary.refunds.recoveredMinor))}`}
           tone={summary.refunds.bookings ? "warning" : undefined}
+        />
+        <Stat
+          label="Gift vouchers to cover now"
+          value={formatMoney(vouchers.totalMinor)}
+          tone="gold"
+          hint={`${formatMoney(vouchers.unspent.amountMinor)} unspent on ${vouchers.unspent.vouchers} vouchers · ${formatMoney(vouchers.applied.amountMinor)} on ${vouchers.applied.bookings} bookings not yet paid to vendors${
+            vouchers.expiredMinor ? ` · ${formatMoney(vouchers.expiredMinor)} expired, not counted` : ""
+          }. Keep at least this in Stripe: vendors are paid for voucher bookings from GLAMNET's balance.`}
         />
         <Stat
           label="Under dispute now"
