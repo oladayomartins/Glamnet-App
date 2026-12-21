@@ -24,9 +24,10 @@ export default function manifest(): MetadataRoute.Manifest {
     // together with the tokens in globals.css.
     background_color: "#000000",
     theme_color: "#000000",
-    // The "GN" tile, cut from the brand favicon (see public/brand/): installing
-    // (and so push on iPhone)
-    // needs raster icons, and "maskable" lets Android crop to its own shape.
+    // The "GN" tile: the brand mark's letters in white on black, matching the
+    // black header (cut from public/brand/glamnet-mark.png). Installing (and
+    // so push on iPhone) needs raster icons, and "maskable" lets Android crop
+    // to its own shape — its letters sit inside the 80% safe zone.
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
