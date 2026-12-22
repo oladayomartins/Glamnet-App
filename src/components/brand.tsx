@@ -5,13 +5,13 @@ import Image from "next/image";
  * public/brand/ — replace them there rather than re-drawing or re-lettering
  * the mark in code.
  *
- * The site chrome is monochrome, so the lockup is too: solid white on the
- * black header and footer (glamnet-logo-white.png), solid black where the
- * ground turns white in light mode (glamnet-logo-black.png, via `adaptive`,
- * with globals.css showing whichever matches the theme). Both are cut from
- * the foil-gold master (glamnet-logo.png) with its lens-flare glow kept (it
- * is part of the brand identity), so letterforms and glow are identical; the
- * gold master is kept for share images and print.
+ * Everywhere the logo appears it is the main foil-gold logo
+ * (glamnet-logo.png) with its lens-flare glow (part of the brand identity).
+ * The site header, footer and voucher card are black, so the foil gold sits
+ * on them as drawn. Where the ground turns white in light mode, `adaptive`
+ * swaps in the deeper-gold cut of the same artwork (glamnet-logo-on-light.png)
+ * so it keeps its contrast, with globals.css showing whichever matches the
+ * theme.
  */
 export function GlamNetLogo({
   height = 28,
@@ -37,11 +37,11 @@ export function GlamNetLogo({
       style={{ width, height }}
     />
   );
-  if (!adaptive) return logo("/brand/glamnet-logo-white.png", "");
+  if (!adaptive) return logo("/brand/glamnet-logo.png", "");
   return (
     <>
-      {logo("/brand/glamnet-logo-black.png", "glam-logo-light-ground")}
-      {logo("/brand/glamnet-logo-white.png", "glam-logo-dark-ground")}
+      {logo("/brand/glamnet-logo-on-light.png", "glam-logo-light-ground")}
+      {logo("/brand/glamnet-logo.png", "glam-logo-dark-ground")}
     </>
   );
 }
