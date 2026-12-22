@@ -85,8 +85,8 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
         <Stat
           label="Gift vouchers to cover now"
           value={formatMoney(vouchers.totalMinor)}
-          tone="gold"
-          hint={`${formatMoney(vouchers.unspent.amountMinor)} unspent on ${vouchers.unspent.vouchers} vouchers · ${formatMoney(vouchers.applied.amountMinor)} on ${vouchers.applied.bookings} bookings not yet paid to vendors${
+          tone="key"
+          hint={`${formatMoney(vouchers.unspent.amountMinor)} unspent on ${count(vouchers.unspent.vouchers, "voucher")} · ${formatMoney(vouchers.applied.amountMinor)} on ${count(vouchers.applied.bookings, "booking")} not yet paid to vendors${
             vouchers.expiredMinor ? ` · ${formatMoney(vouchers.expiredMinor)} expired, not counted` : ""
           }. Keep at least this in Stripe: vendors are paid for voucher bookings from GLAMNET's balance.`}
         />
@@ -159,4 +159,9 @@ export default async function AdminFinancePage({ searchParams }: { searchParams:
       </section>
     </div>
   );
+}
+
+/** "1 voucher", "2 vouchers". */
+function count(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }

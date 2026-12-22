@@ -27,10 +27,11 @@ export function Stat({
   label: string;
   value: string;
   hint?: string;
-  tone?: "gold" | "warning";
+  /** "key": a figure to act on, outlined so it stands out from the rest. */
+  tone?: "gold" | "warning" | "key";
 }) {
   return (
-    <Panel className="p-4 sm:p-5">
+    <Panel className={`p-4 sm:p-5 ${tone === "key" ? "ring-2 ring-inset ring-ink" : ""}`}>
       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">{label}</p>
       <p
         data-numeric
