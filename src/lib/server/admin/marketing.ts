@@ -130,6 +130,39 @@ export async function campaignRecipients(audience: Audience): Promise<Array<{ em
 }
 
 /**
+ * The vendor a campaign's button sends people to, when it links to a GLAMNET
+ * storefront: a `/pro/<slug>` path, or a full GLAMNET address with or without
+ * www. Null for anything else.
+ */
+function campaignStorefront(stored: string): { slug: string; url: URL; site: URL } | null {
+  const site = new URL(siteUrl());
+  if (!stored) return null;
+  let url: URL;
+  try {
+    url = new URL(stored.startsWith("/") ? `${site.origin}${stored}` : stored);
+  } catch {
+    return null;
+  }
+  const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
+  if (bare(url.host) !== bare(site.host)) return null;
+  const match = /^\/pro\/([^/]+)\/?$/.exec(url.pathname);
+  if (!match) return null;
+  try {
+    return { slug: decodeURIComponent(match[1]).toLowerCase(), url, site };
+  } catch {
+    return null;
+  }
+}
+
+/** The admin's own parameters, without the attribution ones GLAMNET sets. */
+function copyOwnParams(from: URL, to: URL) {
+  for (const [key, value] of from.searchParams) {
+    if (key !== "via" && key !== DISCOVERY_TOKEN_PARAM) to.searchParams.append(key, value);
+  }
+  to.hash = from.hash;
+}
+
+/**
  * The address a campaign's button links to in its email.
  *
  * A campaign is GLAMNET's own message, so a button that sends people to a
@@ -141,33 +174,31 @@ export async function campaignRecipients(audience: Audience): Promise<Array<{ em
  * absolute.
  */
 export async function campaignEmailLink(stored: string, now = new Date()): Promise<string> {
-  const site = new URL(siteUrl());
-  const absolute = stored.startsWith("/") ? `${site.origin}${stored}` : stored;
-  if (!absolute) return absolute;
-
-  let url: URL;
-  try {
-    url = new URL(absolute);
-  } catch {
-    return absolute;
-  }
-  const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
-  if (bare(url.host) !== bare(site.host)) return absolute;
-  const match = /^\/pro\/([^/]+)\/?$/.exec(url.pathname);
-  if (!match) return absolute;
-  let slug: string;
-  try {
-    slug = decodeURIComponent(match[1]);
-  } catch {
-    return absolute;
-  }
-
-  const signed = new URL(await signedStorefrontUrl(site.origin, slug, now));
-  for (const [key, value] of url.searchParams) {
-    if (key !== "via" && key !== DISCOVERY_TOKEN_PARAM) signed.searchParams.append(key, value);
-  }
-  signed.hash = url.hash;
+  const storefront = campaignStorefront(stored);
+  if (!storefront) return stored.startsWith("/") ? `${new URL(siteUrl()).origin}${stored}` : stored;
+  const signed = new URL(await signedStorefrontUrl(storefront.site.origin, storefront.slug, now));
+  copyOwnParams(storefront.url, signed);
   return signed.toString();
+}
+
+/**
+ * The address a campaign's banner button links to on the site.
+ *
+ * The banner is on GLAMNET's own pages, so a click on it is a click inside
+ * GLAMNET: a storefront link gets the `via=directory` marker every other
+ * GLAMNET listing carries, and the visit counts as found through GLAMNET. It
+ * is made a path, so a full address on the other of www/bare is still a
+ * click on this site. No token: the marker is enough from GLAMNET's own
+ * pages, and a token would sit in the page for anyone to copy. Anything else
+ * is linked as written.
+ */
+export function campaignBannerLink(stored: string): string {
+  const storefront = campaignStorefront(stored);
+  if (!storefront) return stored;
+  const link = new URL(`/pro/${encodeURIComponent(storefront.slug)}`, storefront.site.origin);
+  link.searchParams.set("via", "directory");
+  copyOwnParams(storefront.url, link);
+  return `${link.pathname}${link.search}${link.hash}`;
 }
 
 /**
@@ -246,7 +277,13 @@ export async function liveBanners(viewer: "CUSTOMER" | "PROVIDER" | "ADMIN" | nu
       orderBy: { startsAt: "desc" },
       take: 1,
     });
-    return rows.map(({ id, title, message, ctaLabel, ctaUrl }) => ({ id, title, message, ctaLabel, ctaUrl }));
+    return rows.map(({ id, title, message, ctaLabel, ctaUrl }) => ({
+      id,
+      title,
+      message,
+      ctaLabel,
+      ctaUrl: campaignBannerLink(ctaUrl),
+    }));
   } catch (cause) {
     console.error("[campaigns] banner lookup failed", cause);
     return [];

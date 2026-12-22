@@ -5,6 +5,7 @@ const sendEmails = vi.fn();
 const prismaMock = {
   campaign: {
     findUnique: vi.fn(),
+    findMany: vi.fn(),
     updateMany: vi.fn(async () => ({ count: 1 })),
     update: vi.fn(async () => ({})),
   },
@@ -20,7 +21,9 @@ vi.mock("@/lib/server/admin/core", async (importOriginal) => ({
   audit: vi.fn(async () => {}),
 }));
 
-const { campaignEmailLink, sendCampaignEmail } = await import("@/lib/server/admin/marketing");
+const { campaignBannerLink, campaignEmailLink, liveBanners, sendCampaignEmail } = await import(
+  "@/lib/server/admin/marketing"
+);
 
 const secret = "s".repeat(40);
 
@@ -101,5 +104,38 @@ describe("sending a campaign", () => {
     expect(link).toBeDefined();
     expect(await tokenIsFor(link!, "ada-nails")).toBe(true);
     expect(messages[0].html).toContain(`/pro/ada-nails?via=directory&amp;${DISCOVERY_TOKEN_PARAM}=`);
+  });
+});
+
+describe("campaign banner links", () => {
+  it("marks a storefront link as a GLAMNET listing", () => {
+    expect(campaignBannerLink("/pro/ada-nails")).toBe("/pro/ada-nails?via=directory");
+    expect(campaignBannerLink("/pro/Ada-Nails/")).toBe("/pro/ada-nails?via=directory");
+  });
+
+  it("makes a full GLAMNET storefront address a path on this site, with or without www", () => {
+    expect(campaignBannerLink("https://glamnetapp.com/pro/ada-nails")).toBe("/pro/ada-nails?via=directory");
+    expect(campaignBannerLink("https://www.glamnetapp.com/pro/ada-nails")).toBe("/pro/ada-nails?via=directory");
+  });
+
+  it("keeps the admin's own parameters and drops any token", () => {
+    expect(campaignBannerLink("/pro/ada-nails?book=s1&via=other&dt=abc&utm_source=banner#services")).toBe(
+      "/pro/ada-nails?via=directory&book=s1&utm_source=banner#services",
+    );
+  });
+
+  it("links anything else as written", () => {
+    expect(campaignBannerLink("")).toBe("");
+    expect(campaignBannerLink("/salons?hub=nails")).toBe("/salons?hub=nails");
+    expect(campaignBannerLink("/pro/ada-nails/reviews")).toBe("/pro/ada-nails/reviews");
+    expect(campaignBannerLink("https://example.com/pro/ada-nails")).toBe("https://example.com/pro/ada-nails");
+  });
+
+  it("is what liveBanners hands the page", async () => {
+    prismaMock.campaign.findMany.mockResolvedValue([
+      { id: "cmp1", title: "Meet Ada", message: "Nails by Ada.", ctaLabel: "See Ada's work", ctaUrl: "/pro/ada-nails" },
+    ]);
+    const [banner] = await liveBanners("CUSTOMER");
+    expect(banner.ctaUrl).toBe("/pro/ada-nails?via=directory");
   });
 });
