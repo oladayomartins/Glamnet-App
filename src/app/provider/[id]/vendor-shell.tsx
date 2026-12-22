@@ -125,6 +125,7 @@ export function VendorShell({
 
       <nav
         aria-label="Vendor"
+        data-action-bar
         className="fixed inset-x-0 bottom-[var(--glam-consent-h,0px)] transition-[bottom] duration-[180ms] z-30 grid grid-cols-5 border-t border-line bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         {tabs("bottom")}
