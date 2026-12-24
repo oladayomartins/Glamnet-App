@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DeviceMobile, Export, PlusSquare, X } from "@phosphor-icons/react";
@@ -17,7 +17,7 @@ const VIEWS_BEFORE_ASKING = 2;
 /** …or this long on the first page. */
 const DELAY_MS = 25_000;
 
-/** Never interrupt someone mid-booking, signing in, or already reading how. */
+/** Never interrupt someone mid-booking, signing in, or already reading how. (A page's own bottom bar — see ACTION_BAR_SELECTOR — keeps it away too.) */
 const QUIET_PATHS = [/^\/book(\/|$)/, /^\/sign-(in|up)/, /^\/auth/, /^\/install/, /\/checkout/, /^\/unsubscribe/];
 
 const STORAGE_EVENT = "glamnet:install-storage";
@@ -64,6 +64,44 @@ function useSnoozed(): boolean {
   );
 }
 
+/**
+ * Marks a page's own bar fixed to the bottom of the screen: search's Continue
+ * bar, the storefront's running total, the vendor tab bar. Exported so the
+ * test and the bars agree on the name.
+ */
+const ACTION_BAR_SELECTOR = "[data-action-bar]";
+
+/** Whether any such bar is on screen (the vendor tab bar is hidden on wide screens). */
+function actionBarShowing(root: ParentNode = document): boolean {
+  return Array.from(root.querySelectorAll(ACTION_BAR_SELECTOR)).some((bar) => bar.getClientRects().length > 0);
+}
+
+/**
+ * True while a page's bottom bar is showing. The banner sits in the same
+ * place and would cover it — on a phone it hid search's Continue button.
+ * Only watches the page while the banner could otherwise appear.
+ */
+function useActionBarShowing(watch: boolean): boolean {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (!watch) return () => {};
+      const observer = new MutationObserver(onChange);
+      observer.observe(document.body, { childList: true, subtree: true });
+      window.addEventListener("resize", onChange);
+      return () => {
+        observer.disconnect();
+        window.removeEventListener("resize", onChange);
+      };
+    },
+    [watch],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => watch && actionBarShowing(),
+    () => false,
+  );
+}
+
 /** Pages seen in this tab. */
 function useViews(): number {
   return useSyncExternalStore(subscribeStorage, () => readNumber("session", VIEWS_KEY), () => 0);
@@ -101,10 +139,18 @@ export function InstallBanner() {
   const ready = waited || views >= VIEWS_BEFORE_ASKING;
   const apple = platform === "ios" || platform === "ipad";
   const quiet = QUIET_PATHS.some((pattern) => pattern.test(pathname));
-  const visible = ready && !snoozed && !hidden && !installed && !quiet && (canPrompt || apple);
+  const eligible = ready && !snoozed && !hidden && !installed && !quiet && (canPrompt || apple);
+  // Mid-booking on any page counts as quiet too: never over a Continue bar.
+  const barShowing = useActionBarShowing(eligible);
+  const visible = eligible && !barShowing;
 
+  // Counted once per page load: the banner stepping aside for a bottom bar
+  // and coming back is the same prompt, not a new one.
+  const counted = useRef(false);
   useEffect(() => {
-    if (visible) track("pwa_install_prompt", { outcome: "shown", platform, surface: "banner" });
+    if (!visible || counted.current) return;
+    counted.current = true;
+    track("pwa_install_prompt", { outcome: "shown", platform, surface: "banner" });
   }, [visible, platform]);
 
   if (!visible) return null;
