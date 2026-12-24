@@ -66,14 +66,15 @@ function useSnoozed(): boolean {
 
 /**
  * Marks a page's own bar fixed to the bottom of the screen: search's Continue
- * bar, the storefront's running total, the vendor tab bar. Exported so the
+ * bar, the storefront's running total, the vendor tab bar, or a customer's
+ * ongoing appointment. Exported so the
  * test and the bars agree on the name.
  */
-const ACTION_BAR_SELECTOR = "[data-action-bar]";
+const ACTION_BAR_SELECTOR = "[data-action-bar], [data-appointment-bar]";
 
 /** Whether any such bar is on screen (the vendor tab bar is hidden on wide screens). */
-function actionBarShowing(root: ParentNode = document): boolean {
-  return Array.from(root.querySelectorAll(ACTION_BAR_SELECTOR)).some((bar) => bar.getClientRects().length > 0);
+function actionBarShowing(selector: string): boolean {
+  return Array.from(document.querySelectorAll(selector)).some((bar) => bar.getClientRects().length > 0);
 }
 
 /**
@@ -81,7 +82,7 @@ function actionBarShowing(root: ParentNode = document): boolean {
  * place and would cover it — on a phone it hid search's Continue button.
  * Only watches the page while the banner could otherwise appear.
  */
-function useActionBarShowing(watch: boolean): boolean {
+export function useActionBarShowing(watch: boolean, selector = ACTION_BAR_SELECTOR): boolean {
   const subscribe = useCallback(
     (onChange: () => void) => {
       if (!watch) return () => {};
@@ -97,7 +98,7 @@ function useActionBarShowing(watch: boolean): boolean {
   );
   return useSyncExternalStore(
     subscribe,
-    () => watch && actionBarShowing(),
+    () => watch && actionBarShowing(selector),
     () => false,
   );
 }

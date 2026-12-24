@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Star } from "@phosphor-icons/react";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
@@ -10,7 +10,7 @@ import { track } from "@/lib/analytics";
 import { formatMoney } from "@/lib/format";
 
 const STARS = [1, 2, 3, 4, 5];
-const TIP_PRESETS = [0, 500, 1000, 2000];
+const TIP_PRESETS = [500, 1000, 2000];
 
 /** A tip payment opened on the server, for the card form in the page. */
 interface OpenTip {
@@ -130,10 +130,13 @@ function TipPicker({
   firstName,
   value,
   onChange,
+  allowNone = false,
 }: {
   firstName: string;
   value: number;
   onChange: (amount: number) => void;
+  /** Offer "No tip" too, where the tip is one choice among others. */
+  allowNone?: boolean;
 }) {
   return (
     <fieldset>
@@ -141,7 +144,7 @@ function TipPicker({
         Add a tip <span className="text-ink-muted">— 100% goes to {firstName}</span>
       </legend>
       <div className="mt-2 flex flex-wrap gap-2">
-        {TIP_PRESETS.map((amount) => (
+        {(allowNone ? [0, ...TIP_PRESETS] : TIP_PRESETS).map((amount) => (
           <button
             key={amount}
             type="button"
@@ -159,102 +162,198 @@ function TipPicker({
   );
 }
 
+const SKIPPED_PREFIX = "glamnet:review-skipped:";
+const SKIPPED_EVENT = "glamnet:review-skipped";
+
+function readSkipped(bookingId: string): boolean {
+  try {
+    return window.localStorage.getItem(SKIPPED_PREFIX + bookingId) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function subscribeSkipped(onChange: () => void) {
+  window.addEventListener(SKIPPED_EVENT, onChange);
+  return () => window.removeEventListener(SKIPPED_EVENT, onChange);
+}
+
+const QUIET_BUTTON = "tap-44 text-sm font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink";
+
 /**
- * Rating and review (§C-10).
+ * Once the job is paid for: a review and a tip, both optional (§C-10).
  *
  * Each star is its own 44px target — a five-star strip squeezed into one row
  * of 20px glyphs is the classic way to receive a three when someone meant a
- * four. The copy states plainly that rating releases the payment, because a
- * customer who does not know that has no reason to come back and do it.
+ * four. The payment was released by the PIN, so nothing here holds it up, and
+ * "Skip" puts the card away for good.
  *
- * The tip is offered here, once the work is done, rather than at checkout.
- * It is its own payment: choosing one opens a card form in its place once the
- * rating is saved.
+ * The tip is its own payment: choosing one opens a card form in the card's
+ * place once any rating is saved. Someone who chose no tip isn't asked for an
+ * amount again; a small link is there if they change their mind.
+ *
+ * The page shows this same component before and after the review is saved, so
+ * the page refreshing itself keeps an open tip form on screen.
  */
-export function ReviewForm({
+export function AfterJob({
   bookingId,
   providerName,
+  reviewed,
+  tipped,
 }: {
   bookingId: string;
   providerName: string;
+  /** The review is in. */
+  reviewed: boolean;
+  tipped: boolean;
 }) {
   const router = useRouter();
   const [rating, setRating] = useState(0);
   const [hovered, setHovered] = useState(0);
   const [note, setNote] = useState("");
   const [tipMinor, setTipMinor] = useState(0);
+  const [saved, setSaved] = useState(false);
+  const [reopened, setReopened] = useState(false);
+  const [tipOpen, setTipOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tip, setTip] = useState<(OpenTip & { clientSecret: string }) | null>(null);
+  const skipped = useSyncExternalStore(subscribeSkipped, () => readSkipped(bookingId), () => false);
 
-  const shown = hovered || rating;
   const firstName = providerName.split(/\s+/)[0] || providerName;
+  const isReviewed = reviewed || saved;
 
-  const submit = async () => {
-    if (rating === 0) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await fetch(`/api/bookings/${bookingId}/review`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ rating, note }),
-      });
-      if (!response.ok) {
-        const payload = await response.json();
-        throw new Error(payload.error?.message ?? "Could not save your rating.");
-      }
-      track("review_submitted", { rating, has_note: note.trim().length > 0 });
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Could not save your rating.",
-      );
-      setBusy(false);
-      return;
-    }
-    if (tipMinor > 0) {
-      try {
-        const opened = await startTip(bookingId, tipMinor);
-        if (opened.clientSecret) {
-          // The rating is in; the card form takes this card's place.
-          setTip({ ...opened, clientSecret: opened.clientSecret });
-          setBusy(false);
-        } else {
-          router.push(paidUrl(bookingId));
-        }
-        return;
-      } catch (cause) {
-        // The rating stands; the page offers the tip again on its own.
-        setError(
-          cause instanceof Error
-            ? `Your rating is saved, but ${cause.message.charAt(0).toLowerCase()}${cause.message.slice(1)}`
-            : "Your rating is saved, but the tip didn't go through.",
-        );
-      }
-    }
-    setBusy(false);
-    router.refresh();
+  const payTip = async () => {
+    const opened = await startTip(bookingId, tipMinor);
+    if (opened.clientSecret) setTip({ ...opened, clientSecret: opened.clientSecret });
+    else router.push(paidUrl(bookingId));
   };
 
-  if (tip) {
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    let justSaved = false;
+    try {
+      if (!isReviewed && rating > 0) {
+        const response = await fetch(`/api/bookings/${bookingId}/review`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ rating, note }),
+        });
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({}));
+          throw new Error(payload.error?.message ?? "Could not save your rating.");
+        }
+        track("review_submitted", { rating, has_note: note.trim().length > 0 });
+        justSaved = true;
+        setSaved(true);
+      }
+      if (tipMinor > 0) await payTip();
+      else router.refresh();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "That did not work. Please try again.";
+      // The rating stands: keep the tip open to try again on its own.
+      if (justSaved) setTipOpen(true);
+      setError(justSaved ? `Your rating is saved, but the tip didn't go through. ${message}` : message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const skip = () => {
+    try {
+      window.localStorage.setItem(SKIPPED_PREFIX + bookingId, "1");
+    } catch {
+      // Storage blocked: the card is simply offered again next time.
+    }
+    setReopened(false);
+    window.dispatchEvent(new Event(SKIPPED_EVENT));
+  };
+
+  const problem = error ? (
+    <p role="alert" className="mt-3 text-sm text-warning">
+      {error}
+    </p>
+  ) : null;
+
+  if (tip && !tipped) {
     return (
       <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
-        <SectionTitle>Thanks for your rating</SectionTitle>
+        <SectionTitle>{isReviewed ? "Thanks for your review" : `Say thanks to ${firstName}`}</SectionTitle>
         <TipPayment
           bookingId={bookingId}
           tip={tip}
           firstName={firstName}
           onPaid={() => router.push(paidUrl(bookingId))}
-          onSkip={() => router.refresh()}
+          onSkip={() => {
+            setTip(null);
+            setTipMinor(0);
+            setTipOpen(false);
+            router.refresh();
+          }}
           skipLabel="Skip the tip"
         />
       </div>
     );
   }
 
+  if (isReviewed) {
+    if (tipped) return null;
+    if (!tipOpen) {
+      return (
+        <p className="text-center">
+          <button
+            type="button"
+            className={QUIET_BUTTON}
+            onClick={() => {
+              setTipMinor(0);
+              setTipOpen(true);
+            }}
+          >
+            Add a tip for {firstName}
+          </button>
+        </p>
+      );
+    }
+    return (
+      <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
+        <SectionTitle>Say thanks to {firstName}</SectionTitle>
+        <TipPicker firstName={firstName} value={tipMinor} onChange={setTipMinor} />
+        {tipMinor > 0 ? (
+          <Button onClick={submit} disabled={busy} className="mt-4 w-full">
+            {busy ? "Opening…" : `Tip ${formatMoney(tipMinor)}`}
+          </Button>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => {
+            setTipOpen(false);
+            setError(null);
+          }}
+          className="tap-44 mt-4 w-full text-center text-sm text-ink-muted hover:text-ink"
+        >
+          No thanks
+        </button>
+        {problem}
+      </div>
+    );
+  }
+
+  if (skipped && !reopened) {
+    return (
+      <p className="text-center">
+        <button type="button" className={QUIET_BUTTON} onClick={() => setReopened(true)}>
+          Leave a review{tipped ? "" : " or tip"}
+        </button>
+      </p>
+    );
+  }
+
+  const shown = hovered || rating;
+  const needsStars = rating === 0 && note.trim().length > 0;
   return (
     <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
-      <SectionTitle>How did it go?</SectionTitle>
+      <SectionTitle hint="Optional">How did it go?</SectionTitle>
 
       <div
         className="flex gap-1"
@@ -284,109 +383,48 @@ export function ReviewForm({
       </div>
 
       <label className="mt-4 block">
-        <span className="text-sm font-medium text-ink">
-          Anything to add <span className="text-ink-muted">(optional)</span>
-        </span>
+        <span className="text-sm font-medium text-ink">Anything to add?</span>
         <textarea
           value={note}
           onChange={(event) => setNote(event.target.value)}
           rows={3}
-          placeholder={`What was ${providerName} like to have in your home?`}
+          maxLength={2_000}
+          placeholder={`How was your appointment with ${providerName}?`}
           className="mt-1 w-full rounded-glam-input border border-line bg-surface px-3 py-2 text-[15px] outline-none transition duration-[180ms] focus:border-ink"
         />
       </label>
 
-      <div className="mt-4">
-        <TipPicker firstName={firstName} value={tipMinor} onChange={setTipMinor} />
-      </div>
+      {tipped ? null : (
+        <div className="mt-4">
+          <TipPicker firstName={firstName} value={tipMinor} onChange={setTipMinor} allowNone />
+        </div>
+      )}
 
-      <Button
-        onClick={submit}
-        disabled={busy || rating === 0}
-        className="mt-4 w-full"
+      <Button onClick={submit} disabled={busy || needsStars || (rating === 0 && tipMinor === 0)} className="mt-4 w-full">
+        {busy
+          ? "Saving…"
+          : tipMinor > 0
+            ? `${rating > 0 ? "Submit and tip" : "Tip"} ${formatMoney(tipMinor)}`
+            : "Submit review"}
+      </Button>
+      {needsStars || tipMinor > 0 || rating === 0 ? (
+        <p className="mt-2 text-center text-xs text-ink-muted">
+          {needsStars
+            ? "Tap a star above to send your review."
+            : tipMinor > 0
+              ? "You'll add your card for the tip next."
+              : "Tap a star to leave a review, or skip."}
+        </p>
+      ) : null}
+      <button
+        type="button"
+        onClick={skip}
+        disabled={busy}
+        className="tap-44 mt-3 w-full text-center text-sm font-semibold text-ink-muted hover:text-ink"
       >
-        {busy ? "Saving…" : tipMinor > 0 ? `Submit and tip ${formatMoney(tipMinor)}` : "Submit rating"}
-      </Button>
-
-      <p className="mt-2 text-center text-xs text-ink-muted">
-        {tipMinor > 0
-          ? "You'll add your card for the tip next."
-          : `Your payment is released to ${providerName} once you have rated the work.`}
-      </p>
-
-      {error ? (
-        <p role="alert" className="mt-3 text-sm text-warning">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-/**
- * A tip on its own, for a customer who rated the work without one, or who
- * backed out of the tip payment. Choosing an amount opens the card form here.
- */
-export function TipForm({
-  bookingId,
-  providerName,
-}: {
-  bookingId: string;
-  providerName: string;
-}) {
-  const router = useRouter();
-  const [tipMinor, setTipMinor] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [tip, setTip] = useState<(OpenTip & { clientSecret: string }) | null>(null);
-  const firstName = providerName.split(/\s+/)[0] || providerName;
-
-  const submit = async () => {
-    if (tipMinor === 0) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const opened = await startTip(bookingId, tipMinor);
-      if (opened.clientSecret) {
-        setTip({ ...opened, clientSecret: opened.clientSecret });
-        setBusy(false);
-      } else {
-        router.push(paidUrl(bookingId));
-      }
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not start the tip payment.");
-      setBusy(false);
-    }
-  };
-
-  if (tip) {
-    return (
-      <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
-        <SectionTitle>Say thanks to {firstName}</SectionTitle>
-        <TipPayment
-          bookingId={bookingId}
-          tip={tip}
-          firstName={firstName}
-          onPaid={() => router.push(paidUrl(bookingId))}
-          onSkip={() => setTip(null)}
-          skipLabel="Choose a different amount"
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
-      <SectionTitle>Say thanks to {firstName}</SectionTitle>
-      <TipPicker firstName={firstName} value={tipMinor} onChange={setTipMinor} />
-      <Button onClick={submit} disabled={busy || tipMinor === 0} className="mt-4 w-full">
-        {busy ? "Opening…" : tipMinor > 0 ? `Tip ${formatMoney(tipMinor)}` : "Choose an amount"}
-      </Button>
-      {error ? (
-        <p role="alert" className="mt-3 text-sm text-warning">
-          {error}
-        </p>
-      ) : null}
+        Skip
+      </button>
+      {problem}
     </div>
   );
 }

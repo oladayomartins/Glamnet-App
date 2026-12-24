@@ -4,6 +4,7 @@ import { gaMeasurementId } from "@/lib/site";
 import { UserMenu } from "./user-menu";
 import { MobileMenu } from "./mobile-menu";
 import { Analytics, GoogleTag } from "./analytics";
+import { AppointmentPopup } from "./appointment-popup";
 
 /**
  * The parts of the site chrome that depend on who is signed in.
@@ -91,6 +92,12 @@ export async function HeaderMobileMenu() {
 /** Same footprint as the menu button, so the header does not shift. */
 export function HeaderMobileMenuFallback() {
   return <span aria-hidden className="inline-flex h-11 w-11 lg:hidden" />;
+}
+
+/** The ongoing appointment, on every page, for customers only. It loads its own details. */
+export async function CustomerAppointment() {
+  const user = await getSessionUser();
+  return user?.role === "CUSTOMER" && user.customerId ? <AppointmentPopup /> : null;
 }
 
 /**

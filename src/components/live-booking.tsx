@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 
 const LIVE_MS = 8_000;
 const QUIET_MS = 60_000;
+/** Said on the window when the booking on screen has moved on (the appointment popup listens). */
+export const BOOKING_CHANGED = "glamnet:booking-changed";
 
 /**
  * Keeps an open screen in step with a booking: when the other side moves it
@@ -50,6 +52,11 @@ export function LiveBooking({
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [live]);
+
+  // The page was redrawn from something newer, however that came about.
+  useEffect(() => {
+    window.dispatchEvent(new Event(BOOKING_CHANGED));
+  }, [version]);
 
   return null;
 }

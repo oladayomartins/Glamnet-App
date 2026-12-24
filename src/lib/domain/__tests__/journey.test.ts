@@ -24,15 +24,25 @@ const stages = (booking: ReturnType<typeof shop>, events: HistoryEvent[] = []) =
 describe("the two flows", () => {
   it("has the client travel to the vendor by default, and never the vendor", () => {
     expect(stages(shop("CONFIRMED"))).toEqual([
-      "CONFIRMED", "CLIENT_EN_ROUTE", "CLIENT_ARRIVED", "IN_PROGRESS", "COMPLETED", "PAYMENT_RELEASED", "REVIEWED",
+      "CONFIRMED", "CLIENT_EN_ROUTE", "CLIENT_ARRIVED", "IN_PROGRESS", "COMPLETED", "PAYMENT_RELEASED",
     ]);
   });
 
   it("has the vendor travel for home service, and never the client", () => {
     expect(stages(home("CONFIRMED"))).toEqual([
-      "CONFIRMED", "ADDRESS_UNLOCKED", "PROVIDER_EN_ROUTE", "ARRIVED", "IN_PROGRESS", "COMPLETED", "PAYMENT_RELEASED", "REVIEWED",
+      "CONFIRMED", "ADDRESS_UNLOCKED", "PROVIDER_EN_ROUTE", "ARRIVED", "IN_PROGRESS", "COMPLETED", "PAYMENT_RELEASED",
     ]);
     expect(journeyStage(home("CONFIRMED"), [event("CLIENT_ARRIVED", 1)])).toBe("CONFIRMED");
+  });
+
+  it("ends with every step ticked, reviewed or not", () => {
+    for (const booking of [shop, home]) {
+      const unreviewed = journeySteps(booking("PAYMENT_RELEASED"), [], "CUSTOMER");
+      expect(unreviewed.at(-1)?.stage).toBe("PAYMENT_RELEASED");
+      const reviewed = journeySteps(booking("REVIEWED"), [event("REVIEWED", 9, "PAYMENT_RELEASED")], "CUSTOMER");
+      expect(reviewed.at(-1)?.stage).toBe("REVIEWED");
+      for (const steps of [unreviewed, reviewed]) expect(steps.every((step) => step.state === "DONE")).toBe(true);
+    }
   });
 
   it("only tells a home service client that the vendor is travelling", () => {
