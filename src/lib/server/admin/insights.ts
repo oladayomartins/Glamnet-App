@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
+import { PAID_BOOKING } from "@/lib/domain/booking-payment";
 
 /**
  * Read-only numbers for the Overview and Finance pages.
@@ -8,7 +9,10 @@ import { prisma } from "../prisma";
  * priced, so these totals agree with what Stripe was told to move.
  */
 
-const NOT_CANCELLED: Prisma.BookingWhereInput = { status: { notIn: ["CANCELLED", "EXPIRED", "NO_SHOW"] } };
+const NOT_CANCELLED: Prisma.BookingWhereInput = {
+  ...PAID_BOOKING,
+  status: { notIn: ["CANCELLED", "EXPIRED", "NO_SHOW"] },
+};
 
 function startOfMonth(now = new Date()): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));

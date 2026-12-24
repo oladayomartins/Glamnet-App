@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import { inSequence } from "./in-sequence";
 import { LISTED_VENDOR } from "@/lib/domain/vendor-setup";
 import { prisma } from "./prisma";
+import { PAID_BOOKING } from "@/lib/domain/booking-payment";
 import {
   TOP_RATED_MIN_RATING,
   TOP_RATED_MIN_REVIEWS,
@@ -150,7 +151,7 @@ export async function busyVendors(limit = 8): Promise<DiscoveryVendor[]> {
 
   const counts = await prisma.booking.groupBy({
     by: ["providerId"],
-    where: { providerId: { not: null }, bookingCreatedAt: { gte: since } },
+    where: { providerId: { not: null }, bookingCreatedAt: { gte: since }, ...PAID_BOOKING },
     _count: { _all: true },
     orderBy: { _count: { providerId: "desc" } },
     take: limit * 4,

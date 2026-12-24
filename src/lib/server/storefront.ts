@@ -294,19 +294,25 @@ export function storefrontCrossSell(
 /**
  * Release slots held by checkouts that were never paid. Without this, an
  * abandoned card form would block the vendor's calendar indefinitely.
+ *
+ * Runs for one vendor whenever their times are looked at, by a client or by
+ * themselves, and for everyone (`providerId` null) every hour. Returns how
+ * many were released.
  */
-export async function releaseAbandonedCheckouts(providerId: string, now = new Date()) {
+export async function releaseAbandonedCheckouts(providerId: string | null, now = new Date()): Promise<number> {
   const stale = await prisma.booking.findMany({
     where: {
-      providerId,
+      ...(providerId ? { providerId } : {}),
       status: "ACCEPTED",
       source: { not: "BROADCAST" },
       paymentStatus: "PENDING_AUTHORISATION",
       bookingCreatedAt: { lt: addMinutes(now, -CHECKOUT_HOLD_MINUTES) },
     },
     select: { id: true, paymentIntentId: true },
+    orderBy: { bookingCreatedAt: "asc" },
+    take: 100,
   });
-  if (stale.length === 0) return;
+  if (stale.length === 0) return 0;
   // Guarded on the payment still pending too: a card that authorises at this
   // very moment keeps its booking.
   const ids = stale.map((booking) => booking.id);
@@ -352,6 +358,7 @@ export async function releaseAbandonedCheckouts(providerId: string, now = new Da
       console.error("[storefront] could not return the gift voucher", bookingId, error),
     );
   }
+  return expired.length;
 }
 
 async function loadMenuFor(providerId: string, serviceIds: string[]) {

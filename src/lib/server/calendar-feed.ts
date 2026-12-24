@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { prisma } from "./prisma";
 import { CALENDAR_HOLDING_STATUSES } from "./schedules";
 import { buildCalendar, type FeedEvent } from "@/lib/domain/ical";
+import { NOT_HELD_CHECKOUT, vendorPaymentState } from "@/lib/domain/booking-payment";
 import { formatDuration } from "@/lib/format";
 import { siteUrl } from "@/lib/site";
 
@@ -19,8 +20,6 @@ import { siteUrl } from "@/lib/site";
 /** How far back and ahead the feed reaches. */
 const DAYS_BACK = 30;
 const DAYS_AHEAD = 180;
-
-const UNPAID = ["NOT_STARTED", "PENDING_AUTHORISATION", "AUTHORISATION_FAILED"];
 
 function newToken() {
   return randomBytes(24).toString("base64url");
@@ -70,6 +69,9 @@ export async function calendarFeed(token: string, now = new Date()): Promise<str
       where: {
         providerId: provider.id,
         status: { in: [...CALENDAR_HOLDING_STATUSES] },
+        // Not a booking until it is paid for, and phone calendars can be
+        // slow to drop an event that goes away.
+        ...NOT_HELD_CHECKOUT,
         appointmentStartAt: { gte: from, lt: to },
       },
       orderBy: { appointmentStartAt: "asc" },
@@ -77,6 +79,7 @@ export async function calendarFeed(token: string, now = new Date()): Promise<str
       select: {
         id: true,
         bookingType: true,
+        status: true,
         paymentStatus: true,
         appointmentStartAt: true,
         serviceDurationMinutes: true,
@@ -102,7 +105,7 @@ export async function calendarFeed(token: string, now = new Date()): Promise<str
     const addOns = booking.items.filter((item) => item.kind === "ADDON").map((item) => item.name);
     const client = booking.customer.name.split(/\s+/)[0] || "Client";
     const atWorkspace = booking.serviceLocation === "VENDOR_PREMISES";
-    const unpaid = UNPAID.includes(booking.paymentStatus);
+    const unpaid = vendorPaymentState(booking) === "PROBLEM";
     const url = `${siteUrl()}/bookings/${booking.id}`;
     return {
       uid: `booking-${booking.id}@glamnet`,
@@ -118,7 +121,7 @@ export async function calendarFeed(token: string, now = new Date()): Promise<str
         `${client} · ${formatDuration(booking.serviceDurationMinutes)}${atWorkspace ? " · at your workspace" : " · you travel"}`,
         addOns.length ? `Add-ons: ${addOns.join(", ")}` : "",
         booking.bookingType === "EMERGENCY" ? "Emergency booking" : "",
-        unpaid ? "The client's card isn't secured yet." : "",
+        unpaid ? "Payment problem: the client's card isn't secured." : "",
         `Open in GLAMNET: ${url}`,
       ]
         .filter(Boolean)

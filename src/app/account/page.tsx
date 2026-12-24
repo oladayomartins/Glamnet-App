@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { CalendarBlank, CalendarCheck, LockKey, MagnifyingGlass, Star } from "@phosphor-icons/react/dist/ssr";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/server/prisma";
+import { CHECKOUT_UNFINISHED, PAID_BOOKING } from "@/lib/domain/booking-payment";
 import { listCategories } from "@/lib/server/categories";
 import { listDirectory } from "@/lib/server/storefront";
 import { BookingTypeTag, EmptyState, SectionTitle, LifecycleChip } from "@/components/ui";
@@ -75,10 +76,10 @@ export default async function AccountPage({
   const customerPromise = user.customerId
     ? prisma.customer.findUnique({ where: { id: user.customerId } })
     : Promise.resolve(null);
-  const [bookings, customer, categories, everBooked, nearby, saved, account, [campaign]] = await Promise.all([
+  const [bookings, customer, categories, everBooked, nearby, saved, account, [campaign], unpaid] = await Promise.all([
     user.customerId
       ? prisma.booking.findMany({
-          where: { customerId: user.customerId, ...tabFilter },
+          where: { customerId: user.customerId, ...tabFilter, ...PAID_BOOKING },
           // Upcoming reads forwards from now; the other two read backwards
           // from the most recent.
           orderBy: { appointmentStartAt: tab === "upcoming" ? "asc" : "desc" },
@@ -88,7 +89,7 @@ export default async function AccountPage({
       : Promise.resolve([]),
     customerPromise,
     listCategories(),
-    user.customerId ? prisma.booking.count({ where: { customerId: user.customerId } }) : Promise.resolve(0),
+    user.customerId ? prisma.booking.count({ where: { customerId: user.customerId, ...PAID_BOOKING } }) : Promise.resolve(0),
     // Vendors near the remembered postcode, for the first thing on the page.
     customerPromise.then(async (customer) =>
       customer?.latitude != null && customer.longitude != null
@@ -115,6 +116,21 @@ export default async function AccountPage({
       : Promise.resolve([]),
     prisma.appUser.findUnique({ where: { id: user.appUserId }, select: { marketingOptOutAt: true } }),
     liveBanners("CUSTOMER"),
+    // Checkouts still being paid for: not bookings, but the customer needs a
+    // way back to finish.
+    user.customerId
+      ? prisma.booking.findMany({
+          where: {
+            customerId: user.customerId,
+            status: "ACCEPTED",
+            paymentStatus: { in: CHECKOUT_UNFINISHED },
+            appointmentStartAt: { gte: now },
+          },
+          orderBy: { bookingCreatedAt: "desc" },
+          take: 5,
+          select: { id: true, appointmentStartAt: true, provider: { select: { name: true } } },
+        })
+      : Promise.resolve([]),
   ]);
   const firstName = (customer?.name ?? "").trim().split(/\s+/)[0] || "there";
   const nearQuery = customer?.postcode ? `&near=${encodeURIComponent(customer.postcode)}` : "";
@@ -268,6 +284,23 @@ export default async function AccountPage({
 
       <section>
         <SectionTitle hint={`${bookings.length} shown`}>Your bookings</SectionTitle>
+
+        {unpaid.map((checkout) => (
+          <Link
+            key={checkout.id}
+            href={`/bookings/${checkout.id}`}
+            className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-glam-lg border border-dashed border-ink-muted/50 px-4 py-4 transition duration-[180ms] ease-glam hover:bg-sunken sm:px-5"
+          >
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-ink">Not booked yet: payment needed</span>
+              <span className="mt-1 block text-xs text-ink-muted">
+                {formatCustomerDayTime(checkout.appointmentStartAt)}
+                {checkout.provider ? ` · ${checkout.provider.name}` : ""}
+              </span>
+            </span>
+            <span className="text-sm font-bold text-ink">Finish paying →</span>
+          </Link>
+        ))}
 
         <div
           className="mb-3 flex flex-wrap gap-2"

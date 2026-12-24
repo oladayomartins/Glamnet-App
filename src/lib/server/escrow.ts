@@ -7,6 +7,7 @@ import { voucherAppliedToBooking } from "./gift-vouchers";
 import { holdGoneAtRelease, holdSavedCard } from "./payment-flow";
 import { forgetForeignAccount, mustHoldPayout } from "./held-payouts";
 import { CALENDAR_HOLDING_STATUSES } from "./schedules";
+import { PAID_BOOKING } from "@/lib/domain/booking-payment";
 import {
   AUTO_RELEASE_HOURS,
   autoReleaseAt,
@@ -37,7 +38,10 @@ import { notifyIfRepeatWithholder } from "./pin-withholding";
  * the customer's own booking page — no vendor-facing query selects it.
  */
 
-/** Whether this customer already has a real booking with this vendor. */
+/**
+ * Whether this customer already has a real, paid-for booking with this vendor.
+ * An abandoned checkout doesn't make them a returning client.
+ */
 export async function hasPriorBooking(
   customerId: string,
   providerId: string,
@@ -48,6 +52,7 @@ export async function hasPriorBooking(
       customerId,
       providerId,
       status: { in: [...CALENDAR_HOLDING_STATUSES] },
+      ...PAID_BOOKING,
       ...(excludeBookingId ? { id: { not: excludeBookingId } } : {}),
     },
     select: { id: true },

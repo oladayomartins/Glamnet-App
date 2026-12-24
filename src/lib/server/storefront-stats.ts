@@ -1,3 +1,4 @@
+import { PAID_BOOKING } from "@/lib/domain/booking-payment";
 import { prisma } from "./prisma";
 import { getSessionUser } from "@/lib/auth/session";
 import { isBot, statDay, summariseStats, type StatSource } from "@/lib/domain/storefront-stats";
@@ -40,8 +41,8 @@ export async function storefrontStats(providerId: string, dayCount: number, now 
         providerId,
         source: { in: ["DIRECT_LINK", "MARKETPLACE"] },
         bookingCreatedAt: { gte: new Date(from.getTime() - 86_400_000) },
-        // A checkout abandoned before the card went in is not a booking.
-        NOT: { status: "ACCEPTED", paymentStatus: "PENDING_AUTHORISATION" },
+        // A checkout that was never paid for is not a booking.
+        ...PAID_BOOKING,
       },
       select: { bookingCreatedAt: true, source: true, status: true, providerPayoutMinor: true },
     }),

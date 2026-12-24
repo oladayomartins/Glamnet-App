@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { adminCsvRoute } from "@/lib/server/admin/export-route";
 import { MAX_EXPORT_ROWS, isoDate, pounds, toCsv } from "@/lib/server/admin/csv";
 import { prisma } from "@/lib/server/prisma";
+import { PAID_BOOKING } from "@/lib/domain/booking-payment";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export const GET = adminCsvRoute("vendors", async (params) => {
   const ids = vendors.map((vendor) => vendor.id);
   // Postgres takes about 32k parameters per query, so a big export groups
   // every booking instead of naming each id.
-  const scope = ids.length <= 5_000 ? { providerId: { in: ids } } : {};
+  const scope = { ...PAID_BOOKING, ...(ids.length <= 5_000 ? { providerId: { in: ids } } : {}) };
   const [all, live] = await Promise.all([
     prisma.booking.groupBy({ by: ["providerId"], where: scope, _count: true }),
     prisma.booking.groupBy({

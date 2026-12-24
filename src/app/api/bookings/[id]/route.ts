@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/server/prisma";
+import { vendorPaymentState } from "@/lib/domain/booking-payment";
 import { errorResponse } from "@/lib/api/respond";
 import { BookingError } from "@/lib/server/booking-service";
 import { getSessionUser } from "@/lib/auth/session";
@@ -35,7 +36,8 @@ export async function GET(
     const mayView =
       viewer?.role === "ADMIN" ||
       (viewer?.customerId && viewer.customerId === booking.customerId) ||
-      (viewer?.providerId && viewer.providerId === booking.providerId);
+      // Not the vendor's booking until it is paid for.
+      (viewer?.providerId && viewer.providerId === booking.providerId && vendorPaymentState(booking) !== "HELD");
 
     if (!mayView) {
       // 404 rather than 403: confirming a booking exists to a stranger is

@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { PAID_BOOKING } from "@/lib/domain/booking-payment";
 
 /** Every metric spec §10 asks the admin dashboard to report. */
 export interface EmergencyReport {
@@ -42,6 +43,7 @@ export async function buildEmergencyReport(): Promise<EmergencyReport> {
   const [groups, broadcastsSent, broadcastsAccepted, acceptance] = await Promise.all([
     prisma.booking.groupBy({
       by: ["bookingType", "status"],
+      where: PAID_BOOKING,
       _count: true,
       _sum: { totalInvoicePriceMinor: true, emergencySurchargeMinor: true, providerEarningsMinor: true },
     }),

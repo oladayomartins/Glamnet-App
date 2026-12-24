@@ -23,6 +23,7 @@ import { disputeWindowClosesAt } from "@/lib/domain/completion";
 import { keepVoucherValue, voucherAppliedToBooking } from "./gift-vouchers";
 import { formatMoney } from "@/lib/domain/pricing";
 import { addMinutes } from "@/lib/domain/availability";
+import { NOT_HELD_CHECKOUT, vendorPaymentState } from "@/lib/domain/booking-payment";
 
 /**
  * Cancellations and no-shows (policy in domain/cancellation.ts).
@@ -414,7 +415,9 @@ async function tellEveryone(
   facts: { charged: number; payout: number; reason: string; fee: FeeResult | null; now: Date },
 ) {
   const when = formatAppointment(booking.appointmentStartAt);
-  const provider = booking.provider;
+  // The vendor never had an unpaid checkout as a booking, so there is
+  // nothing to tell them was cancelled.
+  const provider = vendorPaymentState(booking) === "HELD" ? null : booking.provider;
   const notifications: Array<{ audience: string; providerId?: string; title: string; body: string }> = [];
 
   if (by === "CUSTOMER") {
@@ -527,6 +530,7 @@ export async function sendCancellationReminders(now = new Date()) {
   const due = await prisma.booking.findMany({
     where: {
       status: { in: ["ACCEPTED", "CONFIRMED"] },
+      ...NOT_HELD_CHECKOUT,
       reminderSentAt: null,
       appointmentStartAt: {
         gte: addMinutes(now, FREE_CANCELLATION_HOURS * 60),

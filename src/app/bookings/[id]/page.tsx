@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { confirmPayment, endLeftoverRequests } from "@/lib/server/payment-flow";
 import { prisma } from "@/lib/server/prisma";
+import { vendorPaymentState } from "@/lib/domain/booking-payment";
 import { requireUser } from "@/lib/auth/session";
 import { BookingTypeTag, SectionTitle, LifecycleChip, lifecycleLabel } from "@/components/ui";
 import { HOLD_LEAD_DAYS } from "@/lib/domain/payment-rules";
@@ -97,10 +98,12 @@ export default async function BookingPage({
   // notFound() rather than a forbidden page, so an outsider cannot learn that
   // a given booking id exists.
   const viewer = await requireUser(`/bookings/${id}`);
+  const unpaidCheckout = vendorPaymentState(booking) === "HELD";
   const mayView =
     viewer.role === "ADMIN" ||
     viewer.customerId === booking.customerId ||
-    (booking.providerId !== null && viewer.providerId === booking.providerId);
+    // Not the vendor's booking until it is paid for.
+    (booking.providerId !== null && viewer.providerId === booking.providerId && !unpaidCheckout);
   if (!mayView) notFound();
 
   // A request left over from the retired request-to-many flow can't go ahead
@@ -302,7 +305,11 @@ export default async function BookingPage({
               Status
             </dt>
             <dd>
-              <LifecycleChip status={booking.status} />
+              {unpaidCheckout ? (
+                <span className="text-sm font-semibold text-warning">Awaiting payment, not booked yet</span>
+              ) : (
+                <LifecycleChip status={booking.status} />
+              )}
             </dd>
           </div>
           <div className="flex items-center gap-2">

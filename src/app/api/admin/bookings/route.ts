@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/server/prisma";
+import { PAID_BOOKING } from "@/lib/domain/booking-payment";
 import { errorResponse } from "@/lib/api/respond";
 import { requireApiRole } from "@/lib/auth/api-guard";
 
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
       : "ALL";
 
     const bookings = await prisma.booking.findMany({
-      where: whereFor(filter),
+      where: { AND: [whereFor(filter), PAID_BOOKING] },
       orderBy: { bookingCreatedAt: "desc" },
       take: 200,
       include: {

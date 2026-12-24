@@ -59,7 +59,7 @@ export function UpdateCard({
         </p>
         <p className="mt-1 text-sm text-ink-muted">
           {unfinished
-            ? "This booking isn't secured yet. Add your card and it goes ahead straight away."
+            ? "You're not booked yet. We're keeping this time for you for 30 minutes from when you started. Pay to confirm it."
             : `We couldn't hold the payment for this appointment${reason ? ` (${reason.replace(/[.\s]+$/, "")})` : ""}. Add a card to keep your booking — otherwise it will be cancelled the day before. Nothing has been charged.`}
         </p>
       </div>
