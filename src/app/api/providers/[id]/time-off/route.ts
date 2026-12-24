@@ -5,6 +5,8 @@ import { errorResponse } from "@/lib/api/respond";
 import { requireApiRole } from "@/lib/auth/api-guard";
 import { requireOwnProvider } from "@/lib/auth/provider-guard";
 import { CALENDAR_HOLDING_STATUSES } from "@/lib/server/schedules";
+import { releaseAbandonedCheckouts } from "@/lib/server/storefront";
+import { vendorPaymentState } from "@/lib/domain/booking-payment";
 import { BookingError } from "@/lib/server/booking-service";
 
 const createSchema = z
@@ -41,6 +43,10 @@ export async function POST(
 
     const { startAt, endAt, reason } = createSchema.parse(await request.json());
 
+    await releaseAbandonedCheckouts(id).catch((error) =>
+      console.error("[time-off] could not release unpaid checkouts", id, error),
+    );
+
     // Half-open overlap, matching the availability engine: a booking that ends
     // exactly when the block starts does not conflict.
     const clash = await prisma.booking.findFirst({
@@ -50,12 +56,21 @@ export async function POST(
         appointmentStartAt: { lt: endAt },
         reservedUntilAt: { gt: startAt },
       },
-      select: { id: true, appointmentStartAt: true },
+      select: { id: true, appointmentStartAt: true, status: true, paymentStatus: true },
+      // A real booking is the one to name, before a checkout still being paid.
+      orderBy: { status: "desc" }, // ACCEPTED sorts last
     });
 
     if (clash) {
+      if (vendorPaymentState(clash) === "HELD") {
+        throw new BookingError(
+          "Someone is paying for a time in that period right now. Try again in half an hour: if they don't finish, it frees up.",
+          "INVALID_TRANSITION",
+          409,
+        );
+      }
       throw new BookingError(
-        `That period covers a booking you have already accepted on ${clash.appointmentStartAt.toLocaleDateString("en-GB")}. Cancel it first if you cannot make it.`,
+        `That period covers a booking you have already accepted on ${clash.appointmentStartAt.toLocaleDateString("en-GB")}. If you cannot make it, it needs cancelling first: open the booking to do that or to contact GLAMNET.`,
         "INVALID_TRANSITION",
         409,
       );

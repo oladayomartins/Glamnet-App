@@ -102,6 +102,7 @@ function NextJob({ job }: { job: ProviderToday["nextJob"] }) {
       <p className="truncate">
         {formatDayTime(job.startAt)} · {job.sector}
       </p>
+      {job.paymentProblem ? <p className="font-semibold text-warning">Payment problem</p> : null}
       <Link
         href={`/bookings/${job.bookingId}`}
         className="-mb-2 inline-flex min-h-11 max-w-full items-center gap-1 font-semibold text-brand-700 hover:underline"

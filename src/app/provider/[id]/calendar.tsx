@@ -6,9 +6,12 @@ import { BookingTypeTag, EmptyState, LifecycleChip } from "@/components/ui";
 import { formatDay, formatDuration, formatMoney, formatTime } from "@/lib/format";
 import { addDays, ukWeekday } from "@/lib/domain/availability";
 import { ukParts } from "@/lib/domain/uk-time";
+import type { VendorPaymentState } from "@/lib/domain/booking-payment";
 
 export interface CalendarEntry {
   id: string;
+  /** HELD: a time kept for an unpaid checkout, not a booking yet. */
+  payment: VendorPaymentState;
   bookingType: string;
   status: string;
   appointmentStartAt: string;
@@ -40,6 +43,8 @@ export interface CalendarPayload {
 }
 
 const MINUTES_PER_DAY = 24 * 60;
+
+const HELD_LABEL = "Held, awaiting payment";
 
 export function ProviderCalendar({
   calendar,
@@ -196,6 +201,22 @@ function DayView({
         {/* Bookings, with the transition buffer drawn as a separate tail */}
         {calendar.entries.map((entry) => {
           const isEmergency = entry.bookingType === "EMERGENCY";
+          if (entry.payment === "HELD") {
+            return (
+              <div
+                key={entry.id}
+                className="absolute left-14 right-3 overflow-hidden rounded-glam-sm border border-dashed border-ink-muted/50 bg-sunken px-2 py-0.5 text-[11px] leading-tight text-ink-muted"
+                style={{
+                  top: `${percent(minutesInto(dayStart, entry.appointmentStartAt))}%`,
+                  height: `${spanPercent(dayStart, entry.appointmentStartAt, entry.reservedUntilAt, span)}%`,
+                }}
+              >
+                <span className="block truncate">
+                  {HELD_LABEL} · <span data-numeric>{formatTime(entry.appointmentStartAt)}</span>
+                </span>
+              </div>
+            );
+          }
           return (
             <div key={entry.id}>
               {/* The service block: a tint with a 3px left border, not a
@@ -229,7 +250,10 @@ function DayView({
                     </>
                   )}
                 </span>
-                <span className="block truncate opacity-80">{entry.sector}</span>
+                <span className="block truncate opacity-80">
+                  {entry.payment === "PROBLEM" ? "Payment problem · " : ""}
+                  {entry.sector}
+                </span>
               </Link>
 
               {/* Hatched, not a flat tint: the hatch is the visual signature
@@ -323,6 +347,9 @@ function DayAgenda({
             >
               {formatTime(row.entry.appointmentStartAt)}
             </span>
+            {row.entry.payment === "HELD" ? (
+              <HeldTime entry={row.entry} />
+            ) : (
             <Link
               href={`/bookings/${row.entry.id}`}
               className={`min-h-11 min-w-0 flex-1 rounded-glam-lg border-l-4 px-4 py-3 transition duration-[180ms] ease-glam hover:brightness-[0.98] active:scale-[0.99] ${
@@ -345,13 +372,18 @@ function DayAgenda({
               <span data-numeric className="mt-0.5 block text-[13px] text-ink-muted">
                 {formatTime(row.entry.appointmentStartAt)}–
                 {formatTime(row.entry.appointmentEndAt)} · {row.entry.sector} ·{" "}
-                {formatMoney(row.entry.earningsMinor)}
+                {row.entry.payment === "PROBLEM" ? (
+                  <span className="font-semibold text-warning">Payment problem</span>
+                ) : (
+                  formatMoney(row.entry.earningsMinor)
+                )}
               </span>
               <span data-numeric className="block text-xs text-ink-muted">
                 +{calendar.transitionBufferMinutes} min transition, held until{" "}
                 {formatTime(row.entry.reservedUntilAt)}
               </span>
             </Link>
+            )}
           </li>
         ) : (
           <li key={row.block.id} className="flex gap-3">
@@ -430,7 +462,17 @@ function WeekView({
             ) : null}
 
             <div className="mt-2 space-y-1.5">
-              {day.entries.map((entry) => (
+              {day.entries.map((entry) => entry.payment === "HELD" ? (
+                <p
+                  key={entry.id}
+                  className="rounded-glam-sm border border-dashed border-ink-muted/50 bg-sunken px-2 py-1.5 text-[11px] text-ink-muted"
+                >
+                  <span className="block font-semibold" data-numeric>
+                    {formatTime(entry.appointmentStartAt)}–{formatTime(entry.reservedUntilAt)}
+                  </span>
+                  {HELD_LABEL}
+                </p>
+              ) : (
                 <Link
                   key={entry.id}
                   href={`/bookings/${entry.id}`}
@@ -456,6 +498,7 @@ function WeekView({
                     +{calendar.transitionBufferMinutes}m to{" "}
                     {formatTime(entry.reservedUntilAt)}
                   </span>
+                  {entry.payment === "PROBLEM" ? <span className="block">Payment problem</span> : null}
                 </Link>
               ))}
               {day.blocks.map((block) => (
@@ -506,11 +549,32 @@ function Legend({ bufferMinutes }: { bufferMinutes: number }) {
       <span className="flex items-center gap-1.5">
         <span
           aria-hidden
+          className="h-2.5 w-4 rounded-[3px] border border-dashed border-ink-muted/50 bg-sunken"
+        />{" "}
+        {HELD_LABEL}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span
+          aria-hidden
           className="hatch-transition h-2.5 w-2.5 rounded opacity-75 ring-1 ring-ink/30"
         />{" "}
         {bufferMinutes}-minute transition period
       </span>
     </p>
+  );
+}
+
+/** A time kept while someone pays: no client, no earnings, nothing to open. */
+function HeldTime({ entry, withDay = false }: { entry: CalendarEntry; withDay?: boolean }) {
+  return (
+    <div className="min-w-0 flex-1 rounded-glam-lg border border-dashed border-ink-muted/50 bg-sunken px-4 py-3">
+      <span className="block text-[15px] font-semibold text-ink-muted">{HELD_LABEL}</span>
+      <span data-numeric className="block text-[13px] text-ink-muted">
+        {withDay ? `${formatDay(entry.appointmentStartAt)} ` : ""}
+        {formatTime(entry.appointmentStartAt)}–{formatTime(entry.reservedUntilAt)} · freed if they don&rsquo;t
+        finish within 30 minutes
+      </span>
+    </div>
   );
 }
 
@@ -546,6 +610,9 @@ function EntryList({
     <ul className="mt-5 space-y-3">
       {entries.map((entry) => (
         <li key={entry.id}>
+          {entry.payment === "HELD" ? (
+            <HeldTime entry={entry} withDay />
+          ) : (
           <Link
             href={`/bookings/${entry.id}`}
             className="flex items-center gap-4 rounded-glam-lg bg-surface p-4 ring-1 ring-transparent transition duration-[180ms] ease-glam hover:ring-ink sm:p-5"
@@ -570,7 +637,11 @@ function EntryList({
               </p>
             </div>
             <span data-numeric className="shrink-0 font-display text-xl font-extrabold tracking-[-0.02em] text-ink">
-              {formatMoney(entry.earningsMinor)}
+              {entry.payment === "PROBLEM" ? (
+                <span className="text-sm font-semibold tracking-normal text-warning">Payment problem</span>
+              ) : (
+                formatMoney(entry.earningsMinor)
+              )}
             </span>
             <span
               aria-hidden
@@ -579,6 +650,7 @@ function EntryList({
               →
             </span>
           </Link>
+          )}
         </li>
       ))}
     </ul>

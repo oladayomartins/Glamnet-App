@@ -4,6 +4,8 @@ import { errorResponse } from "@/lib/api/respond";
 import { parseQueryDate } from "@/lib/api/parse-date";
 import { BookingError } from "@/lib/server/booking-service";
 import { CALENDAR_HOLDING_STATUSES } from "@/lib/server/schedules";
+import { releaseAbandonedCheckouts } from "@/lib/server/storefront";
+import { vendorPaymentState } from "@/lib/domain/booking-payment";
 import {
   addDays,
   startOfLocalDay,
@@ -18,7 +20,8 @@ import { getSessionUser } from "@/lib/auth/session";
  * Everything the vendor calendar needs (spec §2): confirmed appointments, the
  * reserved period including the 15-minute buffer, blocked periods and the
  * working windows the day view is drawn against. Emergency bookings are tagged
- * so the UI can identify them.
+ * so the UI can identify them. A time held for an unpaid checkout says only
+ * that it is held: it isn't a booking, so no client, services or earnings.
  */
 export async function GET(
   request: Request,
@@ -58,6 +61,11 @@ export async function GET(
     });
     if (!provider) throw new BookingError("Vendor not found.", "NOT_FOUND", 404);
 
+    // A checkout nobody finished stops holding the vendor's time.
+    await releaseAbandonedCheckouts(id).catch((error) =>
+      console.error("[calendar] could not release unpaid checkouts", id, error),
+    );
+
     const bookings = await prisma.booking.findMany({
       where: {
         providerId: id,
@@ -88,25 +96,31 @@ export async function GET(
         startMinute: window.startMinute,
         endMinute: window.endMinute,
       })),
-      entries: bookings.map((booking) => ({
-        id: booking.id,
-        bookingType: booking.bookingType,
-        status: booking.status,
-        appointmentStartAt: booking.appointmentStartAt.toISOString(),
-        /** End of the billable service. */
-        appointmentEndAt: new Date(
-          booking.appointmentStartAt.getTime() +
-            booking.serviceDurationMinutes * 60_000,
-        ).toISOString(),
-        /** End of the calendar lock, i.e. including the transition buffer. */
-        reservedUntilAt: booking.reservedUntilAt.toISOString(),
-        serviceDurationMinutes: booking.serviceDurationMinutes,
-        reservedDurationMinutes: booking.reservedDurationMinutes,
-        customerName: booking.customer.name,
-        sector: booking.hub.sector,
-        services: booking.items.map((item) => item.name),
-        earningsMinor: booking.providerEarningsMinor,
-      })),
+      entries: bookings.map((booking) => {
+        const payment = vendorPaymentState(booking);
+        const held = payment === "HELD";
+        return {
+          id: booking.id,
+          payment,
+          bookingType: held ? "NORMAL" : booking.bookingType,
+          status: booking.status,
+          appointmentStartAt: booking.appointmentStartAt.toISOString(),
+          /** End of the billable service. */
+          appointmentEndAt: new Date(
+            booking.appointmentStartAt.getTime() +
+              booking.serviceDurationMinutes * 60_000,
+          ).toISOString(),
+          /** End of the calendar lock, i.e. including the transition buffer. */
+          reservedUntilAt: booking.reservedUntilAt.toISOString(),
+          serviceDurationMinutes: booking.serviceDurationMinutes,
+          reservedDurationMinutes: booking.reservedDurationMinutes,
+          customerName: held ? "" : booking.customer.name,
+          sector: booking.hub.sector,
+          services: held ? [] : booking.items.map((item) => item.name),
+          // Not counted until the client's payment is in place.
+          earningsMinor: payment === "OK" ? booking.providerEarningsMinor : 0,
+        };
+      }),
       blocks: timeOff.map((block) => ({
         id: block.id,
         startAt: block.startAt.toISOString(),

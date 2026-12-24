@@ -3,6 +3,7 @@ import { errorResponse } from "@/lib/api/respond";
 import { isCronRequest, logCronRefusal, logCronRun } from "@/lib/api/cron-auth";
 import { autoReleaseUnclaimedPayouts, closeExpiredDisputeWindows } from "@/lib/server/escrow";
 import { endLeftoverRequests } from "@/lib/server/payment-flow";
+import { releaseAbandonedCheckouts } from "@/lib/server/storefront";
 import { checkVendorBalances } from "@/lib/server/vendor-payouts";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export const dynamic = "force-dynamic";
  *   - mark every booking past its dispute window closed_uncontestable;
  *   - end requests left over from the retired request-to-many flow and
  *     release their card holds, so none sits on a card for a day;
+ *   - release times held by checkouts that were never paid for;
  *   - alert GLAMNET to any vendor whose Stripe balance is below zero, which
  *     GLAMNET covers until Stripe's debit from their bank succeeds.
  *
@@ -37,9 +39,14 @@ export async function GET(request: Request) {
     const autoReleased = await autoReleaseUnclaimedPayouts();
     const closed = await closeExpiredDisputeWindows();
     const leftoverRequestsEnded = await endLeftoverRequests();
+    // On its own: a failure here must not stop the money checks after it.
+    const checkoutsReleased = await releaseAbandonedCheckouts(null).catch((error) => {
+      console.error("[cron releases] could not release unpaid checkouts", error);
+      return 0;
+    });
     const balances = await checkVendorBalances();
-    logCronRun("releases", startedAt, { autoReleased, closed, leftoverRequestsEnded, balances });
-    return NextResponse.json({ autoReleased, closed, leftoverRequestsEnded, balances });
+    logCronRun("releases", startedAt, { autoReleased, closed, leftoverRequestsEnded, checkoutsReleased, balances });
+    return NextResponse.json({ autoReleased, closed, leftoverRequestsEnded, checkoutsReleased, balances });
   } catch (error) {
     console.error(`[cron releases] failed after ${Date.now() - startedAt}ms`, error);
     return errorResponse(error);
