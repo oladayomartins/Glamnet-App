@@ -15,6 +15,15 @@ describe("canTransition (spec §8)", () => {
     expect(canTransition("ACCEPTED", "IN_PROGRESS")).toBe(false);
   });
 
+  it("goes from confirmed straight to work when the client comes to the vendor", () => {
+    expect(canTransition("CONFIRMED", "IN_PROGRESS", "VENDOR_PREMISES")).toBe(true);
+    expect(canTransition("CONFIRMED", "ADDRESS_UNLOCKED", "VENDOR_PREMISES")).toBe(false);
+    // A client checked in before the arrival step was dropped can still be started.
+    expect(canTransition("ARRIVED", "IN_PROGRESS", "VENDOR_PREMISES")).toBe(true);
+    // A home visit keeps every step.
+    expect(canTransition("CONFIRMED", "IN_PROGRESS", "CUSTOMER_ADDRESS")).toBe(false);
+  });
+
   it("refuses to move backwards", () => {
     expect(canTransition("COMPLETED", "IN_PROGRESS")).toBe(false);
     expect(canTransition("CONFIRMED", "ACCEPTED")).toBe(false);

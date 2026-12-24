@@ -134,8 +134,13 @@ describe("the vendor's share of a fee", () => {
 
 describe("vendor cancellation", () => {
   it("is allowed until the vendor arrives", () => {
-    expect(providerMayCancel({ status: "CONFIRMED", serviceLocation: "VENDOR_PREMISES" })).toBe(true);
+    expect(providerMayCancel({ status: "CONFIRMED", serviceLocation: "CUSTOMER_ADDRESS" })).toBe(true);
     expect(providerMayCancel({ status: "PROVIDER_EN_ROUTE", serviceLocation: "CUSTOMER_ADDRESS" })).toBe(true);
+  });
+
+  it("is for home service only, not when the client comes to the vendor", () => {
+    expect(providerMayCancel({ status: "ACCEPTED", serviceLocation: "VENDOR_PREMISES" })).toBe(false);
+    expect(providerMayCancel({ status: "CONFIRMED", serviceLocation: "VENDOR_PREMISES" })).toBe(false);
   });
 
   it("stays open at a client's door: the safety opt-out", () => {

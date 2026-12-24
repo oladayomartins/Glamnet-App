@@ -4,7 +4,7 @@ import { holdCoverDays } from "./payment-rules";
  * The rules for moving a booking to a new time. Pure, so the booking page,
  * the API and the tests all read the same thing.
  *
- * Either side may suggest a new time; it only moves when the other side
+ * Only the customer may suggest a new time; it only moves when the vendor
  * accepts. The price, the emergency classification and the commission stay
  * as booked: a reschedule is the same booking at a different hour, not a new
  * sale.
@@ -12,6 +12,15 @@ import { holdCoverDays } from "./payment-rules";
 
 /** Statuses in which the appointment can still move: nobody has set off. */
 export const RESCHEDULABLE_STATUSES = ["ACCEPTED", "CONFIRMED"] as const;
+
+/**
+ * Who may suggest a new time. The client is the one making the journey, so a
+ * vendor can't ask them to move it, least of all once they are on their way.
+ * A vendor can still answer a client's suggestion.
+ */
+export function maySuggestNewTime(role: "CUSTOMER" | "PROVIDER"): boolean {
+  return role === "CUSTOMER";
+}
 
 /** A booking can be moved this many times; after that, cancel and rebook. */
 export const MAX_RESCHEDULES = 3;

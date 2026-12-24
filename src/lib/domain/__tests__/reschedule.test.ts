@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { latestStartForHold, MAX_RESCHEDULES, newTimeProblem, rescheduleBlocker } from "../reschedule";
+import { latestStartForHold, MAX_RESCHEDULES, maySuggestNewTime, newTimeProblem, rescheduleBlocker } from "../reschedule";
 
 const now = new Date("2026-10-10T12:00:00Z");
 const booking = {
@@ -27,6 +27,13 @@ describe("rescheduleBlocker", () => {
 
   it("caps how many times a booking moves", () => {
     expect(rescheduleBlocker({ ...booking, rescheduleCount: MAX_RESCHEDULES })).toMatch(/Cancel it and book again/);
+  });
+});
+
+describe("maySuggestNewTime", () => {
+  it("is the client's to ask, never the vendor's", () => {
+    expect(maySuggestNewTime("CUSTOMER")).toBe(true);
+    expect(maySuggestNewTime("PROVIDER")).toBe(false);
   });
 });
 
