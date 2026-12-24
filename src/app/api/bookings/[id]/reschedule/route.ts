@@ -31,7 +31,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 }
 
 /**
- * POST /api/bookings/:id/reschedule — suggest a new time, or accept or
+ * POST /api/bookings/:id/reschedule — suggest a new time (customers only), or accept or
  * decline the one waiting. The booking only moves when the other side accepts.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

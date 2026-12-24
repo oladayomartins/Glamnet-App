@@ -53,11 +53,13 @@ export const NEXT_STATUS: Record<BookingStatus, BookingStatus | null> = {
 
 /**
  * Steps skipped when the client comes to the vendor's own workspace: there is
- * no address to unlock and no journey to track.
+ * no address to unlock and no journey to track, and the vendor starting work
+ * is itself the record that the client arrived.
  */
 export const PREMISES_SKIPPED_STATUSES: readonly BookingStatus[] = [
   "ADDRESS_UNLOCKED",
   "PROVIDER_EN_ROUTE",
+  "ARRIVED",
 ];
 
 export type ServiceLocation = "CUSTOMER_ADDRESS" | "VENDOR_PREMISES";

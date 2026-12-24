@@ -26,7 +26,8 @@ const ACTION_LABELS: Partial<Record<BookingStatus, string>> = {
 
 /** Same ladder, in the words that fit a client coming to the vendor. */
 const PREMISES_LABELS: Partial<Record<BookingStatus, string>> = {
-  CONFIRMED: "Client has arrived",
+  CONFIRMED: "Client is here, begin work",
+  ARRIVED: "Begin work",
 };
 
 /** What each step means, so nobody taps one to find out. */
@@ -37,6 +38,11 @@ const ACTION_NOTES: Partial<Record<BookingStatus, string>> = {
   ADDRESS_UNLOCKED: "Tells the customer you have left and started travelling.",
   PROVIDER_EN_ROUTE: "Marks you as at the door.",
   ARRIVED: "Starts the appointment.",
+};
+
+/** The notes that differ when the client comes to the vendor. */
+const PREMISES_NOTES: Partial<Record<BookingStatus, string>> = {
+  CONFIRMED: "Tap when your client has arrived and you're ready. This starts the appointment.",
 };
 
 export function JobActions({
@@ -73,6 +79,9 @@ export function JobActions({
   const label =
     (atPremises ? PREMISES_LABELS[status as BookingStatus] : undefined) ??
     ACTION_LABELS[status as BookingStatus];
+  const note =
+    (atPremises ? PREMISES_NOTES[status as BookingStatus] : undefined) ??
+    ACTION_NOTES[status as BookingStatus];
 
   // A storefront booking is not the vendor's to start until the card hold
   // is in place.
@@ -83,7 +92,7 @@ export function JobActions({
         <p className="text-sm text-ink-muted">
           We couldn&rsquo;t hold the client&rsquo;s payment, and we&rsquo;ve asked them to update their card. If
           it isn&rsquo;t sorted a day before the appointment, the booking is cancelled and you&rsquo;ll be told —
-          please don&rsquo;t travel until this message has gone.
+          please don&rsquo;t {atPremises ? "start work" : "travel"} until this message has gone.
         </p>
         {/* Still the vendor's to call off: the server allows it, and a vendor
             who can no longer make the slot should not have to wait it out. */}
@@ -174,7 +183,7 @@ export function JobActions({
             {busy ? "Saving…" : label}
           </Button>
           <p className="mt-2 text-center text-xs text-ink-muted">
-            {ACTION_NOTES[status as BookingStatus]}
+            {note}
           </p>
         </>
       ) : (

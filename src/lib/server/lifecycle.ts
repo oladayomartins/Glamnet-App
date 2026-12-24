@@ -28,7 +28,8 @@ function isLifecycleStatus(status: string): status is BookingStatus {
  * The lifecycle is strictly linear (spec §8) with two escapes: any booking that
  * has not yet started may be cancelled, and a completed booking may be
  * disputed. Nothing may move backwards. A booking at the vendor's own
- * premises skips the address and travel steps, which have no meaning there.
+ * premises skips the address, travel and arrival steps, which have no meaning
+ * there: it goes straight from confirmed to in progress.
  *
  * The 24-hour limit on disputes is a matter of time, not of status, and is
  * enforced by the dispute service rather than here.

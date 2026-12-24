@@ -34,7 +34,7 @@ import { CancelBooking, CancelTooLate } from "./cancel-booking";
 import { quoteCustomerCancellation, noShowAllowedFrom, providerMayCancel } from "@/lib/domain/cancellation";
 import { formatAppointment } from "@/lib/server/notifications";
 import { messagingOpen } from "@/lib/domain/messaging";
-import { rescheduleBlocker } from "@/lib/domain/reschedule";
+import { maySuggestNewTime, rescheduleBlocker } from "@/lib/domain/reschedule";
 import { pendingReschedule } from "@/lib/server/reschedule";
 import { BookingMessages } from "./booking-messages";
 import { ReschedulePanel } from "./reschedule-panel";
@@ -139,7 +139,8 @@ export default async function BookingPage({
   // "passing" a broadcast would tell the customer it went out to others.
   const steps = BOOKING_STATUSES.filter(
     (status) =>
-      (!atPremises || !PREMISES_SKIPPED_STATUSES.includes(status)) &&
+      // A booking already on a step premises jobs now skip still shows it.
+      (!atPremises || !PREMISES_SKIPPED_STATUSES.includes(status) || status === booking.status) &&
       (booking.source === "BROADCAST" || (status !== "REQUESTED" && status !== "BROADCAST")),
   );
   const reachedIndex = steps.indexOf(booking.status as (typeof steps)[number]);
@@ -180,14 +181,15 @@ export default async function BookingPage({
       const provider = booking.provider;
       if (!provider) return null;
       const street = [provider.workspaceAddress, provider.basePostcode].filter(Boolean).join(", ");
-      const mayKnow = viewer.role === "ADMIN" || isTheProvider || (isTheCustomer && paid && !ended);
-      if (mayKnow && street) return { line: street, directions: provider.howToFindMe, map: true };
-      // The vendor's own job: nothing to wait for, only an address to add.
+      // The vendor's own job: the client comes to them, so there is nowhere to
+      // send them, only an address to add if clients couldn't find it.
       if (isTheProvider) {
         return provider.workspaceAddress
           ? null
           : { line: "Add your workspace's street address in setup, so clients can find you.", directions: "", map: false };
       }
+      const mayKnow = viewer.role === "ADMIN" || (isTheCustomer && paid && !ended);
+      if (mayKnow && street) return { line: street, directions: provider.howToFindMe, map: true };
       return {
         line: mayKnow
           ? `${provider.workspaceSector || booking.sector} — ask ${provider.name} for the exact address in Messages below`
@@ -224,7 +226,7 @@ export default async function BookingPage({
   const showThread =
     booking.providerId !== null && (party !== null || viewer.role === "ADMIN") && (threadOpen || booking.messages.length > 0);
   const rescheduleOffer = pendingReschedule(booking);
-  const mayReschedule = party !== null && rescheduleBlocker(booking) === null;
+  const mayReschedule = party !== null && maySuggestNewTime(party) && rescheduleBlocker(booking) === null;
 
   const priceRows = [
     ...booking.items.map((item) => ({
@@ -367,7 +369,7 @@ export default async function BookingPage({
           {place && !gettingThere ? (
             <div className="mt-3 rounded-glam-sm bg-surface p-3">
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
-                {atPremises ? "Where to go" : "Your address"}
+                {!atPremises ? "Your address" : isTheProvider ? "Your workspace" : "Where to go"}
               </p>
               <p className="mt-1 text-[15px] text-ink">{place.line}</p>
               {place.directions ? (

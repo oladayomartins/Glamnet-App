@@ -820,7 +820,9 @@ export async function runPaymentSweep(now = new Date()) {
         path: "/provider",
         subject: "A GLAMNET booking has been cancelled",
         heading: "Booking cancelled",
-        lead: "The client's card couldn't be secured, so this booking has been cancelled and your time is free again. Please don't travel to it.",
+        lead: `The client's card couldn't be secured, so this booking has been cancelled and your time is free again.${
+          booking.serviceLocation === "CUSTOMER_ADDRESS" ? " Please don't travel to it." : ""
+        }`,
         facts,
         cta: "Open my dashboard",
       });

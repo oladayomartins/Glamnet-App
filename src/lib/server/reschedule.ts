@@ -15,6 +15,7 @@ import {
 } from "@/lib/domain/availability";
 import {
   latestStartForHold,
+  maySuggestNewTime,
   newTimeProblem,
   rescheduleBlocker,
   RESCHEDULE_DAYS_AHEAD,
@@ -24,7 +25,8 @@ import { holdIsDue } from "@/lib/domain/payment-rules";
 import { ukDateString } from "@/lib/domain/uk-time";
 
 /**
- * Moving a booking to a new time: one side suggests, the other accepts.
+ * Moving a booking to a new time: the customer suggests, the vendor accepts.
+ * (Suggestions vendors made before that rule can still be answered.)
  *
  * The vendor's diary is checked when the time is suggested and again, under
  * the same per-vendor lock checkout uses, when it is accepted — a slot can be
@@ -168,6 +170,9 @@ async function tell(booking: Loaded, audience: "CUSTOMER" | "PROVIDER", title: s
 /** Suggest a new time. Replaces any suggestion of your own still open. */
 export async function proposeReschedule(bookingId: string, party: Party, startAt: Date, now = new Date()) {
   const booking = await loadFor(bookingId, party);
+  if (!maySuggestNewTime(party.role)) {
+    throw new BookingError("Only the client can suggest a new time.", "INVALID_TRANSITION", 403);
+  }
   const blocker = rescheduleBlocker(booking);
   if (blocker) throw new BookingError(blocker, "INVALID_TRANSITION", 409);
   if (booking.rescheduleStartAt && booking.rescheduleBy && booking.rescheduleBy !== party.role) {
