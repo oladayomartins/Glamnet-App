@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { NavigationArrow } from "@phosphor-icons/react";
 import { Button, SectionTitle } from "@/components/ui";
@@ -83,6 +84,10 @@ export function JobActions({
     (atPremises ? PREMISES_NOTES[status as BookingStatus] : undefined) ??
     ACTION_NOTES[status as BookingStatus];
 
+  // Before work starts, a workspace booking can still be called off, but only
+  // by the team.
+  const needsTeamToCancel = atPremises && (status === "ACCEPTED" || status === "CONFIRMED");
+
   // A storefront booking is not the vendor's to start until the card hold
   // is in place.
   if (paymentStatus === "AUTHORISATION_FAILED") {
@@ -97,6 +102,7 @@ export function JobActions({
         {/* Still the vendor's to call off: the server allows it, and a vendor
             who can no longer make the slot should not have to wait it out. */}
         {mayCancel ? <VendorCancel bookingId={bookingId} onDone={() => router.refresh()} /> : null}
+        {needsTeamToCancel ? <ContactTeam bookingId={bookingId} /> : null}
       </div>
     );
   }
@@ -202,7 +208,23 @@ export function JobActions({
       {mayCancel ? (
         <VendorCancel bookingId={bookingId} unsafeHome={status === "ARRIVED"} onDone={() => router.refresh()} />
       ) : null}
+      {needsTeamToCancel ? <ContactTeam bookingId={bookingId} /> : null}
     </div>
+  );
+}
+
+/**
+ * For a booking at the vendor's own workspace, which only the GLAMNET team can
+ * call off: opens the contact form with the booking already filled in.
+ */
+function ContactTeam({ bookingId }: { bookingId: string }) {
+  return (
+    <Link
+      href={`/support/contact?category=CANCELLATION&booking=${encodeURIComponent(bookingId)}`}
+      className="tap-44 mt-3 block w-full text-center text-xs text-ink-muted underline underline-offset-4 hover:text-ink"
+    >
+      Problem with this booking? Contact GLAMNET
+    </Link>
   );
 }
 
