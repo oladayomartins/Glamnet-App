@@ -11,6 +11,7 @@ import { VoucherField } from "@/components/voucher-field";
 import { CancellationTerms } from "@/components/cancellation-terms";
 import { crossSellFor, menuGroup, menuGroups } from "@/lib/domain/specialty-hubs";
 import { featuredMenu } from "@/lib/domain/featured-menu";
+import { storefrontEstimateMinor, storefrontTotalMinor } from "@/lib/domain/storefront-total";
 import { FREE_CANCELLATION_HOURS } from "@/lib/domain/cancellation";
 import { ukParts } from "@/lib/domain/uk-time";
 import { formatDuration, formatMoney, formatTime } from "@/lib/format";
@@ -55,6 +56,8 @@ interface Quote {
   discountMinor: number;
   chargeMinor: number;
   promo: { code: string; applied: boolean; label: string; message: string } | null;
+  /** What it was priced for: see `priceKey`. */
+  priceKey: string;
 }
 
 /** "2026-09-28" read as that calendar day, never shifted by a time zone. */
@@ -102,6 +105,7 @@ export function StorefrontBooking({
   workspaceLabel,
   travelsToClients,
   travelFeeMinor,
+  trustFeeMinor,
   lateCancellationFeeBps,
   noShowFeeBps,
   nearbyNails,
@@ -126,6 +130,8 @@ export function StorefrontBooking({
   workspaceLabel: string;
   travelsToClients: boolean;
   travelFeeMinor: number;
+  /** The flat trust fee every booking carries, so totals include it from the start. */
+  trustFeeMinor: number;
   /** The late-cancellation share in force, for the checkout terms. */
   lateCancellationFeeBps: number;
   noShowFeeBps: number;
@@ -343,6 +349,8 @@ export function StorefrontBooking({
         : null,
     [basket, startAt, location, addressLine, notes, appliedCode],
   );
+  // Only what changes the price: notes and the address don't.
+  const priceKey = startAt ? JSON.stringify([basketKey, startAt, location, appliedCode]) : null;
 
   // The card step belongs to the booking made from one exact request. Change
   // anything after it appears — the time, a service, a promo code — and it goes,
@@ -351,9 +359,14 @@ export function StorefrontBooking({
   const hold = heldCheckout && heldCheckout.for === request ? heldCheckout : null;
 
   // The single transparent price card, recomputed on the server.
+  // Also asked as soon as a time is picked, so the time step's footer shows
+  // what will be held (a short-notice surcharge included), not the menu sum.
   useEffect(() => {
-    if (!request || step !== "details") return;
+    if (!request || !priceKey || (step !== "details" && step !== "time")) return;
     const controller = new AbortController();
+    // Only the details step has room to explain a failure; while choosing a
+    // time the footer just keeps the estimate.
+    const showsErrors = step === "details";
     void (async () => {
       try {
         const response = await fetch(`/api/pro/${slug}/quote`, {
@@ -364,8 +377,8 @@ export function StorefrontBooking({
         });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error?.message ?? "Could not price this.");
-        setQuote(payload);
-        setError(null);
+        setQuote({ ...payload, priceKey });
+        if (showsErrors) setError(null);
         if (payload.promo) {
           if (trackedPromo.current !== payload.promo.code) {
             trackedPromo.current = payload.promo.code;
@@ -383,12 +396,12 @@ export function StorefrontBooking({
       } catch (cause) {
         if (!controller.signal.aborted) {
           setQuote(null);
-          setError(cause instanceof Error ? cause.message : "Could not price this.");
+          if (showsErrors) setError(cause instanceof Error ? cause.message : "Could not price this.");
         }
       }
     })();
     return () => controller.abort();
-  }, [slug, request, step]);
+  }, [slug, request, priceKey, step]);
 
   const checkout = async () => {
     if (!request) return;
@@ -445,6 +458,17 @@ export function StorefrontBooking({
   const serviceCount = chosen.length;
   const summary = `${serviceCount} ${serviceCount === 1 ? "service" : "services"} · ${formatDuration(duration)}`;
   const travelling = location === "CUSTOMER_ADDRESS" && hasWorkspace && travelsToClients;
+  // The footers show what the customer will pay: the trust fee and any travel
+  // fee from the start, and the server's own figure once a time is priced.
+  const estimateMinor = storefrontEstimateMinor({
+    basketMinor: basketTotal,
+    trustFeeMinor,
+    travelFeeMinor,
+    // As the server prices it: any booking at the customer's address, a
+    // mobile-only vendor's too (for whom `travelling` is never true).
+    travelling: location === "CUSTOMER_ADDRESS",
+  });
+  const shown = storefrontTotalMinor(estimateMinor, quote, priceKey);
   const chosenDay = date ? dayParts(date) : null;
   const slotGroups = groupSlots(slots ?? []);
   const endAt = startAt ? new Date(Date.parse(startAt) + duration * 60_000).toISOString() : null;
@@ -589,7 +613,8 @@ export function StorefrontBooking({
           <div className="mx-auto flex w-full max-w-[var(--glam-page-max)] items-center gap-3">
             <div className="min-w-0 flex-1">
               <p data-numeric className="text-lg font-bold text-ink">
-                {formatMoney(basketTotal)}
+                {formatMoney(shown.totalMinor)}
+                <span className="text-sm font-semibold text-ink-muted"> incl. fees</span>
               </p>
               <p className="truncate text-sm text-ink-muted">{hasService ? summary : "Add a service to book"}</p>
             </div>
@@ -1005,8 +1030,8 @@ export function StorefrontBooking({
                     : "Choose a start time"}
                 </span>
                 <span data-numeric className="text-lg font-bold text-ink">
-                  {formatMoney(basketTotal)}
-                  {travelling ? <span className="text-sm font-semibold text-ink-muted"> + travel</span> : null}
+                  {formatMoney(shown.totalMinor)}
+                  <span className="text-sm font-semibold text-ink-muted"> incl. fees</span>
                 </span>
               </div>
               <button

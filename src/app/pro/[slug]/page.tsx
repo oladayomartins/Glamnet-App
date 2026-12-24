@@ -4,6 +4,7 @@ import { DISCOVERY_COOKIE, storefrontSource } from "@/lib/server/booking-attribu
 import { StorefrontViewBeacon } from "./view-beacon";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { currentFeeRates } from "@/lib/server/fee-config";
+import { trustFeeFor } from "@/lib/domain/settlement";
 import Link from "next/link";
 import { citySlug } from "@/lib/domain/postcode";
 import { notFound } from "next/navigation";
@@ -407,6 +408,7 @@ export default async function StorefrontPage({
         workspaceLabel={`${workspaceLabel(store.workspaceType)} in ${store.sector}`}
         travelsToClients={store.travelsToClients}
         travelFeeMinor={store.hub.travelFeeMinor}
+        trustFeeMinor={trustFeeFor(feeRates)}
         lateCancellationFeeBps={feeRates.lateCancellationFeeBps}
         noShowFeeBps={feeRates.noShowFeeBps}
         nearbyNails={store.nearbyNails}
