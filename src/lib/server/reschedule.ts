@@ -1,3 +1,4 @@
+import { PROGRESS_EVENTS } from "@/lib/domain/journey";
 import { prisma } from "./prisma";
 import { BookingError } from "./booking-service";
 import { CALENDAR_HOLDING_STATUSES, loadProviderSchedule } from "./schedules";
@@ -51,6 +52,7 @@ const SELECT = {
   rescheduleBy: true,
   customerId: true,
   providerId: true,
+  events: PROGRESS_EVENTS,
   customer: { select: { name: true, email: true } },
   provider: { select: { name: true, email: true } },
 } as const;

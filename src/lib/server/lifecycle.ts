@@ -7,6 +7,7 @@ import {
   type BookingStatus,
 } from "@/lib/domain/types";
 import { voidPaymentForBooking } from "./escrow";
+import { customerNotice } from "@/lib/domain/journey";
 
 /** Statuses a booking may be cancelled from. */
 const CANCELLABLE: AnyBookingStatus[] = [
@@ -124,6 +125,14 @@ export async function transitionBooking(
     await tx.bookingStatusEvent.create({
       data: { bookingId, fromStatus: from, toStatus: to, actor, note },
     });
+
+    // The client follows along: each step of the day reaches their phone.
+    const notice = customerNotice(to, booking.serviceLocation);
+    if (notice) {
+      await tx.notification.create({
+        data: { bookingId, audience: "CUSTOMER", channel: "PUSH", bookingType: booking.bookingType, ...notice },
+      });
+    }
 
     // Completing a job credits the vendor's record, which feeds match ranking.
     if (to === "COMPLETED" && booking.providerId) {

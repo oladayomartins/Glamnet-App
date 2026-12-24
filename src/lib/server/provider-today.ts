@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 import { addDays, startOfLocalDay, startOfWeek } from "@/lib/domain/availability";
 import { NOT_HELD_CHECKOUT, vendorPaymentState } from "@/lib/domain/booking-payment";
+import { PROGRESS_EVENTS, flowOf, isLive, journeyStage, liveVersion, stageCopy } from "@/lib/domain/journey";
 import { CALENDAR_HOLDING_STATUSES } from "./schedules";
 
 /**
@@ -10,7 +11,7 @@ import { CALENDAR_HOLDING_STATUSES } from "./schedules";
  */
 export interface ProviderToday {
   isAcceptingWork: boolean;
-  /** The next job that has not started yet, or null. */
+  /** The job happening now, or else the next one; null if neither. */
   nextJob: {
     bookingId: string;
     bookingType: string;
@@ -20,6 +21,11 @@ export interface ProviderToday {
     services: string[];
     /** The client's card failed and is being sorted out. */
     paymentProblem: boolean;
+    /** How far it has got today, or "" before the day's first step. */
+    stageLabel: string;
+    isHomeService: boolean;
+    live: boolean;
+    version: string;
   } | null;
   /** Earnings from today's jobs, in pence. */
   todayEarningsMinor: number;
@@ -30,6 +36,8 @@ export interface ProviderToday {
   /** Booked jobs from now on, today's still to come included. */
   upcomingJobCount: number;
 }
+
+const UNDER_WAY = ["CONFIRMED", "ADDRESS_UNLOCKED", "PROVIDER_EN_ROUTE", "ARRIVED", "IN_PROGRESS", "COMPLETED"];
 
 export async function getProviderToday(
   providerId: string,
@@ -60,7 +68,11 @@ export async function getProviderToday(
         providerId,
         status: { in: [...CALENDAR_HOLDING_STATUSES] },
         ...NOT_HELD_CHECKOUT,
-        appointmentStartAt: { gte: now },
+        OR: [
+          { appointmentStartAt: { gte: now } },
+          // Under way: it stays here until the client's PIN is in.
+          { status: { in: UNDER_WAY }, reservedUntilAt: { gt: now } },
+        ],
       },
       orderBy: { appointmentStartAt: "asc" },
       select: {
@@ -70,6 +82,10 @@ export async function getProviderToday(
         sector: true,
         status: true,
         paymentStatus: true,
+        serviceLocation: true,
+        rescheduleStartAt: true,
+        events: PROGRESS_EVENTS,
+        _count: { select: { events: true } },
         customer: { select: { name: true } },
         items: { select: { name: true } },
       },
@@ -86,6 +102,7 @@ export async function getProviderToday(
 
   if (!provider) return null;
 
+  const stage = nextJob ? journeyStage(nextJob, nextJob.events) : null;
   const earnings = (jobs: typeof weeksJobs) =>
     jobs.reduce((total, job) => total + (vendorPaymentState(job) === "OK" ? job.providerEarningsMinor : 0), 0);
   const todaysJobs = weeksJobs.filter(
@@ -103,6 +120,11 @@ export async function getProviderToday(
           sector: nextJob.sector,
           services: nextJob.items.map((item) => item.name),
           paymentProblem: vendorPaymentState(nextJob) === "PROBLEM",
+          stageLabel:
+            stage && stage !== "CONFIRMED" ? (stageCopy(flowOf(nextJob.serviceLocation), stage, "PROVIDER")?.label ?? "") : "",
+          isHomeService: flowOf(nextJob.serviceLocation) === "HOME",
+          live: isLive(nextJob, now),
+          version: liveVersion({ ...nextJob, eventCount: nextJob._count.events }),
         }
       : null,
     todayEarningsMinor: earnings(todaysJobs),

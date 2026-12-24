@@ -54,6 +54,7 @@ export function JobActions({
   addressUnlocked,
   paymentStatus,
   imageUploadsEnabled,
+  clientStage = null,
   mayCancel = false,
   noShowFrom = null,
   noShowFromLabel = null,
@@ -65,6 +66,8 @@ export function JobActions({
   addressUnlocked: boolean;
   paymentStatus: string;
   imageUploadsEnabled: boolean;
+  /** What a client coming to the workspace has told us, if anything. */
+  clientStage?: "CLIENT_EN_ROUTE" | "CLIENT_ARRIVED" | null;
   /** The vendor can still call this job off (free for the client). */
   mayCancel?: boolean;
   /** ISO time from which the client can be marked a no-show, if at all. */
@@ -77,10 +80,13 @@ export function JobActions({
 
   const atPremises = serviceLocation === "VENDOR_PREMISES";
   const next = nextStatusFor(status as BookingStatus, serviceLocation);
+  const clientIsHere = atPremises && clientStage === "CLIENT_ARRIVED";
   const label =
+    (clientIsHere ? "Begin work" : undefined) ??
     (atPremises ? PREMISES_LABELS[status as BookingStatus] : undefined) ??
     ACTION_LABELS[status as BookingStatus];
   const note =
+    (clientIsHere ? "This starts the appointment." : undefined) ??
     (atPremises ? PREMISES_NOTES[status as BookingStatus] : undefined) ??
     ACTION_NOTES[status as BookingStatus];
 
@@ -150,7 +156,13 @@ export function JobActions({
           the vendor does not see it until the lifecycle says so. */}
       {atPremises ? (
         <p className="mb-4 rounded-glam-sm bg-surface p-3 text-sm text-ink-muted">
-          The client is coming to your workspace.
+          {status !== "CONFIRMED"
+            ? "This appointment is at your workspace."
+            : clientIsHere
+              ? "Your client says they've arrived."
+              : clientStage === "CLIENT_EN_ROUTE"
+                ? "Your client is on their way to you."
+                : "The client is coming to your workspace."}
         </p>
       ) : addressUnlocked && addressLine ? (
         <div className="mb-4 rounded-glam-sm bg-surface p-3">
@@ -204,7 +216,7 @@ export function JobActions({
         </p>
       ) : null}
 
-      {noShowFrom ? <NoShow bookingId={bookingId} from={noShowFrom} fromLabel={noShowFromLabel} onDone={() => router.refresh()} /> : null}
+      {noShowFrom ? <NoShow bookingId={bookingId} clientSaysHere={clientIsHere} from={noShowFrom} fromLabel={noShowFromLabel} onDone={() => router.refresh()} /> : null}
       {mayCancel ? (
         <VendorCancel bookingId={bookingId} unsafeHome={status === "ARRIVED"} onDone={() => router.refresh()} />
       ) : null}
@@ -236,11 +248,14 @@ function ContactTeam({ bookingId }: { bookingId: string }) {
  */
 function NoShow({
   bookingId,
+  clientSaysHere,
   from,
   fromLabel,
   onDone,
 }: {
   bookingId: string;
+  /** The client tapped "I'm here": worth a second look before charging them. */
+  clientSaysHere: boolean;
   from: string;
   fromLabel: string | null;
   onDone: () => void;
@@ -252,7 +267,7 @@ function NoShow({
 
   const mark = async () => {
     setNow(Date.now());
-    if (!window.confirm("Mark the client as a no-show? They'll be charged the missed-appointment fee, and can dispute it if they were there.")) return;
+    if (!window.confirm(`${clientSaysHere ? "Your client told us they've arrived, so please check outside and call them first. " : ""}Mark the client as a no-show? They'll be charged the missed-appointment fee, and can dispute it if they were there.`)) return;
     setBusy(true);
     setError(null);
     try {

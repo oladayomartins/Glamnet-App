@@ -176,7 +176,7 @@ export async function requestCheckoutRelease(
         audience: "CUSTOMER",
         channel: "PUSH",
         bookingType: booking.bookingType,
-        title: "Your checkout PIN is ready",
+        title: "Job completed: your PIN is ready",
         // The PIN is deliberately not in the notification body: a lock-screen
         // preview is readable by whoever is holding the phone.
         body: "Open your booking to see the 4-digit PIN, and read it to your vendor if you are happy.",
