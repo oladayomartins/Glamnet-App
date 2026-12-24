@@ -190,8 +190,8 @@ describe("a late cancellation with a gift voucher", () => {
     expect(restored()).toBe(5_200);
   });
 
-  it("gives the whole voucher back when the vendor cancels", async () => {
-    setUp(booking(), voucher());
+  it("gives the whole voucher back when the vendor cancels a home visit", async () => {
+    setUp(booking({ serviceLocation: "CUSTOMER_ADDRESS" }), voucher());
     await cancelBooking("b1", { role: "PROVIDER", providerId: "p1" }, { reason: "Family emergency" }, tenHoursBefore);
     expect(gateway.captureAndTransfer).not.toHaveBeenCalled();
     expect(restored()).toBe(6_000);

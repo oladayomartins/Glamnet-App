@@ -16,7 +16,7 @@ export const RESCHEDULABLE_STATUSES = ["ACCEPTED", "CONFIRMED"] as const;
 /**
  * Who may suggest a new time. The client is the one making the journey, so a
  * vendor can't ask them to move it, least of all once they are on their way.
- * A vendor can still answer a client's suggestion, or cancel the job.
+ * A vendor can still answer a client's suggestion.
  */
 export function maySuggestNewTime(role: "CUSTOMER" | "PROVIDER"): boolean {
   return role === "CUSTOMER";

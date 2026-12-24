@@ -50,19 +50,21 @@ const UNCOMMITTED = ["REQUESTED", "BROADCAST"];
 /** A vendor is booked but has not set off. */
 const BOOKED = ["ACCEPTED", "CONFIRMED", "ADDRESS_UNLOCKED"];
 
-/** Statuses from which a vendor may cancel a job (free for the customer). */
+/** Statuses from which a vendor may cancel a home-service job (free for the customer). */
 export const PROVIDER_CANCELLABLE = ["ACCEPTED", "CONFIRMED", "ADDRESS_UNLOCKED", "PROVIDER_EN_ROUTE"];
 
 /**
- * Whether the vendor may cancel this job now. On top of the statuses above, a
+ * Whether the vendor may cancel this job now. Only home service: when the
+ * client comes to the vendor, calling it off goes through the GLAMNET team,
+ * who can still cancel it. On top of the statuses above, a
  * mobile vendor who has arrived at a client's home may still refuse to go
  * ahead if the home isn't safe or suitable for the treatment (policy §2.3,
  * the safety opt-out). As with any vendor cancellation, the client is
  * refunded in full.
  */
 export function providerMayCancel(booking: { status: string; serviceLocation: string }): boolean {
-  if (PROVIDER_CANCELLABLE.includes(booking.status)) return true;
-  return booking.status === "ARRIVED" && booking.serviceLocation === "CUSTOMER_ADDRESS";
+  if (booking.serviceLocation !== "CUSTOMER_ADDRESS") return false;
+  return PROVIDER_CANCELLABLE.includes(booking.status) || booking.status === "ARRIVED";
 }
 
 export interface FeeBooking {
