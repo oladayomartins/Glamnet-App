@@ -134,6 +134,9 @@ const LIFECYCLE_CHIPS: Record<string, { label: string; tone: string; live?: bool
   ADDRESS_UNLOCKED: { label: "Address unlocked", tone: "neutral" },
   PROVIDER_EN_ROUTE: { label: "Vendor en route", tone: "jade", live: true },
   ARRIVED: { label: "Arrived", tone: "jade" },
+  // The client's own steps, when they go to the vendor (domain/journey.ts).
+  CLIENT_EN_ROUTE: { label: "Client on the way", tone: "jade", live: true },
+  CLIENT_ARRIVED: { label: "Client arrived", tone: "jade" },
   IN_PROGRESS: { label: "In progress", tone: "jade", live: true },
   COMPLETED: { label: "Completed", tone: "neutral" },
   REVIEWED: { label: "Reviewed", tone: "neutral" },
@@ -161,8 +164,11 @@ export function lifecycleLabel(status: string): string {
 export function LifecycleChip({
   status,
   size = "md",
+  label,
 }: {
   status: string;
+  /** Said from the viewer's side ("You're on your way"), in place of the default. */
+  label?: string;
   size?: "sm" | "md";
 }) {
   const chip = LIFECYCLE_CHIPS[status] ?? {
@@ -183,7 +189,7 @@ export function LifecycleChip({
           className="breathe h-1.5 w-1.5 shrink-0 rounded-full bg-normal"
         />
       ) : null}
-      {chip.label}
+      {label ?? chip.label}
     </span>
   );
 }

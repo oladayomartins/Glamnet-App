@@ -1,3 +1,4 @@
+import { clientProgress, type HistoryEvent } from "./journey";
 import { holdCoverDays } from "./payment-rules";
 
 /**
@@ -42,6 +43,8 @@ export interface ReschedulableBooking {
   /** "card" or "klarna"; a Klarna hold stretches further. Card if left out. */
   holdMethod?: string;
   rescheduleCount: number;
+  /** Its history, to know whether a client coming to the vendor has set off. */
+  events?: HistoryEvent[];
 }
 
 /** Why this booking can't be moved at all right now, or null if it can. */
@@ -53,6 +56,8 @@ export function rescheduleBlocker(booking: ReschedulableBooking): string | null 
   if (booking.paymentStatus !== "AUTHORISED" && booking.paymentStatus !== "CARD_SAVED") {
     return "The card for this booking needs to be in place before it can be moved.";
   }
+  const { enRouteAt, arrivedAt } = clientProgress(booking.events ?? []);
+  if (enRouteAt || arrivedAt) return "The client has already set off, so this booking can't be moved.";
   if (booking.rescheduleCount >= MAX_RESCHEDULES) {
     return `This booking has already been moved ${MAX_RESCHEDULES} times. Cancel it and book again instead.`;
   }

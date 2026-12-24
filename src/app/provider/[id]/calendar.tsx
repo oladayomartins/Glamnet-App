@@ -13,7 +13,10 @@ export interface CalendarEntry {
   /** HELD: a time kept for an unpaid checkout, not a booking yet. */
   payment: VendorPaymentState;
   bookingType: string;
+  /** Lifecycle status, or the client's own step on the way to the vendor. */
   status: string;
+  statusLabel: string | null;
+  isHomeService: boolean;
   appointmentStartAt: string;
   appointmentEndAt: string;
   reservedUntilAt: string;
@@ -378,6 +381,10 @@ function DayAgenda({
                   formatMoney(row.entry.earningsMinor)
                 )}
               </span>
+              <span className="block text-[13px] text-ink">
+                {row.entry.isHomeService ? "Home service: you go to them" : "Client comes to you"}
+                {row.entry.statusLabel ? <span className="font-semibold"> · {row.entry.statusLabel}</span> : null}
+              </span>
               <span data-numeric className="block text-xs text-ink-muted">
                 +{calendar.transitionBufferMinutes} min transition, held until{" "}
                 {formatTime(row.entry.reservedUntilAt)}
@@ -625,7 +632,8 @@ function EntryList({
                   {formatTime(entry.appointmentEndAt)}
                 </span>
                 <BookingTypeTag bookingType={entry.bookingType} size="sm" />
-                <LifecycleChip status={entry.status} />
+                <LifecycleChip status={entry.status} label={entry.statusLabel ?? undefined} />
+                {entry.isHomeService ? <span className="text-xs font-semibold text-ink">Home service</span> : null}
               </div>
               <p className="mt-1.5 text-sm text-ink">
                 {entry.customerName} · {entry.services.join(" + ")} ·{" "}

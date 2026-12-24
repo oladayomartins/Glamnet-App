@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { CalendarBlank, CalendarCheck, LockKey, MagnifyingGlass, Star } from "@phosphor-icons/react/dist/ssr";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/server/prisma";
+import { FLOW_LABELS, PROGRESS_EVENTS, flowOf, isLive, journeyStage, liveVersion, stageCopy } from "@/lib/domain/journey";
+import { LiveBooking } from "@/components/live-booking";
 import { CHECKOUT_UNFINISHED, PAID_BOOKING } from "@/lib/domain/booking-payment";
 import { listCategories } from "@/lib/server/categories";
 import { listDirectory } from "@/lib/server/storefront";
@@ -58,6 +60,11 @@ export default async function AccountPage({
   // sitting in Past: a customer looking for what happened wants the ones that
   // happened.
   const closed = ["CANCELLED", "EXPIRED", "DISPUTED", "NO_SHOW"];
+  // An appointment under way is still current, not past.
+  const underWay = {
+    status: { in: ["CONFIRMED", "ADDRESS_UNLOCKED", "PROVIDER_EN_ROUTE", "ARRIVED", "IN_PROGRESS", "COMPLETED"] },
+    reservedUntilAt: { gt: now },
+  };
   const tabFilter =
     tab === "cancelled"
       ? { status: { in: closed } }
@@ -65,10 +72,11 @@ export default async function AccountPage({
         ? {
             status: { notIn: closed },
             appointmentStartAt: { lt: now },
+            AND: { NOT: underWay },
           }
         : {
             status: { notIn: closed },
-            appointmentStartAt: { gte: now },
+            OR: [{ appointmentStartAt: { gte: now } }, underWay],
           };
 
   // One round of lookups. Nearby vendors wait only for the customer's own
@@ -84,7 +92,12 @@ export default async function AccountPage({
           // from the most recent.
           orderBy: { appointmentStartAt: tab === "upcoming" ? "asc" : "desc" },
           take: 20,
-          include: { items: true, provider: { select: { name: true } } },
+          include: {
+            items: true,
+            provider: { select: { name: true } },
+            events: PROGRESS_EVENTS,
+            _count: { select: { events: true } },
+          },
         })
       : Promise.resolve([]),
     customerPromise,
@@ -324,6 +337,18 @@ export default async function AccountPage({
           ))}
         </div>
 
+        {bookings
+          .filter((booking) => isLive(booking, now) && booking.reservedUntilAt > now)
+          .slice(0, 3)
+          .map((booking) => (
+            <LiveBooking
+              key={booking.id}
+              bookingId={booking.id}
+              version={liveVersion({ ...booking, eventCount: booking._count.events })}
+              live
+            />
+          ))}
+
         {bookings.length === 0 ? (
           <EmptyState
             icon={<CalendarBlank size={24} weight="light" />}
@@ -358,7 +383,12 @@ export default async function AccountPage({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <BookingTypeTag bookingType={booking.bookingType} size="sm" />
-                    <LifecycleChip status={booking.status} />
+                    <LifecycleChip
+                      status={journeyStage(booking, booking.events)}
+                      label={
+                        stageCopy(flowOf(booking.serviceLocation), journeyStage(booking, booking.events), "CUSTOMER")?.label
+                      }
+                    />
                     <span className="text-sm font-semibold text-ink">
                       {formatCustomerDayTime(booking.appointmentStartAt)}
                     </span>
@@ -367,6 +397,7 @@ export default async function AccountPage({
                     {booking.items.map((item) => item.name).join(" + ")}
                     {booking.provider ? ` · ${booking.provider.name}` : " · awaiting vendor"}
                   </p>
+                  <p className="mt-0.5 text-xs text-ink-muted">{FLOW_LABELS[flowOf(booking.serviceLocation)].CUSTOMER}</p>
                 </div>
                 <span data-numeric className="font-display text-base font-extrabold tracking-[-0.02em] text-ink">
                   {formatMoney(booking.totalInvoicePriceMinor + booking.tipMinor - booking.discountMinor)}

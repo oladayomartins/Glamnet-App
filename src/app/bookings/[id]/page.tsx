@@ -4,15 +4,30 @@ import { confirmPayment, endLeftoverRequests } from "@/lib/server/payment-flow";
 import { prisma } from "@/lib/server/prisma";
 import { vendorPaymentState } from "@/lib/domain/booking-payment";
 import { requireUser } from "@/lib/auth/session";
-import { BookingTypeTag, SectionTitle, LifecycleChip, lifecycleLabel } from "@/components/ui";
+import { BookingTypeTag, SectionTitle, LifecycleChip } from "@/components/ui";
 import { HOLD_LEAD_DAYS } from "@/lib/domain/payment-rules";
 import {
   formatCustomerDayTime,
   formatCustomerTime,
   formatDuration,
   formatMoney,
+  formatTime,
 } from "@/lib/format";
-import { BOOKING_STATUSES, PREMISES_SKIPPED_STATUSES } from "@/lib/domain/types";
+import {
+  CLIENT_ARRIVED,
+  CLIENT_EN_ROUTE,
+  FLOW_LABELS,
+  clientStepBlocker,
+  flowOf,
+  isLive,
+  journeyOpensAt,
+  journeyStage,
+  journeySteps,
+  liveVersion,
+  stageCopy,
+} from "@/lib/domain/journey";
+import { LiveBooking } from "@/components/live-booking";
+import { JourneyCard } from "./journey-card";
 import {
   AUTO_RELEASE_HOURS,
   autoReleaseAt,
@@ -137,16 +152,6 @@ export default async function BookingPage({
   }
 
   const atPremises = booking.serviceLocation === "VENDOR_PREMISES";
-  // Requested and Broadcast are steps of the anyone-free request only: a
-  // booking made with a chosen vendor starts at Booked, and showing it
-  // "passing" a broadcast would tell the customer it went out to others.
-  const steps = BOOKING_STATUSES.filter(
-    (status) =>
-      // A booking already on a step premises jobs now skip still shows it.
-      (!atPremises || !PREMISES_SKIPPED_STATUSES.includes(status) || status === booking.status) &&
-      (booking.source === "BROADCAST" || (status !== "REQUESTED" && status !== "BROADCAST")),
-  );
-  const reachedIndex = steps.indexOf(booking.status as (typeof steps)[number]);
   const now = new Date();
   const settlement = effectiveSettlementStatus(booking, now);
 
@@ -156,6 +161,21 @@ export default async function BookingPage({
   const isTheProvider =
     booking.providerId !== null && viewer.providerId === booking.providerId;
   const isTheCustomer = viewer.customerId === booking.customerId;
+  // The day, step by step. Home service and a visit to the vendor are two
+  // different flows with their own steps and words (domain/journey.ts).
+  const flow = flowOf(booking.serviceLocation);
+  const journeyViewer = isTheCustomer ? "CUSTOMER" : "PROVIDER";
+  const stage = journeyStage(booking, booking.events);
+  const stageText = stageCopy(flow, stage, journeyViewer);
+  const steps = journeySteps(booking, booking.events, journeyViewer);
+  const stepBlocker = clientStepBlocker(booking, now);
+  const clientActions =
+    !isTheCustomer || stepBlocker || stage === CLIENT_ARRIVED
+      ? []
+      : stage === CLIENT_EN_ROUTE
+        ? [CLIENT_ARRIVED as typeof CLIENT_ARRIVED]
+        : [CLIENT_EN_ROUTE as typeof CLIENT_EN_ROUTE, CLIENT_ARRIVED as typeof CLIENT_ARRIVED];
+  const journeyOpens = journeyOpensAt(booking.appointmentStartAt);
   // Reviews follow the PIN release now, rather than gating it.
   const awaitingReview = booking.status === "PAYMENT_RELEASED";
   // About the service: only while holding the PIN, within 2 hours of the end.
@@ -308,7 +328,7 @@ export default async function BookingPage({
               {unpaidCheckout ? (
                 <span className="text-sm font-semibold text-warning">Awaiting payment, not booked yet</span>
               ) : (
-                <LifecycleChip status={booking.status} />
+                <LifecycleChip status={stage} label={stageText?.label} />
               )}
             </dd>
           </div>
@@ -322,6 +342,29 @@ export default async function BookingPage({
           </div>
         </dl>
       </div>
+
+      <LiveBooking
+        bookingId={booking.id}
+        version={liveVersion({ ...booking, eventCount: booking.events.length })}
+        live={isLive(booking, now)}
+      />
+
+      {(isTheCustomer || isTheProvider) && stageText && vendorPaymentState(booking) === "OK" ? (
+        <JourneyCard
+          bookingId={booking.id}
+          flow={flow}
+          flowLabel={FLOW_LABELS[flow][journeyViewer]}
+          headline={stageText.headline}
+          detail={stageText.detail}
+          steps={steps.map(({ label, state }) => ({ label, state }))}
+          actions={clientActions}
+          opensLabel={
+            isTheCustomer && flow === "SHOP" && stage === "CONFIRMED" && now < journeyOpens
+              ? formatCustomerDayTime(journeyOpens)
+              : null
+          }
+        />
+      ) : null}
 
       {gettingThere ? (
         <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
@@ -574,6 +617,7 @@ export default async function BookingPage({
           addressUnlocked={booking.addressUnlocked}
           paymentStatus={booking.paymentStatus}
           imageUploadsEnabled={isImageKitConfigured()}
+          clientStage={stage === CLIENT_EN_ROUTE || stage === CLIENT_ARRIVED ? stage : null}
           mayCancel={providerMayCancel(booking)}
           noShowFrom={noShowFrom?.toISOString() ?? null}
           noShowFromLabel={noShowFrom ? formatAppointment(noShowFrom) : null}
@@ -688,14 +732,14 @@ export default async function BookingPage({
       ) : null}
 
       <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
-        <SectionTitle hint={`${booking.events.length} events`}>Progress</SectionTitle>
+        <SectionTitle hint={FLOW_LABELS[flow][journeyViewer]}>Progress</SectionTitle>
         <ol className="sm:columns-2 sm:gap-8">
-          {steps.map((status, index) => {
-            const reached = reachedIndex >= index;
-            const current = reachedIndex === index;
+          {steps.map((step, index) => {
+            const current = step.state === "CURRENT";
+            const reached = step.state !== "TODO";
             return (
               <li
-                key={status}
+                key={step.stage}
                 aria-current={current ? "step" : undefined}
                 className="relative flex min-h-10 break-inside-avoid items-center gap-3 pl-1"
               >
@@ -703,7 +747,7 @@ export default async function BookingPage({
                   <span
                     aria-hidden
                     className={`absolute left-[9px] top-[26px] h-[calc(100%-12px)] w-0.5 rounded-full sm:hidden ${
-                      reachedIndex > index ? "bg-cta" : "bg-line"
+                      step.state === "DONE" ? "bg-cta" : "bg-line"
                     }`}
                   />
                 ) : null}
@@ -718,14 +762,17 @@ export default async function BookingPage({
                   }`}
                 />
                 {current ? (
-                  <LifecycleChip status={status} size="sm" />
+                  <LifecycleChip status={step.stage} label={step.label} size="sm" />
                 ) : (
-                  <span
-                    className={`text-[15px] ${reached ? "font-semibold text-ink" : "text-ink-muted/70"}`}
-                  >
-                    {lifecycleLabel(status).toLowerCase()}
+                  <span className={`text-[15px] ${reached ? "font-semibold text-ink" : "text-ink-muted/70"}`}>
+                    {step.label}
                   </span>
                 )}
+                {step.at ? (
+                  <span data-numeric className="ml-auto text-[13px] text-ink-muted sm:pr-2">
+                    {isTheProvider ? formatTime(step.at) : formatCustomerTime(step.at)}
+                  </span>
+                ) : null}
               </li>
             );
           })}

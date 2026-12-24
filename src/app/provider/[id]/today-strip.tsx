@@ -4,6 +4,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Lightning } from "@phosphor-icons/react";
 import { formatDayTime, formatMoney } from "@/lib/format";
+import { LiveBooking } from "@/components/live-booking";
+import { requestVendorRefresh } from "./vendor-events";
 import type { ProviderToday } from "@/lib/server/provider-today";
 
 /**
@@ -102,6 +104,9 @@ function NextJob({ job }: { job: ProviderToday["nextJob"] }) {
       <p className="truncate">
         {formatDayTime(job.startAt)} · {job.sector}
       </p>
+      <LiveBooking bookingId={job.bookingId} version={job.version} live={job.live} onChange={requestVendorRefresh} />
+      <p>{job.isHomeService ? "Home service: you go to them" : "Client comes to you"}</p>
+      {job.stageLabel ? <p className="font-semibold text-normal-ink">{job.stageLabel}</p> : null}
       {job.paymentProblem ? <p className="font-semibold text-warning">Payment problem</p> : null}
       <Link
         href={`/bookings/${job.bookingId}`}

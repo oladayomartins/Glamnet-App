@@ -5,6 +5,7 @@ import { parseQueryDate } from "@/lib/api/parse-date";
 import { BookingError } from "@/lib/server/booking-service";
 import { CALENDAR_HOLDING_STATUSES } from "@/lib/server/schedules";
 import { releaseAbandonedCheckouts } from "@/lib/server/storefront";
+import { PROGRESS_EVENTS, flowOf, journeyStage, stageCopy } from "@/lib/domain/journey";
 import { vendorPaymentState } from "@/lib/domain/booking-payment";
 import {
   addDays,
@@ -76,6 +77,7 @@ export async function GET(
       orderBy: { appointmentStartAt: "asc" },
       include: {
         items: true,
+        events: PROGRESS_EVENTS,
         customer: { select: { name: true } },
         hub: { select: { name: true, sector: true } },
       },
@@ -99,11 +101,15 @@ export async function GET(
       entries: bookings.map((booking) => {
         const payment = vendorPaymentState(booking);
         const held = payment === "HELD";
+        const stage = journeyStage(booking, booking.events);
+        const flow = flowOf(booking.serviceLocation);
         return {
           id: booking.id,
           payment,
           bookingType: held ? "NORMAL" : booking.bookingType,
-          status: booking.status,
+          status: stage,
+          statusLabel: stageCopy(flow, stage, "PROVIDER")?.label ?? null,
+          isHomeService: !held && flow === "HOME",
           appointmentStartAt: booking.appointmentStartAt.toISOString(),
           /** End of the billable service. */
           appointmentEndAt: new Date(
