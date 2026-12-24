@@ -22,6 +22,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { OfflineNotice } from "@/components/offline-notice";
 import { JsonLd, siteLd } from "@/components/json-ld";
 import {
+  CustomerAppointment,
   HeaderAccount,
   HeaderAccountFallback,
   HeaderMobileMenu,
@@ -209,6 +210,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </main>
 
           <SiteFooter cookieSettings={gaId !== null} />
+          <Suspense fallback={null}>
+            <CustomerAppointment />
+          </Suspense>
           <InstallBanner />
         </ThemeProvider>
       </body>

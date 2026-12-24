@@ -150,7 +150,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Give your vendor the 4-digit PIN when you're happy — that releases their payment.",
     keywords: ["pin", "code", "4 digit", "release payment"],
     body: [
-      p(`When your appointment is finished, your vendor uploads ${REQUIRED_COMPLETION_PHOTOS} photos of the work and a 4-digit PIN appears on your booking page.`),
+      p(`When your appointment is finished, your vendor uploads ${REQUIRED_COMPLETION_PHOTOS} photos of the work and a 4-digit PIN appears on your booking page. It is also one tap away in the bar at the bottom of every page while your appointment is on.`),
       p("Check the result in the mirror before you leave, and tell your vendor there and then if anything isn't right so they can fix it."),
       p("Only give the PIN when you're happy. Giving it confirms the work was done and releases the payment — it's final, and the service can't be disputed afterwards."),
       p(`Still not happy? Keep the PIN and use Report an issue on your booking page within ${SERVICE_DISPUTE_HOURS} hours, with photos. Keeping the PIN on its own doesn't get you a refund: without a report, the payment is released to your vendor automatically ${AUTO_RELEASE_HOURS} hours after the appointment was due to end.`),
