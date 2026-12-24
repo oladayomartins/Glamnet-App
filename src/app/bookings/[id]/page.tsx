@@ -17,7 +17,7 @@ import {
   CLIENT_ARRIVED,
   CLIENT_EN_ROUTE,
   FLOW_LABELS,
-  clientStepBlocker,
+  clientActions,
   flowOf,
   isLive,
   journeyOpensAt,
@@ -41,7 +41,7 @@ import { paymentGateway } from "@/lib/server/payments";
 import { GlamImage } from "@/components/glam-image";
 import { Directions } from "@/components/directions";
 import { JobActions } from "./job-actions";
-import { ReviewForm, TipForm } from "./review-form";
+import { AfterJob } from "./review-form";
 import { confirmTip } from "@/lib/server/tips";
 import { CheckoutPin, DisputeForm } from "./customer-escrow";
 import { UpdateCard } from "./update-card";
@@ -168,13 +168,7 @@ export default async function BookingPage({
   const stage = journeyStage(booking, booking.events);
   const stageText = stageCopy(flow, stage, journeyViewer);
   const steps = journeySteps(booking, booking.events, journeyViewer);
-  const stepBlocker = clientStepBlocker(booking, now);
-  const clientActions =
-    !isTheCustomer || stepBlocker || stage === CLIENT_ARRIVED
-      ? []
-      : stage === CLIENT_EN_ROUTE
-        ? [CLIENT_ARRIVED as typeof CLIENT_ARRIVED]
-        : [CLIENT_EN_ROUTE as typeof CLIENT_EN_ROUTE, CLIENT_ARRIVED as typeof CLIENT_ARRIVED];
+  const actions = isTheCustomer ? clientActions(booking, stage, now) : [];
   const journeyOpens = journeyOpensAt(booking.appointmentStartAt);
   // Reviews follow the PIN release now, rather than gating it.
   const awaitingReview = booking.status === "PAYMENT_RELEASED";
@@ -357,12 +351,31 @@ export default async function BookingPage({
           headline={stageText.headline}
           detail={stageText.detail}
           steps={steps.map(({ label, state }) => ({ label, state }))}
-          actions={clientActions}
+          actions={actions}
           opensLabel={
             isTheCustomer && flow === "SHOP" && stage === "CONFIRMED" && now < journeyOpens
               ? formatCustomerDayTime(journeyOpens)
               : null
           }
+        />
+      ) : null}
+
+      {isTheCustomer && booking.status === "COMPLETED" && booking.completionPin ? (
+        <CheckoutPin
+          pin={booking.completionPin}
+          providerName={booking.provider?.name ?? "your vendor"}
+          autoReleaseLabel={formatAppointment(autoReleaseAt(booking))}
+          disputeClosesLabel={formatAppointment(serviceDisputeClosesAt(booking))}
+        />
+      ) : null}
+
+      {/* One card before and after the review, so a refresh never closes an open tip form. */}
+      {isTheCustomer && booking.provider && (awaitingReview || booking.status === "REVIEWED") ? (
+        <AfterJob
+          bookingId={booking.id}
+          providerName={booking.provider.name}
+          reviewed={!awaitingReview}
+          tipped={booking.reviewTipPaidAt !== null}
         />
       ) : null}
 
@@ -503,7 +516,7 @@ export default async function BookingPage({
         />
       ) : null}
 
-      {isTheCustomer && !["CANCELLED", "EXPIRED", "NO_SHOW", "REVIEWED"].includes(booking.status) ? (
+      {isTheCustomer && !["CANCELLED", "EXPIRED", "NO_SHOW", "PAYMENT_RELEASED", "REVIEWED"].includes(booking.status) ? (
         <PushPrompt audience="CUSTOMER" />
       ) : null}
 
@@ -579,15 +592,6 @@ export default async function BookingPage({
         </div>
       ) : null}
 
-      {isTheCustomer && booking.status === "COMPLETED" && booking.completionPin ? (
-        <CheckoutPin
-          pin={booking.completionPin}
-          providerName={booking.provider?.name ?? "your vendor"}
-          autoReleaseLabel={formatAppointment(autoReleaseAt(booking))}
-          disputeClosesLabel={formatAppointment(serviceDisputeClosesAt(booking))}
-        />
-      ) : null}
-
       {booking.completionPhotos.length > 0 ? (
         <div className="rounded-glam-lg bg-sunken p-5 sm:p-6">
           <SectionTitle hint="Taken by the vendor at checkout">Finished work</SectionTitle>
@@ -648,34 +652,30 @@ export default async function BookingPage({
       ) : null}
 
       {showThread ? (
-        <BookingMessages
-          bookingId={booking.id}
-          viewerRole={party ?? "ADMIN"}
-          otherName={otherName}
-          initial={booking.messages.map((message) => ({ ...message, createdAt: message.createdAt.toISOString() }))}
-          open={party !== null && threadOpen}
-        />
-      ) : null}
-
-      {isTheCustomer && awaitingReview && booking.provider ? (
-        <ReviewForm bookingId={booking.id} providerName={booking.provider.name} />
-      ) : null}
-
-      {isTheCustomer && booking.status === "REVIEWED" && !booking.reviewTipPaidAt && booking.provider ? (
-        <TipForm bookingId={booking.id} providerName={booking.provider.name} />
+        <div id="messages" className="scroll-mt-20">
+          <BookingMessages
+            bookingId={booking.id}
+            viewerRole={party ?? "ADMIN"}
+            otherName={otherName}
+            initial={booking.messages.map((message) => ({ ...message, createdAt: message.createdAt.toISOString() }))}
+            open={party !== null && threadOpen}
+          />
+        </div>
       ) : null}
 
       {mayDispute ? (
-        <DisputeForm
-          bookingId={booking.id}
-          closesAt={
-            mayDisputeService
-              ? serviceDisputeClosesAt(booking).toISOString()
-              : (booking.disputeWindowClosesAt?.toISOString() ?? null)
-          }
-          feeOnly={!mayDisputeService && booking.cancellationFeeMinor > 0}
-          imageUploadsEnabled={isImageKitConfigured()}
-        />
+        <div id="report" className="scroll-mt-20">
+          <DisputeForm
+            bookingId={booking.id}
+            closesAt={
+              mayDisputeService
+                ? serviceDisputeClosesAt(booking).toISOString()
+                : (booking.disputeWindowClosesAt?.toISOString() ?? null)
+            }
+            feeOnly={!mayDisputeService && booking.cancellationFeeMinor > 0}
+            imageUploadsEnabled={isImageKitConfigured()}
+          />
+        </div>
       ) : null}
 
       {booking.status === "DISPUTED" && booking.disputeReason ? (

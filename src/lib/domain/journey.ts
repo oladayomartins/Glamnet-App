@@ -49,7 +49,7 @@ const AFTER_WORK: Array<[string, Record<Viewer, Copy>]> = [
   [
     "PAYMENT_RELEASED",
     {
-      CUSTOMER: { label: "Payment released", headline: "All done", detail: "Your vendor has been paid. How was it?" },
+      CUSTOMER: { label: "Payment released", headline: "All done", detail: "Your vendor has been paid. Leave a review if you'd like to." },
       PROVIDER: { label: "Payment released", headline: "All done", detail: "The payment has been released to you." },
     },
   ],
@@ -197,6 +197,8 @@ export function journeySteps(
   };
   const steps = FLOWS[flow];
   const current = steps.findIndex(([key]) => key === stage);
+  // Paid is the end: every step is ticked, none is still going on.
+  const over = stage === "PAYMENT_RELEASED" || stage === "REVIEWED";
   return steps
     .map(([key, copy], index): JourneyStep => {
       const at = reachedAt(key);
@@ -205,9 +207,11 @@ export function journeySteps(
         stage: key,
         label: copy[viewer].label,
         at: index <= current || done ? at : null,
-        state: index === current ? "CURRENT" : done ? "DONE" : "TODO",
+        state: index === current ? (over ? "DONE" : "CURRENT") : done ? "DONE" : "TODO",
       };
     })
+    // Reviews are optional, so an unwritten one isn't a step left to do.
+    .filter((step) => !(step.stage === "REVIEWED" && step.state === "TODO"))
     // A client who never said they'd set off: don't claim they did.
     .filter((step) => !(step.stage === CLIENT_EN_ROUTE && step.state === "DONE" && !step.at));
 }
@@ -240,6 +244,16 @@ export function clientStepBlocker(
   }
   if (now > booking.reservedUntilAt) return "This appointment's time has passed.";
   return null;
+}
+
+/** What the client can tell the vendor now: nothing once they're there. */
+export function clientActions(
+  booking: Parameters<typeof clientStepBlocker>[0],
+  stage: string,
+  now = new Date(),
+): ClientStep[] {
+  if (clientStepBlocker(booking, now) || stage === CLIENT_ARRIVED) return [];
+  return stage === CLIENT_EN_ROUTE ? [CLIENT_ARRIVED] : [CLIENT_EN_ROUTE, CLIENT_ARRIVED];
 }
 
 /** Whether the day's steps are happening now, so screens should follow closely. */
