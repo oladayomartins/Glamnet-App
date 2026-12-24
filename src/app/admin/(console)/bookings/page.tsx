@@ -80,7 +80,7 @@ export default async function AdminBookingsPage({
       <div>
         <h1 className="font-display text-[1.75rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[2rem]">Bookings</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Every booking on the platform, with emergency performance. Open a booking to step in on it.
+          Every paid booking on the platform, with emergency performance. Open a booking to step in on it.
         </p>
       </div>
 
@@ -192,7 +192,7 @@ export default async function AdminBookingsPage({
                   : "text-ink-muted bg-sunken transition ease-glam hover:bg-line [.bg-sunken_&]:bg-surface [.bg-sunken_&]:hover:bg-line"
               }`}
             >
-              {option === "NO_SHOW" ? "No-show" : option}
+              {option === "NO_SHOW" ? "No-show" : option === "UNPAID" ? "Unpaid checkouts" : option}
             </Link>
           ))}
         </nav>

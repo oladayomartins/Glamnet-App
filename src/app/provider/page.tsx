@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/server/prisma";
+import { PAID_BOOKING } from "@/lib/domain/booking-payment";
 import { requireUser } from "@/lib/auth/session";
 import { SectionTitle } from "@/components/ui";
 
@@ -38,7 +39,7 @@ export default async function ProviderIndexPage() {
     orderBy: [{ rating: "desc" }, { name: "asc" }],
     include: {
       hub: { select: { name: true, sector: true } },
-      _count: { select: { bookings: true } },
+      _count: { select: { bookings: { where: PAID_BOOKING } } },
     },
   });
 

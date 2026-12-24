@@ -8,6 +8,7 @@ import { payOutBookingNow } from "../vendor-payouts";
 import { formatMoney } from "@/lib/domain/pricing";
 import { AdminError, audit } from "./core";
 import { CALENDAR_HOLDING_STATUSES } from "../schedules";
+import { PAID_BOOKING, vendorPaymentState } from "@/lib/domain/booking-payment";
 import { ratesForBooking } from "../fee-config";
 import { settlementFields } from "../booking-service";
 import { decideCommission } from "@/lib/domain/settlement";
@@ -293,6 +294,9 @@ export async function reassignBooking(actorEmail: string, bookingId: string, raw
   if (!REASSIGNABLE.includes(booking.status)) {
     throw new AdminError(`A booking that is ${booking.status.toLowerCase().replaceAll("_", " ")} can't be moved to another vendor.`);
   }
+  if (vendorPaymentState(booking) === "HELD") {
+    throw new AdminError("The customer hasn't paid yet, so there is no booking to move.");
+  }
   if (booking.paymentStatus === "ESCROW_RELEASED") throw new AdminError("This booking has already been paid out.");
   if (input.providerId === booking.providerId) throw new AdminError("That vendor already has this booking.", 422);
 
@@ -333,6 +337,7 @@ export async function reassignBooking(actorEmail: string, bookingId: string, raw
         providerId: nextVendor.id,
         id: { not: bookingId },
         status: { in: [...CALENDAR_HOLDING_STATUSES] },
+        ...PAID_BOOKING,
       },
       select: { id: true },
     });

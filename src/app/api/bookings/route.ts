@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/server/prisma";
+import { PAID_BOOKING } from "@/lib/domain/booking-payment";
 import { errorResponse } from "@/lib/api/respond";
 import { requireApiRole } from "@/lib/auth/api-guard";
 import { forVendor, withoutPin } from "@/lib/api/redact";
@@ -25,6 +26,7 @@ export async function GET(request: Request) {
 
     const bookings = await prisma.booking.findMany({
       where: {
+        ...PAID_BOOKING,
         ...(user.role === "PROVIDER" ? { providerId: user.providerId ?? "none" } : {}),
         ...(customerId ? { customerId } : {}),
         ...(bookingType ? { bookingType } : {}),

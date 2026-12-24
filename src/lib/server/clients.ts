@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { PAID_BOOKING } from "@/lib/domain/booking-payment";
 import { BookingError } from "./booking-service";
 import {
   CLIENT_NOTE_MAX_LENGTH,
@@ -55,7 +56,7 @@ function toClientBooking(row: Row): ClientBooking {
 export async function listClients(providerId: string, query = "", now = new Date()) {
   const [rows, notes] = await Promise.all([
     prisma.booking.findMany({
-      where: { providerId },
+      where: { providerId, ...PAID_BOOKING },
       select: BOOKING_SELECT,
       orderBy: { appointmentStartAt: "desc" },
       take: 5_000,
@@ -74,7 +75,7 @@ export async function listClients(providerId: string, query = "", now = new Date
 /** One client's history with this vendor, or 404 if they aren't a client. */
 export async function getClient(providerId: string, customerId: string, now = new Date()) {
   const rows = await prisma.booking.findMany({
-    where: { providerId, customerId },
+    where: { providerId, customerId, ...PAID_BOOKING },
     orderBy: { appointmentStartAt: "desc" },
     select: {
       ...BOOKING_SELECT,
@@ -110,7 +111,7 @@ export async function getClient(providerId: string, customerId: string, now = ne
 /** Whether this customer has a real booking with this vendor. */
 async function isClient(providerId: string, customerId: string) {
   const rows = await prisma.booking.findMany({
-    where: { providerId, customerId },
+    where: { providerId, customerId, ...PAID_BOOKING },
     select: { status: true, paymentStatus: true },
     take: 50,
   });

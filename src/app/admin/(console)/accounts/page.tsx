@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { requireRole } from "@/lib/auth/session";
 import { prisma } from "@/lib/server/prisma";
+import { PAID_BOOKING } from "@/lib/domain/booking-payment";
 import { AdminHeader } from "../_components/bits";
 import { PAGE_SIZE, Pager, listHref, pageFrom } from "../_components/pager";
 import { AccountList, type AccountRow } from "./account-list";
@@ -66,8 +67,8 @@ export default async function AdminAccountsPage({
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
       include: {
-        customer: { select: { id: true, name: true, _count: { select: { bookings: true } } } },
-        provider: { select: { name: true, slug: true, approvalStatus: true, _count: { select: { bookings: true } } } },
+        customer: { select: { id: true, name: true, _count: { select: { bookings: { where: PAID_BOOKING } } } } },
+        provider: { select: { name: true, slug: true, approvalStatus: true, _count: { select: { bookings: { where: PAID_BOOKING } } } } },
       },
     }),
     prisma.appUser.count({ where }),

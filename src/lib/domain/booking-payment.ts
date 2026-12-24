@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+
 /**
  * Whether a booking counts as booked for its vendor. Pure, so the dashboard,
  * the calendar, the phone feed and the stats all agree.
@@ -28,3 +30,30 @@ export function vendorPaymentState(booking: { status: string; paymentStatus: str
 export const NOT_HELD_CHECKOUT = {
   NOT: { status: "ACCEPTED", paymentStatus: { in: CHECKOUT_UNFINISHED } },
 };
+
+/**
+ * Checkouts that never became a booking: still unpaid, ran out of time, or
+ * cancelled before any payment was in place. The rows exist only to keep the
+ * time and to let Stripe match a payment to it.
+ */
+export const NEVER_PAID: Prisma.BookingWhereInput = {
+  OR: [
+    { status: "EXPIRED" },
+    { status: { in: ["REQUESTED", "BROADCAST", "ACCEPTED"] }, paymentStatus: { in: PAYMENT_NOT_IN_PLACE } },
+    {
+      // Paid at some point leaves a trace: a hold, a saved card, or having
+      // been confirmed. A booking cancelled after that is a real one.
+      status: "CANCELLED",
+      paymentStatus: { in: [...PAYMENT_NOT_IN_PLACE, "VOIDED"] },
+      holdAuthorisedAt: null,
+      paymentMethodId: "",
+      events: { none: { toStatus: "CONFIRMED" } },
+    },
+  ],
+};
+
+/**
+ * Payment validates a booking: only these belong in records, counts, money
+ * totals and exports. Anything listing or counting bookings starts from this.
+ */
+export const PAID_BOOKING: Prisma.BookingWhereInput = { NOT: NEVER_PAID };

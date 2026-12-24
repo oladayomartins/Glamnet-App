@@ -1,6 +1,7 @@
 import { requireApiRole } from "@/lib/auth/api-guard";
 import { errorResponse } from "@/lib/api/respond";
 import { prisma } from "@/lib/server/prisma";
+import { PAID_BOOKING } from "@/lib/domain/booking-payment";
 import { resolveRange } from "@/lib/server/admin/ranges";
 import { audit } from "@/lib/server/admin/core";
 import { MAX_EXPORT_ROWS, csvResponse, pounds, toCsv } from "@/lib/server/admin/csv";
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
 
     const range = resolveRange(new URL(request.url).searchParams.get("range") ?? undefined);
     const bookings = await prisma.booking.findMany({
-      where: { bookingCreatedAt: { gte: range.from, lt: range.to } },
+      where: { bookingCreatedAt: { gte: range.from, lt: range.to }, ...PAID_BOOKING },
       orderBy: { bookingCreatedAt: "asc" },
       take: MAX_EXPORT_ROWS,
       include: { provider: { select: { name: true } }, customer: { select: { name: true } } },

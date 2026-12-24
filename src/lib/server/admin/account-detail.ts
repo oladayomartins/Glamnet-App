@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
+import { PAID_BOOKING } from "@/lib/domain/booking-payment";
 import { pinWithholdingRecord } from "../pin-withholding";
 
 /**
@@ -51,7 +52,8 @@ async function resolveIds(id: string) {
 }
 
 /** Booking counts and money for one side of the marketplace. */
-async function bookingStats(where: Prisma.BookingWhereInput) {
+async function bookingStats(side: Prisma.BookingWhereInput) {
+  const where = { ...side, ...PAID_BOOKING };
   const [byStatus, money, disputes, refunds] = await Promise.all([
     prisma.booking.groupBy({ by: ["status"], where, _count: true }),
     prisma.booking.aggregate({
@@ -119,10 +121,10 @@ export async function accountDetail(id: string) {
     customer ? bookingStats({ customerId: customer.id }) : null,
     provider ? bookingStats({ providerId: provider.id }) : null,
     customer
-      ? prisma.booking.findMany({ where: { customerId: customer.id }, orderBy: { bookingCreatedAt: "desc" }, take: RECENT, select: bookingRow })
+      ? prisma.booking.findMany({ where: { customerId: customer.id, ...PAID_BOOKING }, orderBy: { bookingCreatedAt: "desc" }, take: RECENT, select: bookingRow })
       : [],
     provider
-      ? prisma.booking.findMany({ where: { providerId: provider.id }, orderBy: { bookingCreatedAt: "desc" }, take: RECENT, select: bookingRow })
+      ? prisma.booking.findMany({ where: { providerId: provider.id, ...PAID_BOOKING }, orderBy: { bookingCreatedAt: "desc" }, take: RECENT, select: bookingRow })
       : [],
     customer
       ? prisma.promoRedemption.findMany({
