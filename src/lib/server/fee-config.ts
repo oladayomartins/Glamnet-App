@@ -220,7 +220,7 @@ async function notifyVendors(input: { subject: string; heading: string; lead: st
 }
 
 /** "29 December 2026", in UK time. */
-function formatDay(value: Date): string {
+export function formatDay(value: Date): string {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" }).format(value);
 }
 

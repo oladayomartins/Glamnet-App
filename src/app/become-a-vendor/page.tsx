@@ -18,7 +18,8 @@ import {
 import { getPricingContext } from "@/lib/server/emergency-config";
 import { BrandImage } from "@/components/brand-image";
 import { formatMoney } from "@/lib/format";
-import { cardFeeLabel, COMMISSION_CHANGE_NOTICE_DAYS, percent } from "@/lib/domain/fee-rates";
+import { cardFeeLabel, COMMISSION_CHANGE_NOTICE_DAYS, feeChangeWords, percent } from "@/lib/domain/fee-rates";
+import { formatDay, getScheduledFeeChange } from "@/lib/server/fee-config";
 import { currentFeeRates } from "@/lib/server/fee-config";
 import { AUTO_RELEASE_HOURS, REQUIRED_COMPLETION_PHOTOS, SERVICE_DISPUTE_HOURS } from "@/lib/domain/completion";
 import { PAYOUT_WAIT_DAYS } from "@/lib/domain/vendor-payouts";
@@ -63,7 +64,12 @@ function Container({ children, className = "" }: { children: ReactNode; classNam
  * would go, the page states the platform's own terms instead.
  */
 export default async function BecomeVendorPage() {
-  const [{ thresholdMinutes, feeRates: rates }, categories] = await Promise.all([getPricingContext(), listCategories()]);
+  const [{ thresholdMinutes, feeRates: rates }, categories, scheduled] = await Promise.all([
+    getPricingContext(),
+    listCategories(),
+    getScheduledFeeChange(),
+  ]);
+  const upcoming = scheduled ? feeChangeWords(rates, scheduled.rates) : [];
   const thresholdHours = Math.round(thresholdMinutes / 60);
 
   // Worked example on a £100 service, through the real settlement engine.
@@ -339,6 +345,11 @@ export default async function BecomeVendorPage() {
             ? ` During our introductory launch there is no commission on any booking. If a new-client discovery fee (up to 20%) is ever introduced, you'll have at least ${COMMISSION_CHANGE_NOTICE_DAYS} days' written notice.`
             : ""}
         </p>
+        {scheduled?.effectiveFrom && upcoming.length > 0 ? (
+          <p className="mx-auto mt-3 max-w-2xl text-center text-sm font-semibold text-ink">
+            For bookings made from {formatDay(scheduled.effectiveFrom)}, {upcoming.join("; ")}.
+          </p>
+        ) : null}
       </Band>
 
       {/* ---- Steps ---------------------------------------------------------- */}

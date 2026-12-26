@@ -147,6 +147,24 @@ export function cardFeeLabel(rates: Pick<FeeRates, "cardFeeBps" | "cardFeeFixedM
   return rates.cardFeeBps > 0 ? `${percent(rates.cardFeeBps)} + ${amount}` : amount;
 }
 
+/**
+ * A fee change in plain words, one phrase per rate that moves, for the public
+ * pages. The two parts of the card fee read as one: "2% to 2% + 25p".
+ */
+export function feeChangeWords(before: FeeRates, after: FeeRates): string[] {
+  const words: string[] = [];
+  const cardBefore = cardFeeLabel(before);
+  const cardAfter = cardFeeLabel(after);
+  if (cardBefore !== cardAfter) {
+    words.push(`the Payment Processing Allocation changes from ${cardBefore} to ${cardAfter} per booking`);
+  }
+  for (const key of FEE_RATE_KEYS) {
+    if (key === "cardFeeBps" || key === "cardFeeFixedMinor" || before[key] === after[key]) continue;
+    words.push(`the ${FEE_RATE_LABELS[key].toLowerCase()} changes from ${formatRate(key, before[key])} to ${formatRate(key, after[key])}`);
+  }
+  return words;
+}
+
 /** The earliest a change that costs vendors more may take effect. */
 export function earliestVendorRiseAt(now: Date): Date {
   return new Date(now.getTime() + COMMISSION_CHANGE_NOTICE_DAYS * 24 * 60 * 60_000);

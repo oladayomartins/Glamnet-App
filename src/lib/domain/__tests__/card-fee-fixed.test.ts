@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardFeeLabel, costsVendorsMore, DEFAULT_FEE_RATES, feeRatesProblem, type FeeRates } from "../fee-rates";
+import { cardFeeLabel, costsVendorsMore, DEFAULT_FEE_RATES, feeChangeWords, feeRatesProblem, type FeeRates } from "../fee-rates";
 import { decideCommission, settle, trustFeeFor } from "../settlement";
 import { vendorShareOfFeeMinor } from "../cancellation";
 
@@ -73,6 +73,16 @@ describe("card fee: 2% + 25p per booking", () => {
     expect(cardFeeLabel(DEFAULT_FEE_RATES)).toBe("2%");
     expect(cardFeeLabel(rates)).toBe("2% + 25p");
     expect(cardFeeLabel({ cardFeeBps: 150, cardFeeFixedMinor: 120 })).toBe("1.5% + £1.20");
+  });
+
+  it("describes a scheduled change as one card fee, and says nothing when nothing moves", () => {
+    expect(feeChangeWords(DEFAULT_FEE_RATES, rates)).toEqual([
+      "the Payment Processing Allocation changes from 2% to 2% + 25p per booking",
+    ]);
+    expect(feeChangeWords(rates, rates)).toEqual([]);
+    expect(feeChangeWords(rates, { ...rates, discoveryCommissionBps: 1_000 })).toEqual([
+      "the new-client commission changes from 0% to 10%",
+    ]);
   });
 
   it("caps the fixed part at £5", () => {

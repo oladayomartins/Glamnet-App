@@ -2,11 +2,11 @@ import Link from "next/link";
 import { Bullets, LegalPage } from "@/components/legal-page";
 import { LEGAL, whoWeAre } from "@/lib/legal";
 import { formatMoney } from "@/lib/format";
-import { currentFeeRates } from "@/lib/server/fee-config";
+import { currentFeeRates, formatDay, getScheduledFeeChange } from "@/lib/server/fee-config";
 import { AUTO_RELEASE_HOURS, FEE_DISPUTE_WINDOW_HOURS, SERVICE_DISPUTE_HOURS } from "@/lib/domain/completion";
 import { HOLD_LEAD_DAYS } from "@/lib/domain/payment-rules";
 import { FREE_CANCELLATION_HOURS, NO_SHOW_WAIT_MINUTES, noShowFeeWords } from "@/lib/domain/cancellation";
-import { cardFeeLabel, COMMISSION_CHANGE_NOTICE_DAYS, MAX_DISCOVERY_COMMISSION_BPS } from "@/lib/domain/fee-rates";
+import { cardFeeLabel, COMMISSION_CHANGE_NOTICE_DAYS, feeChangeWords, MAX_DISCOVERY_COMMISSION_BPS, type FeeRates } from "@/lib/domain/fee-rates";
 import { decideCommission, settle, trustFeeFor } from "@/lib/domain/settlement";
 
 export const metadata = {
@@ -25,17 +25,22 @@ const pct = (bps: number) => `${Number((bps / 100).toFixed(2))}%`;
  */
 export const dynamic = "force-dynamic";
 
-/** The rates in these terms are an admin setting, read live so they never drift. */
-export default async function TermsPage() {
-  const rates = await currentFeeRates();
-  // The policy's worked example: a £100.00 service booked through the marketplace.
-  const example = settle({
+/** The policy's worked example: a £100.00 service booked through the marketplace. */
+const workedExample = (rates: FeeRates) =>
+  settle({
     totalMinor: 10_000 + trustFeeFor(rates),
     commissionableMinor: 10_000,
     trustFeeMinor: trustFeeFor(rates),
     tipMinor: 0,
     commission: decideCommission({ source: "MARKETPLACE", hasPriorBooking: false }, rates),
   });
+
+/** The rates in these terms are an admin setting, read live so they never drift. */
+export default async function TermsPage() {
+  const [rates, scheduled] = await Promise.all([currentFeeRates(), getScheduledFeeChange()]);
+  const example = workedExample(rates);
+  // A published change that hasn't started: the terms give its date and effect.
+  const upcoming = scheduled ? feeChangeWords(rates, scheduled.rates) : [];
   const launch = rates.discoveryCommissionBps === 0 && rates.repeatCommissionBps === 0;
   const link = "font-bold text-ink underline decoration-line underline-offset-4 hover:decoration-ink";
   return (
@@ -219,12 +224,23 @@ export default async function TermsPage() {
                   ? <>During GLAMNET&rsquo;s introductory launch period, Vendors pay 0% marketplace commission on both direct link bookings and new marketplace clients.</>
                   : <>For a new Customer who finds a Vendor through the GLAMNET marketplace, we keep a {pct(rates.discoveryCommissionBps)} New Client Discovery Fee on the service value. Bookings through a Vendor&rsquo;s own link, and repeat Customers, carry {rates.repeatCommissionBps === 0 ? "no commission" : `${pct(rates.repeatCommissionBps)} commission`}.</>}{" "}
                 On every booking GLAMNET deducts a {cardFeeLabel(rates)} Payment Processing Allocation to cover
-                banking and gateway costs. On a {formatMoney(10_000)} service the Customer pays the listed{" "}
+                banking and gateway costs. The percentage is worked out on what the Vendor is paid for (the service,
+                any travel fee and any tip), not on the Customer&rsquo;s booking fee
+                {rates.cardFeeFixedMinor > 0 ? ", and the fixed amount is taken once per booking" : ""}. On a{" "}
+                {formatMoney(10_000)} service the Customer pays the listed{" "}
                 {formatMoney(10_000)}
                 {rates.trustFeeMinor > 0 ? ` (plus the ${formatMoney(rates.trustFeeMinor)} booking fee)` : ""}
                 , and the Vendor receives {formatMoney(example.providerPayoutMinor)}. Each booking shows the Vendor&rsquo;s
                 payout and any fees.
               </p>
+              {scheduled?.effectiveFrom && upcoming.length > 0 ? (
+                <p>
+                  <strong>Fee change from {formatDay(scheduled.effectiveFrom)}.</strong> For bookings made from that
+                  date, {upcoming.join("; ")}. On a {formatMoney(10_000)} service the Vendor will then receive{" "}
+                  {formatMoney(workedExample(scheduled.rates).providerPayoutMinor)}. Bookings made before then keep the
+                  current fees.
+                </p>
+              ) : null}
               <p>
                 <strong>Future fee changes.</strong> GLAMNET may introduce a standard New Client Discovery Fee of up to{" "}
                 {pct(MAX_DISCOVERY_COMMISSION_BPS)} on brand-new directory clients after the introductory launch period,
